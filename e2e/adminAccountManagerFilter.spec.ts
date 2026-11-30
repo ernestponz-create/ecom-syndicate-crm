@@ -76,7 +76,7 @@ test.describe("admin filtering by account manager", () => {
     await expect(page.getByText("Grace Hopper")).toBeVisible();
   });
 
-  test("a non-admin user gets no account manager list", async ({
+  test("a salesperson can filter by their own leads or a colleague", async ({
     page,
     isMobile,
     menu,
@@ -93,8 +93,8 @@ test.describe("admin filtering by account manager", () => {
       await page.getByRole("button", { name: "Add filter" }).click();
     }
     await expect(
-      page.getByRole("button", { name: "Me", exact: true }),
+      page.getByRole("button", { name: "My leads", exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "John Doe" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "John Doe" })).toBeVisible();
   });
 });

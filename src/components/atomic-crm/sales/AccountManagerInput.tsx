@@ -1,9 +1,4 @@
-import {
-  useCanAccess,
-  useGetIdentity,
-  useGetList,
-  useTranslate,
-} from "ra-core";
+import { useGetIdentity, useGetList, useTranslate } from "ra-core";
 import { AutocompleteInput } from "@/components/admin/autocomplete-input";
 import { ReferenceInput } from "@/components/admin/reference-input";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
@@ -11,7 +6,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 
 import type { Sale } from "../types";
 
-const MAX_DISPLAYED_SALES = 10;
+const MAX_DISPLAYED_SALES = 25;
 
 const saleOptionRenderer = (choice: Sale) =>
   `${choice.first_name} ${choice.last_name}`;
@@ -37,7 +32,7 @@ export const AccountManagerInput = ({
         clearable
         modal={isMobile}
         optionText={saleOptionRenderer}
-        placeholder={translate("crm.common.account_manager")}
+        placeholder={translate("resources.contacts.fields.sales_id")}
       />
     </ReferenceInput>
   );
@@ -51,7 +46,6 @@ export const AccountManagerFilter = ({
   size?: "default" | "sm" | "lg" | "icon" | null;
 }) => {
   const { identity } = useGetIdentity();
-  const { canAccess } = useCanAccess({ resource: "sales", action: "list" });
   const { data: sales } = useGetList<Sale>(
     "sales",
     {
@@ -59,10 +53,10 @@ export const AccountManagerFilter = ({
       sort: { field: "last_name", order: "ASC" },
       filter: { "disabled@neq": true, "id@neq": identity?.id },
     },
-    { enabled: canAccess === true && identity?.id != null },
+    { enabled: identity?.id != null },
   );
 
-  if (!canAccess || !sales?.length) return null;
+  if (!sales?.length) return null;
 
   return (
     <>

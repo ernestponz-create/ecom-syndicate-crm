@@ -178,26 +178,26 @@ describe("ContactList", () => {
       await expect.element(screen.getByText("Grace Hopper")).toBeVisible();
     });
 
-    it("keeps the current user out of the account manager list, offering only Me", async () => {
+    it("keeps the current user out of the account manager list, offering only My leads", async () => {
       const screen = await render(<AdminAccountManagerFilter />);
 
       await expect
-        .element(screen.getByRole("button", { name: "Me" }))
+        .element(screen.getByRole("button", { name: "My leads" }))
         .toBeVisible();
       await expect
         .element(screen.getByRole("button", { name: "Jane Doe" }))
         .not.toBeInTheDocument();
     });
 
-    it("offers no account manager list to a user who is not an admin", async () => {
+    it("lets a salesperson filter by their own leads or a colleague", async () => {
       const screen = await render(<NonAdminAccountManagerFilter />);
 
       await expect
-        .element(screen.getByRole("button", { name: "Me" }))
+        .element(screen.getByRole("button", { name: "My leads" }))
         .toBeVisible();
       await expect
         .element(screen.getByRole("button", { name: "Marie Curie" }))
-        .not.toBeInTheDocument();
+        .toBeVisible();
     });
   });
 

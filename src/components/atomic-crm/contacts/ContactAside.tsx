@@ -8,6 +8,7 @@ import { AddTask } from "../tasks/AddTask";
 import { TasksIterator } from "../tasks/TasksIterator";
 import { TagsListEdit } from "./TagsListEdit";
 import { ContactStatusSelector } from "./ContactInputs";
+import { ContactAssigneeSelector } from "./ContactAssigneeSelector";
 import { ContactPersonalInfo } from "./ContactPersonalInfo";
 import { ContactBackgroundInfo } from "./ContactBackgroundInfo";
 import { ContactLeadInfo } from "./ContactLeadInfo";
@@ -34,6 +35,10 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
       <AsideSection title="Lead details">
         <ContactLeadInfo />
+      </AsideSection>
+
+      <AsideSection title="Assigned to">
+        <ContactAssigneeSelector />
       </AsideSection>
 
       <AsideSection title="Temperature">

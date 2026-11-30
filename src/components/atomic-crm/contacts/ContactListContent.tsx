@@ -22,6 +22,7 @@ import { Avatar } from "./Avatar";
 import { TagsList } from "./TagsList";
 import { PhoneLink } from "../misc/PhoneLink";
 import { getPrimaryPhoneNumber } from "../misc/formatPhoneToE164";
+import { useGetSalesName } from "../sales/useGetSalesName";
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -131,6 +132,7 @@ const ContactItemContent = ({
           <div className="font-medium">
             {`${contact.first_name} ${contact.last_name ?? ""}`}
           </div>
+          <ContactAssigneeLabel salesId={contact.sales_id} />
           {contact.title || contact.nb_tasks ? (
             <div className="text-sm text-muted-foreground">
               {contact.title}
@@ -255,6 +257,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
               </div>
               <Status status={contact.status} />
             </div>
+            <ContactAssigneeLabel salesId={contact.sales_id} />
             <div className="text-sm text-muted-foreground">
               <div className="flex flex-col gap-1">
                 <span>{contact.title}</span>
@@ -281,6 +284,21 @@ const ContactListPhone = ({ contact }: { contact: Contact }) => {
   return (
     <div className="shrink-0 text-sm pr-2">
       <PhoneLink number={number} className="text-sm" />
+    </div>
+  );
+};
+
+const ContactAssigneeLabel = ({
+  salesId,
+}: {
+  salesId?: Contact["sales_id"];
+}) => {
+  const name = useGetSalesName(salesId ?? undefined, {
+    enabled: salesId != null,
+  });
+  return (
+    <div className="text-xs text-muted-foreground">
+      {salesId == null ? "Unassigned" : `Assigned to ${name || "…"}`}
     </div>
   );
 };

@@ -5,7 +5,7 @@ import {
   type DataProvider,
 } from "ra-core";
 import { render } from "vitest-browser-react";
-import { buildContact, StoryWrapper } from "@/test/StoryWrapper";
+import { buildContact, buildSale, StoryWrapper } from "@/test/StoryWrapper";
 import { ContactAside } from "./ContactAside";
 import { MobileSuccess } from "./ContactShow.mobile.stories";
 
@@ -58,10 +58,14 @@ describe("ContactShow", () => {
     );
 
     await expect
-      .element(screen.getByRole("combobox"))
+      .element(screen.getByRole("combobox", { name: "Assigned to" }))
+      .toBeVisible();
+
+    await expect
+      .element(screen.getByRole("combobox").nth(1))
       .toHaveTextContent("Warm");
 
-    await screen.getByRole("combobox").click();
+    await screen.getByRole("combobox").nth(1).click();
     await screen.getByRole("option", { name: /hot/i }).click();
 
     await expect
@@ -73,6 +77,56 @@ describe("ContactShow", () => {
       })
       .toBe("hot");
 
-    await expect.element(screen.getByRole("combobox")).toHaveTextContent("Hot");
+    await expect
+      .element(screen.getByRole("combobox").nth(1))
+      .toHaveTextContent("Hot");
+  });
+
+  it("assigns the contact from the Assigned to dropdown", async () => {
+    mockIsMobile.mockReturnValue(false);
+
+    let dataProvider: DataProvider | null = null;
+    const jane = buildSale();
+    const carly = buildSale({
+      id: 7,
+      first_name: "Carly",
+      last_name: "Goldberg",
+      administrator: false,
+      email: "carly@example.com",
+      user_id: "7",
+    });
+    const contact = buildContact({ sales_id: jane.id });
+
+    const DataProviderListener = () => {
+      dataProvider = useDataProvider();
+      return null;
+    };
+
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [contact], sales: [jane, carly] }}>
+        <DataProviderListener />
+        <ResourceContextProvider value="contacts">
+          <ShowBase id={contact.id}>
+            <ContactAside />
+          </ShowBase>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    const assignee = screen.getByRole("combobox", { name: "Assigned to" });
+    await expect.element(assignee).toBeVisible();
+    await assignee.click();
+    await screen.getByRole("option", { name: /Carly Goldberg/ }).click();
+
+    await expect
+      .poll(async () => {
+        const { data } = await dataProvider!.getOne("contacts", {
+          id: contact.id,
+        });
+        return data.sales_id;
+      })
+      .toBe(carly.id);
+
+    await expect.element(assignee).toHaveTextContent("Carly Goldberg");
   });
 });

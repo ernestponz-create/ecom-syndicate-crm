@@ -430,6 +430,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/formatPhoneToE164.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/fetchWithTimeout.ts",
           "type": "registry:component"
         },
@@ -443,6 +447,10 @@
         },
         {
           "path": "src/components/atomic-crm/misc/RelativeDate.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/PhoneLink.tsx",
           "type": "registry:component"
         },
         {
@@ -678,6 +686,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/dashboard/PushNotificationsCard.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/dashboard/MobileDashboard.tsx",
           "type": "registry:component"
         },
@@ -799,6 +811,10 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/ContactBackgroundInfo.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/ContactAssigneeSelector.tsx",
           "type": "registry:component"
         },
         {

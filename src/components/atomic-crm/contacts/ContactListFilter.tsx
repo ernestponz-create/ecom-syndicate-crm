@@ -198,7 +198,7 @@ export const ContactListFilter = () => {
       >
         <ToggleFilterButton
           className="w-auto md:w-full max-w-full justify-between h-10 md:h-8"
-          label="crm.common.me"
+          label="resources.contacts.filters.managed_by_me"
           value={{ sales_id: identity?.id }}
           size={isMobile ? "lg" : undefined}
         />
