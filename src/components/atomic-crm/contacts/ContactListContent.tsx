@@ -133,7 +133,9 @@ const ContactItemContent = ({
             {`${contact.first_name} ${contact.last_name ?? ""}`}
           </div>
           <ContactAssigneeLabel salesId={contact.sales_id} />
-          {contact.title || contact.nb_tasks ? (
+          {contact.title ||
+          contact.nb_tasks ||
+          (contact.tags && contact.tags.length) ? (
             <div className="text-sm text-muted-foreground">
               {contact.title}
               {contact.nb_tasks
@@ -144,7 +146,7 @@ const ContactItemContent = ({
                     },
                   )}`
                 : ""}
-              &nbsp;&nbsp;
+              {contact.title || contact.nb_tasks ? <>&nbsp;&nbsp;</> : null}
               <TagsList />
             </div>
           ) : null}
@@ -260,7 +262,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
             <ContactAssigneeLabel salesId={contact.sales_id} />
             <div className="text-sm text-muted-foreground">
               <div className="flex flex-col gap-1">
-                <span>{contact.title}</span>
+                {contact.title ? <span>{contact.title}</span> : null}
                 {contact.nb_tasks ? (
                   <span>
                     {translate("crm.common.task_count", {
@@ -268,6 +270,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
                     })}
                   </span>
                 ) : null}
+                <TagsList />
               </div>
             </div>
           </div>
