@@ -19,6 +19,7 @@ import { NoteInputs } from "./NoteInputs";
 import { getCurrentDate } from "./utils";
 import { foreignKeyMapping } from "./foreignKeyMapping";
 import type { Contact } from "../types";
+import { QuickNotesDropdown } from "./QuickNotesDropdown";
 
 export const NoteCreate = ({
   reference,
@@ -71,7 +72,7 @@ const NoteCreateButton = ({
   const notify = useNotify();
   const translate = useTranslate();
   const { identity } = useGetIdentity();
-  const { reset } = useFormContext();
+  const { reset, setValue, setFocus } = useFormContext();
   const { refetch } = useListContext();
 
   if (!record || !identity) return null;
@@ -110,8 +111,16 @@ const NoteCreateButton = ({
     });
   };
 
+  const fillQuickNote = (text: string) => {
+    setValue("text", text, { shouldDirty: true, shouldValidate: true });
+    setTimeout(() => setFocus("text"), 0);
+  };
+
   return (
-    <div className="flex justify-end">
+    <div className="flex justify-end items-center gap-2">
+      {reference === "contacts" ? (
+        <QuickNotesDropdown onSelect={fillQuickNote} />
+      ) : null}
       <SaveButton
         type="button"
         label={translate("resources.notes.action.add_this")}

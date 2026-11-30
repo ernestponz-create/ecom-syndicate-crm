@@ -1,5 +1,6 @@
 ## Unreleased - fork changes
 
+* Add a Quick notes dropdown next to “Add this note” on a lead, with call dispositions that fill the note box
 * Add a “Sales agent” dropdown on each lead page (under Status and Date, above the note file upload, and in the sidebar) so any salesperson can assign the lead to themselves or a teammate in one click; show the assignee in the contacts list and a “My leads” filter
 * Show ad tracking (UTM source, medium, campaign, ad, keyword) read-only on the contact page; saved by lead-intake into new `utm_*` columns on contacts, exposed through `contacts_summary`
 
