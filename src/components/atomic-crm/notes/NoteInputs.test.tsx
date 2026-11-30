@@ -2,6 +2,7 @@ import { composeStories } from "@storybook/react-vite";
 import { render } from "vitest-browser-react";
 import * as stories from "./NoteInputs.stories";
 import { NoteInputsStory } from "./NoteInputs.stories";
+import { buildContact } from "@/test/StoryWrapper";
 
 const { Default, WithAttachmentDefault, WithSaveButton } =
   composeStories(stories);
@@ -151,5 +152,28 @@ describe("NoteInputs", () => {
     await expect
       .element(screen.getByText("A note or an attachment is required"))
       .not.toBeInTheDocument();
+  });
+
+  it("shows a Sales agent dropdown under Status and Date when showAssignee is set", async () => {
+    const screen = await render(
+      <NoteInputsStory
+        showStatus
+        showAssignee
+        assigneeRecord={buildContact()}
+      />,
+    );
+
+    await expect
+      .element(screen.getByRole("button", { name: "Show options" }))
+      .not.toBeInTheDocument();
+    await expect.element(screen.getByText("Status")).toBeVisible();
+    await expect.element(screen.getByText("Date")).toBeVisible();
+    await expect
+      .element(screen.getByRole("combobox", { name: "Sales agent" }))
+      .toBeVisible();
+    await expect.element(screen.getByText("Attachments")).toBeVisible();
+    await expect
+      .element(screen.getByText(/Drop some files to upload/i))
+      .toBeVisible();
   });
 });

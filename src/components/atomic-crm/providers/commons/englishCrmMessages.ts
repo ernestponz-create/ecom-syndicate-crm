@@ -24,7 +24,7 @@ export const englishCrmMessages = {
         country: "Country",
         description: "Description",
         context_links: "Context links",
-        sales_id: "Assigned to",
+        sales_id: "Sales agent",
       },
       empty: {
         description: "It seems your company list is empty.",
@@ -87,7 +87,7 @@ export const englishCrmMessages = {
         linkedin_url: "LinkedIn URL",
         background: "Background info (bio, how you met, etc)",
         has_newsletter: "Has newsletter",
-        sales_id: "Assigned to",
+        sales_id: "Sales agent",
       },
       action: {
         add: "Add contact",
@@ -392,7 +392,7 @@ export const englishCrmMessages = {
       welcome_title: "Welcome to Atomic CRM",
     },
     common: {
-      account_manager: "Assigned to",
+      account_manager: "Sales agent",
       activity: "Activity",
       added: "added",
       details: "Details",

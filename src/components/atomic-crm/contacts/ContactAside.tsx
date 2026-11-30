@@ -37,7 +37,7 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
         <ContactLeadInfo />
       </AsideSection>
 
-      <AsideSection title="Assigned to">
+      <AsideSection title="Sales agent">
         <ContactAssigneeSelector />
       </AsideSection>
 

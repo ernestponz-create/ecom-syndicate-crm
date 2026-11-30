@@ -58,7 +58,7 @@ describe("ContactShow", () => {
     );
 
     await expect
-      .element(screen.getByRole("combobox", { name: "Assigned to" }))
+      .element(screen.getByRole("combobox", { name: "Sales agent" }))
       .toBeVisible();
 
     await expect
@@ -82,7 +82,7 @@ describe("ContactShow", () => {
       .toHaveTextContent("Hot");
   });
 
-  it("assigns the contact from the Assigned to dropdown", async () => {
+  it("assigns the contact from the Sales agent dropdown", async () => {
     mockIsMobile.mockReturnValue(false);
 
     let dataProvider: DataProvider | null = null;
@@ -113,7 +113,7 @@ describe("ContactShow", () => {
       </StoryWrapper>,
     );
 
-    const assignee = screen.getByRole("combobox", { name: "Assigned to" });
+    const assignee = screen.getByRole("combobox", { name: "Sales agent" });
     await expect.element(assignee).toBeVisible();
     await assignee.click();
     await screen.getByRole("option", { name: /Carly Goldberg/ }).click();

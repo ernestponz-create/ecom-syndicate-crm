@@ -22,10 +22,16 @@ const saleName = (sale: Sale) =>
   `${sale.first_name} ${sale.last_name ?? ""}`.trim();
 
 /**
- * "Assigned to" dropdown for a lead (contact). Any signed-in salesperson can
+ * Sales agent dropdown for a lead (contact). Any signed-in salesperson can
  * pick themselves or a colleague; the change saves immediately to sales_id.
  */
-export const ContactAssigneeSelector = () => {
+export const ContactAssigneeSelector = ({
+  label = "Sales agent",
+  showLabel = false,
+}: {
+  label?: string;
+  showLabel?: boolean;
+}) => {
   const record = useRecordContext<Contact>();
   const { identity } = useGetIdentity();
   const [update, { isPending: isSaving }] = useUpdate<Contact>();
@@ -74,12 +80,15 @@ export const ContactAssigneeSelector = () => {
 
   return (
     <div className="flex flex-col gap-2">
+      {showLabel ? (
+        <label className="text-sm font-medium leading-none">{label}</label>
+      ) : null}
       <Select
         value={current || NONE_VALUE}
         onValueChange={assign}
         disabled={isSaving}
       >
-        <SelectTrigger className="w-full" aria-label="Assigned to">
+        <SelectTrigger className="w-full" aria-label={label}>
           <SelectValue placeholder="Unassigned" />
         </SelectTrigger>
         <SelectContent>

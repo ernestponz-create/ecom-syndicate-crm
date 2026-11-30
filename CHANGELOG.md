@@ -1,6 +1,6 @@
 ## Unreleased - fork changes
 
-* Add an “Assigned to” dropdown on each lead so any salesperson can assign the lead to themselves or a teammate in one click; show the assignee in the contacts list and a “My leads” filter
+* Add a “Sales agent” dropdown on each lead page (under Status and Date, above the note file upload, and in the sidebar) so any salesperson can assign the lead to themselves or a teammate in one click; show the assignee in the contacts list and a “My leads” filter
 * Show ad tracking (UTM source, medium, campaign, ad, keyword) read-only on the contact page; saved by lead-intake into new `utm_*` columns on contacts, exposed through `contacts_summary`
 
 ## v1.6.0 - 2026-09-22

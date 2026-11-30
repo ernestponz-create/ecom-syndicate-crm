@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { NoteInputs } from "./NoteInputs";
 import { getCurrentDate } from "./utils";
 import { foreignKeyMapping } from "./foreignKeyMapping";
+import type { Contact } from "../types";
 
 export const NoteCreate = ({
   reference,
@@ -40,7 +41,12 @@ export const NoteCreate = ({
     <CreateBase resource={resource} redirect={false}>
       <Form>
         <div className={cn("space-y-3", className)}>
-          <NoteInputs defaultStatus={defaultStatus} showStatus={showStatus} />
+          <NoteInputs
+            defaultStatus={defaultStatus}
+            showStatus={showStatus}
+            showAssignee={reference === "contacts"}
+            assigneeRecord={record as Contact}
+          />
           <NoteCreateButton
             defaultStatus={defaultStatus}
             record={record}

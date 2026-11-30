@@ -165,7 +165,7 @@ const ContactShowContentMobile = () => {
           <TabsContent value="details" className="mt-4">
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-semibold">Assigned to</h3>
+                <h3 className="text-lg font-semibold">Sales agent</h3>
                 <Separator />
                 <div className="mt-3">
                   <ContactAssigneeSelector />

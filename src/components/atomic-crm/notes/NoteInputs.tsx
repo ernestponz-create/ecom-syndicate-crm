@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { required, useGetOne, useTranslate } from "ra-core";
+import {
+  RecordContextProvider,
+  required,
+  useGetOne,
+  useTranslate,
+} from "ra-core";
 import { TextInput } from "@/components/admin/text-input";
 import { FileInput } from "@/components/admin/file-input";
 import { SelectInput } from "@/components/admin/select-input";
@@ -8,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useFormContext, useWatch } from "react-hook-form";
 
-import type { ContactNote, DealNote } from "../types";
+import type { Contact, ContactNote, DealNote } from "../types";
 import { Status } from "../misc/Status";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { getCurrentDate } from "./utils";
@@ -17,21 +22,26 @@ import { foreignKeyMapping } from "./foreignKeyMapping";
 import { AutocompleteInput, ReferenceInput } from "@/components/admin";
 import { contactOptionText } from "../misc/ContactOption";
 import { validateNoteOrAttachmentRequired } from "./noteModel";
+import { ContactAssigneeSelector } from "../contacts/ContactAssigneeSelector";
 
 export const NoteInputs = ({
   defaultStatus,
   showStatus,
+  showAssignee,
+  assigneeRecord,
   selectReference,
   reference,
 }: {
   defaultStatus?: string;
   showStatus?: boolean;
+  showAssignee?: boolean;
+  assigneeRecord?: Contact;
   selectReference?: boolean;
   reference?: "contacts" | "deals";
 }) => {
   const { noteStatuses } = useConfigurationContext();
   const translate = useTranslate();
-  const [displayMore, setDisplayMore] = useState(false);
+  const [displayMore, setDisplayMore] = useState(!!showAssignee);
   const [isFocused, setIsFocused] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { control, formState, setValue } = useFormContext<
@@ -179,6 +189,16 @@ export const NoteInputs = ({
             defaultValue={getCurrentDate()}
           />
         </div>
+        {showAssignee && assigneeRecord ? (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            <RecordContextProvider value={assigneeRecord}>
+              <ContactAssigneeSelector showLabel />
+            </RecordContextProvider>
+          </div>
+        ) : null}
         <FileInput
           source="attachments"
           label="resources.notes.fields.attachments"
