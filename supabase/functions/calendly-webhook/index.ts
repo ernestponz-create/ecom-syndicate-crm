@@ -11,6 +11,10 @@
 //     UTM/source info and reschedule/cancel links
 //   - Creates a "Prep for call" task due at the meeting start time
 //   - Does not create or update deals (Deals was removed from the CRM UI)
+//   - Sends a Meta CAPI Schedule event (event_id schedule_<contact_id>) so it
+//     dedupes with the "Booked a call or meeting" quick note. Uses the invitee's
+//     hashed email/name/phone. Reschedules reuse the same event id (one booking
+//     per lead). Canceled events do not send Schedule.
 // invitee.canceled
 //   - Adds a contact note (marked as reschedule when Calendly says so)
 //   - Closes the prep task of the canceled meeting
@@ -18,6 +22,7 @@
 // Idempotent: each Calendly invitee URI + event type is recorded in the note text, so
 // Calendly retries do not create duplicates.
 import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
+import { scheduleEventId, sendCrmConversion } from "../_shared/metaCapi.ts";
 
 const SIGNING_KEY = Deno.env.get("CALENDLY_WEBHOOK_SIGNING_KEY") ?? "";
 const TOLERANCE_SECONDS = 5 * 60;
@@ -167,7 +172,9 @@ async function tagId(): Promise<number> {
 async function findContact(email: string) {
   const { data, error } = await db
     .from("contacts")
-    .select("id, tags, company_id, phone_jsonb, first_name, last_name")
+    .select(
+      "id, tags, company_id, phone_jsonb, first_name, last_name, email_jsonb, meta_lead_id, fbc, fbp",
+    )
     .contains("email_jsonb", JSON.stringify([{ email }]))
     .order("id", { ascending: true })
     .limit(1);
@@ -190,7 +197,12 @@ async function handleCreated(p: Record<string, any>) {
   if (!email) return { skipped: "no email" };
   const inviteeUri = clean(p.uri, 300);
   const ref = `[ref: ${inviteeUri || email} created]`;
-  if (inviteeUri && (await alreadyProcessed(ref))) return { duplicate: true };
+  if (inviteeUri && (await alreadyProcessed(ref))) {
+    const existing = await findContact(email);
+    if (!existing) return { duplicate: true };
+    const capi = await sendSchedule(existing.id, { email });
+    return { duplicate: true, contactId: existing.id, capi };
+  }
 
   const ev = p.scheduled_event ?? {};
   const start = clean(ev.start_time, 40);
@@ -392,7 +404,55 @@ async function handleCreated(p: Record<string, any>) {
     });
   }
 
-  return { contactId, companyId };
+  const capi = await sendSchedule(contactId, {
+    email,
+    phone: phone || undefined,
+    first_name: firstName,
+    last_name: lastName,
+  });
+  return { contactId, companyId, capi };
+}
+
+async function sendSchedule(
+  contactId: number,
+  invitee: {
+    email: string;
+    phone?: string;
+    first_name?: string;
+    last_name?: string;
+  },
+) {
+  const { data: c } = await db
+    .from("contacts")
+    .select(
+      "id, first_name, last_name, email_jsonb, phone_jsonb, meta_lead_id, fbc, fbp",
+    )
+    .eq("id", contactId)
+    .single();
+  const emailJson = Array.isArray(c?.email_jsonb) ? c.email_jsonb : [];
+  const phoneJson = Array.isArray(c?.phone_jsonb) ? c.phone_jsonb : [];
+  const email = invitee.email || emailJson[0]?.email || "";
+  const phone = invitee.phone || phoneJson[0]?.number || "";
+  try {
+    return await sendCrmConversion({
+      eventName: "Schedule",
+      eventId: scheduleEventId(contactId),
+      contact: {
+        id: contactId,
+        first_name: invitee.first_name || c?.first_name,
+        last_name: invitee.last_name || c?.last_name,
+        email,
+        phone,
+        meta_lead_id: c?.meta_lead_id,
+        fbc: c?.fbc,
+        fbp: c?.fbp,
+      },
+      extraCustom: { source: "calendly" },
+    });
+  } catch (e) {
+    console.error("calendly capi schedule failed", String(e));
+    return { status: "error" };
+  }
 }
 
 async function handleCanceled(p: Record<string, any>) {

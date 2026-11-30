@@ -181,3 +181,129 @@ export async function sendCapi(
 // and such contacts never produce live events.
 export const isTestEmail = (email: string) =>
   /@example\.com$/i.test((email || "").trim());
+
+// Event values (USD). Override with META_CAPI_VALUE_* secrets if needed.
+// Kept small so they weight events without inflating bids.
+const numEnv = (name: string, fallback: number) => {
+  const raw = Deno.env.get(name);
+  if (raw == null || raw === "") return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+export const CAPI_CURRENCY = "USD";
+export const CAPI_EVENT_VALUES = {
+  Lead: numEnv("META_CAPI_VALUE_LEAD", 1),
+  Schedule: numEnv("META_CAPI_VALUE_SCHEDULE", 5),
+  MeetingCompleted: numEnv("META_CAPI_VALUE_MEETING_COMPLETED", 20),
+  Purchase: numEnv("META_CAPI_VALUE_PURCHASE", 100),
+} as const;
+export type CapiValueEvent = keyof typeof CAPI_EVENT_VALUES;
+
+export const eventValue = (name: CapiValueEvent) => ({
+  currency: CAPI_CURRENCY,
+  value: CAPI_EVENT_VALUES[name],
+});
+
+export const BOOKED_CALL_DISPOSITION = "Booked a call or meeting";
+export const SALE_DISPOSITION = "Sale / Closed won";
+export const MEETING_COMPLETED_DISPOSITION = "Meeting completed";
+
+export type NoteCapiMapping = {
+  eventName: "Schedule" | "MeetingCompleted" | "Purchase";
+  eventIdPrefix: "schedule" | "meeting_completed" | "purchase";
+};
+
+export function dispositionToCapi(text: string): NoteCapiMapping | null {
+  const first = (text || "").trim().split(/\n/)[0].trim();
+  const starts = (label: string) =>
+    first === label ||
+    first.startsWith(label + " ") ||
+    first.startsWith(label + ".");
+  if (starts(BOOKED_CALL_DISPOSITION))
+    return { eventName: "Schedule", eventIdPrefix: "schedule" };
+  if (starts(MEETING_COMPLETED_DISPOSITION))
+    return {
+      eventName: "MeetingCompleted",
+      eventIdPrefix: "meeting_completed",
+    };
+  if (starts(SALE_DISPOSITION))
+    return { eventName: "Purchase", eventIdPrefix: "purchase" };
+  return null;
+}
+
+export const scheduleEventId = (contactId: number) => `schedule_${contactId}`;
+export const meetingCompletedEventId = (contactId: number) =>
+  `meeting_completed_${contactId}`;
+export const purchaseEventId = (contactId: number) => `purchase_${contactId}`;
+
+export function emailFromJsonb(emailJsonb: unknown): string {
+  return (
+    (Array.isArray(emailJsonb)
+      ? (emailJsonb[0] as { email?: string })?.email
+      : "") ?? ""
+  );
+}
+export function phoneFromJsonb(phoneJsonb: unknown): string {
+  return (
+    (Array.isArray(phoneJsonb)
+      ? (phoneJsonb[0] as { number?: string })?.number
+      : "") ?? ""
+  );
+}
+
+export async function sendCrmConversion(opts: {
+  eventName: CapiValueEvent;
+  eventId: string;
+  contact: {
+    id: number;
+    first_name?: string | null;
+    last_name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    meta_lead_id?: string | null;
+    fbc?: string | null;
+    fbp?: string | null;
+  };
+  actionSource?: "website" | "system_generated";
+  eventSourceUrl?: string;
+  extraCustom?: Record<string, unknown>;
+  testEventCode?: string | null;
+}): Promise<{ status: string; httpStatus?: number }> {
+  const email = opts.contact.email || "";
+  const phone = opts.contact.phone || "";
+  const test = isTestEmail(email);
+  if (test && !opts.testEventCode) return { status: "skipped_test_contact" };
+  const digits = normPhone(phone);
+  const userData = await buildUserData({
+    email,
+    phone,
+    firstName: opts.contact.first_name,
+    lastName: opts.contact.last_name,
+    country: digits.length === 11 && digits.startsWith("1") ? "us" : null,
+    contactId: opts.contact.id,
+    leadId: opts.contact.meta_lead_id,
+    fbc: opts.contact.fbc,
+    fbp: opts.contact.fbp,
+  });
+  return sendCapi(
+    {
+      event_name: opts.eventName,
+      event_time: Math.floor(Date.now() / 1000),
+      event_id: opts.eventId,
+      action_source: opts.actionSource ?? "system_generated",
+      event_source_url: opts.eventSourceUrl,
+      user_data: userData,
+      custom_data: {
+        currency: CAPI_CURRENCY,
+        value: CAPI_EVENT_VALUES[opts.eventName],
+        event_source: "crm",
+        lead_event_source: LEAD_EVENT_SOURCE,
+        ...(opts.extraCustom ?? {}),
+      },
+    },
+    {
+      contactId: opts.contact.id,
+      testEventCode: test ? (opts.testEventCode ?? null) : null,
+    },
+  );
+}

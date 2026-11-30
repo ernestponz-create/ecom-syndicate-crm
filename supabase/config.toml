@@ -184,3 +184,6 @@ verify_jwt = false
 
 [functions.meta-capi]
 verify_jwt = false
+
+[functions.note-capi]
+verify_jwt = false

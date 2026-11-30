@@ -21,6 +21,7 @@ import {
   fbcFrom,
   isTestEmail,
   LEAD_EVENT_SOURCE,
+  eventValue,
   normPhone,
   sendCapi,
 } from "../_shared/metaCapi.ts";
@@ -792,6 +793,7 @@ Deno.serve(async (req) => {
               custom_data: {
                 event_source: "crm",
                 lead_event_source: LEAD_EVENT_SOURCE,
+                ...eventValue("Lead"),
               },
             }
           : {
@@ -801,9 +803,12 @@ Deno.serve(async (req) => {
               action_source: "website",
               event_source_url:
                 pageUrl ||
-                `https://ernestponz-create.github.io/ecom-syndicate/${sourcePage || "quiz"}/`,
+                `https://ecomsyndicatehq.com/${sourcePage || "quiz"}/`,
               user_data: userData,
-              custom_data: { content_name: `${sourcePage || "website"}_lead` },
+              custom_data: {
+                content_name: `${sourcePage || "website"}_lead`,
+                ...eventValue("Lead"),
+              },
             },
         { contactId, testEventCode },
       );

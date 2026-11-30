@@ -9,6 +9,8 @@ export const CALL_DISPOSITIONS = [
   "Spoke, not interested",
   "Call back later (asked for a time)",
   "Booked a call or meeting",
+  "Meeting completed",
+  "Sale / Closed won",
   "Not qualified (budget or ad spend)",
   "Already working with another agency",
   "Do not call",
