@@ -25,8 +25,6 @@ export const MobileNavigation = () => {
     currentPath = "/contacts";
   } else if (matchPath("/tasks/*", location.pathname)) {
     currentPath = "/tasks";
-  } else if (matchPath("/deals/*", location.pathname)) {
-    currentPath = "/deals";
   } else {
     currentPath = false;
   }

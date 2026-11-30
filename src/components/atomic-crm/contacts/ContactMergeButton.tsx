@@ -238,12 +238,6 @@ const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
                       {tasksCount !== 1 ? "s" : ""} will be reassigned
                     </li>
                   )}
-                  {dealsCount != null && dealsCount > 0 && (
-                    <li>
-                      • {dealsCount} deal
-                      {dealsCount !== 1 ? "s" : ""} will be updated
-                    </li>
-                  )}
                   {loserContact.email_jsonb?.length > 0 && (
                     <li>
                       • {loserContact.email_jsonb.length} email address

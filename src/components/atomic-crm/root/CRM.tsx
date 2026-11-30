@@ -18,7 +18,6 @@ import { OAuthConsentPage } from "@/components/supabase/oauth-consent-page";
 import contacts from "../contacts";
 import { Dashboard } from "../dashboard/Dashboard";
 import { MobileDashboard } from "../dashboard/MobileDashboard";
-import deals from "../deals";
 import { Layout } from "../layout/Layout";
 import { MobileLayout } from "../layout/MobileLayout";
 import { SignupPage } from "../login/SignupPage";
@@ -260,7 +259,7 @@ const DesktopAdmin = (
         <Route path={ImportPage.path} element={<ImportPage />} />
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
       </CustomRoutes>
-      <Resource name="deals" {...deals} />
+      <Resource name="deals" />
       <Resource name="contacts" {...contacts} />
       <Resource name="companies" />
       <Resource name="contact_notes" />

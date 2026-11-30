@@ -3,7 +3,6 @@ import { render } from "vitest-browser-react";
 import { useState } from "react";
 
 import { createDataProvider } from "@/components/atomic-crm/providers/fakerest";
-import { DEFAULT_USER } from "@/components/atomic-crm/providers/fakerest/authProvider";
 import type { Db } from "@/components/atomic-crm/providers/fakerest/dataGenerator/types";
 import type { Deal } from "@/components/atomic-crm/types";
 import { createCrmDb, StoryWrapper } from "@/test/StoryWrapper";
@@ -94,13 +93,12 @@ describe("DataImportButton", () => {
 
     await expect.element(options.getByText("Contacts")).toBeVisible();
     await expect.element(options.getByText("Companies")).toBeVisible();
-    await expect.element(options.getByText("Deals")).toBeVisible();
+    await expect.element(options.getByText("Deals")).not.toBeInTheDocument();
   });
 
   it.each([
     ["contacts", "Import contacts"],
     ["companies", "Import companies"],
-    ["deals", "Import deals"],
   ] as const)(
     "imports %s from a dialog with no resource to pick",
     async (resource, heading) => {
@@ -118,13 +116,13 @@ describe("DataImportButton", () => {
   );
 
   it("offers the sample CSV of the imported resource", async () => {
-    const screen = await render(<SingleResource resource="deals" />);
+    const screen = await render(<SingleResource resource="contacts" />);
 
     await screen.getByRole("button", { name: "Import CSV" }).click();
 
     await expect
       .element(screen.getByRole("link", { name: "Download CSV sample" }))
-      .toHaveAttribute("download", "crm_deals_sample.csv");
+      .toHaveAttribute("download", "crm_contacts_sample.csv");
   });
 
   it("imports companies, mapping sector labels and numeric columns", async () => {
@@ -170,10 +168,7 @@ describe("DataImportButton", () => {
     expect(companies[0].size).toBe(50);
   });
 
-  it("hides a resource the running app does not register", async () => {
-    // The mobile app has no deals screens, so importing deals would create
-    // records the user could never see.
-    mockIsMobile.mockReturnValue(true);
+  it("does not offer deals even when a deals resource is registered", async () => {
     const screen = await render(<AllResources />);
 
     await screen.getByRole("button", { name: "Import data" }).click();
@@ -182,15 +177,6 @@ describe("DataImportButton", () => {
 
     await expect.element(options.getByText("Contacts")).toBeVisible();
     await expect.element(options.getByText("Deals")).not.toBeInTheDocument();
-  });
-
-  it("renders nothing for a resource the running app does not register", async () => {
-    mockIsMobile.mockReturnValue(true);
-    const screen = await render(<SingleResource resource="deals" />);
-
-    await expect
-      .element(screen.getByRole("button", { name: "Import CSV" }))
-      .not.toBeInTheDocument();
   });
 
   it("imports deals, reusing one company and defaulting a missing stage", async () => {
@@ -259,48 +245,6 @@ describe("DataImportButton", () => {
       { name: "Second", stage: "opportunity", index: 2 },
       { name: "Other column", stage: "proposal-sent", index: 0 },
     ]);
-  });
-
-  it("imports a deal the dialog parsed, down to its owner", async () => {
-    const dataProvider = createDataProvider({
-      db: createCrmDb(),
-      latency: 0,
-      silent: true,
-    });
-    const screen = await render(
-      <StoryWrapper dataProvider={dataProvider}>
-        <DataImportButton />
-      </StoryWrapper>,
-    );
-
-    await screen.getByRole("button", { name: "Import data" }).click();
-    await screen.getByLabelText("Resource").click();
-    await screen.getByRole("listbox").getByText("Deals").click();
-
-    await screen
-      .getByLabelText("CSV File")
-      .upload(
-        csvFile("deals.csv", [
-          "name,company,stage,amount,expected_closing_date",
-          "New website,Acme,Proposal Sent,4500.50,2026-09-30",
-        ]),
-      );
-    await screen.getByRole("button", { name: "Start import" }).click();
-
-    await expect.element(screen.getByText(/Import complete/)).toBeVisible();
-
-    const { data: deals } = await listAll(dataProvider, "deals");
-    expect(deals).toHaveLength(1);
-    // The hooks are read through the dialog rather than called directly, so the
-    // wiring this feature adds is covered too — the owner in particular, which
-    // the dialog is the only thing to bring in
-    expect(deals[0]).toMatchObject({
-      // A fractional amount would make the bigint column reject the row
-      amount: 4501,
-      sales_id: DEFAULT_USER.id,
-      stage: "proposal-sent",
-    });
-    expect(deals[0].expected_closing_date).toBe("2026-09-30T00:00:00.000Z");
   });
 
   it("keeps the leading zero of the text columns of a company CSV", async () => {

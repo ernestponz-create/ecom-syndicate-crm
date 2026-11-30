@@ -15,9 +15,9 @@ export const IMPORTABLE_RESOURCES = ["contacts", "companies", "deals"] as const;
 export type ImportableResourceName = (typeof IMPORTABLE_RESOURCES)[number];
 
 /**
- * The importable resources, restricted to those the running Admin registers:
- * the mobile app has no deals screens, so it must not offer to import records
- * the user would never be able to see.
+ * The importable resources, restricted to those the running Admin registers.
+ * Deals remains in the database and in this list for leftover deal screens, but
+ * it is never offered in the import dialog because Deals was removed from the UI.
  */
 export function useImportableResources(): ImportableResource[] {
   const processContacts = useContactImport();
@@ -45,5 +45,7 @@ export function useImportableResources(): ImportableResource[] {
     { name: "deals", sampleCsv: dealsSampleCsv, processBatch: processDeals },
   ];
 
-  return resources.filter(({ name }) => name in definitions);
+  return resources.filter(
+    ({ name }) => name !== "deals" && name in definitions,
+  );
 }

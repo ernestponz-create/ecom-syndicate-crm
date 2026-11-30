@@ -6,15 +6,14 @@
 //
 // invitee.created
 //   - Upserts the contact by email (tag "Calendly booking", status warm for new contacts)
-//   - Links / creates a company (the CRM UI requires a company on deals)
+//   - Links / creates a company
 //   - Adds a contact note with booking time (Israel time + invitee time), event, Q&A,
 //     UTM/source info and reschedule/cancel links
-//   - Creates a deal in stage "Call booked", or moves the contact's open deal there
 //   - Creates a "Prep for call" task due at the meeting start time
+//   - Does not create or update deals (Deals was removed from the CRM UI)
 // invitee.canceled
-//   - Adds a contact + deal note (marked as reschedule when Calendly says so)
+//   - Adds a contact note (marked as reschedule when Calendly says so)
 //   - Closes the prep task of the canceled meeting
-//   - Real cancellation (not a reschedule): moves the open deal back to "New lead"
 //
 // Idempotent: each Calendly invitee URI + event type is recorded in the note text, so
 // Calendly retries do not create duplicates.
@@ -25,7 +24,6 @@ const TOLERANCE_SECONDS = 5 * 60;
 const TAG_NAME = "Calendly booking";
 const TAG_COLOR = "#a4c2f4";
 const CRM_TZ = "Asia/Jerusalem";
-const OPEN_EXCLUDED_STAGES = ["won", "lost"];
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -184,42 +182,6 @@ async function alreadyProcessed(ref: string) {
     .like("text", `%${ref}%`);
   if (error) throw error;
   return (count ?? 0) > 0;
-}
-
-async function openDeal(contactId: number) {
-  const { data, error } = await db
-    .from("deals")
-    .select("id, stage, index")
-    .contains("contact_ids", [contactId])
-    .is("archived_at", null)
-    .not("stage", "in", `(${OPEN_EXCLUDED_STAGES.join(",")})`)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  if (error) throw error;
-  return data?.[0] ?? null;
-}
-
-// Put a deal at the top of a kanban column, like the CRM UI does.
-async function moveToTop(stage: string, excludeId?: number) {
-  const { data } = await db
-    .from("deals")
-    .select("id, index")
-    .eq("stage", stage);
-  for (const d of data ?? []) {
-    if (d.id === excludeId) continue;
-    await db
-      .from("deals")
-      .update({ index: (d.index ?? 0) + 1 })
-      .eq("id", d.id);
-  }
-}
-
-async function setDealStage(dealId: number, stage: string) {
-  await moveToTop(stage, dealId);
-  await db
-    .from("deals")
-    .update({ stage, index: 0, updated_at: new Date().toISOString() })
-    .eq("id", dealId);
 }
 
 // ---------- handlers ----------
@@ -417,40 +379,6 @@ async function handleCreated(p: Record<string, any>) {
   });
   if (noteErr) throw noteErr;
 
-  // Deal
-  const existing = await openDeal(contactId);
-  let dealId: number;
-  if (existing) {
-    dealId = existing.id;
-    if (existing.stage === "new-lead")
-      await setDealStage(dealId, "call-booked");
-  } else {
-    await moveToTop("call-booked");
-    const { data: deal, error } = await db
-      .from("deals")
-      .insert({
-        name: `${fullName} - discovery call`,
-        company_id: companyId,
-        contact_ids: [contactId],
-        category: "managed-ecommerce-retainer",
-        stage: "call-booked",
-        description: `Booked via Calendly (${eventName}) for ${when}. Source: ${sourceLine}.`,
-        index: 0,
-        sales_id: salesId,
-      })
-      .select("id")
-      .single();
-    if (error) throw error;
-    dealId = deal.id;
-  }
-  await db.from("deal_notes").insert({
-    deal_id: dealId,
-    type: "Calendly",
-    text: `${isReschedule ? "Call rescheduled" : "Call booked"} via Calendly: ${when}.`,
-    date: now,
-    sales_id: salesId,
-  });
-
   // Prep task due at meeting start
   if (start) {
     await db.from("tasks").insert({
@@ -464,7 +392,7 @@ async function handleCreated(p: Record<string, any>) {
     });
   }
 
-  return { contactId, dealId, companyId };
+  return { contactId, companyId };
 }
 
 async function handleCanceled(p: Record<string, any>) {
@@ -518,21 +446,7 @@ async function handleCanceled(p: Record<string, any>) {
       .like("text", "Prep for Calendly call%");
   }
 
-  const deal = await openDeal(contact.id);
-  if (deal) {
-    if (!isReschedule && deal.stage === "call-booked")
-      await setDealStage(deal.id, "new-lead");
-    await db.from("deal_notes").insert({
-      deal_id: deal.id,
-      type: "Calendly",
-      text: isReschedule
-        ? `Call rescheduled (old slot: ${when}).`
-        : `Call canceled (was ${when}). Reason: ${reason || "none given"}. Moved back to New lead.`,
-      date: now,
-      sales_id: salesId,
-    });
-  }
-  return { contactId: contact.id, dealId: deal?.id ?? null };
+  return { contactId: contact.id };
 }
 
 Deno.serve(async (req) => {

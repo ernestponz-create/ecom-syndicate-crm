@@ -68,7 +68,6 @@ const TAG_NAME = "Landing page / Meta ads";
 const TAG_COLOR = "#e8cb7d";
 const QUIZ_TAG_NAME = "Quiz";
 const QUIZ_TAG_COLOR = "#b4a7d6";
-const OPEN_EXCLUDED_STAGES = ["won", "lost"];
 
 // ---- UTM attribution ----
 // Accepts top-level utm_source/... keys, or a nested "utm" object ({ utm_source } or { source }).
@@ -121,28 +120,13 @@ async function getOrCreateTag(name: string, color: string): Promise<number> {
   return created.id as number;
 }
 
-// Put a deal at the top of a kanban column, like the CRM UI does.
-async function moveToTop(stage: string) {
-  const { data } = await supabaseAdmin
-    .from("deals")
-    .select("id, index")
-    .eq("stage", stage);
-  for (const d of data ?? []) {
-    await supabaseAdmin
-      .from("deals")
-      .update({ index: (d.index ?? 0) + 1 })
-      .eq("id", d.id);
-  }
-}
-
-// Makes sure the contact has a company and an open deal (new-lead for fresh leads).
-// Reuses what exists, never creates a second open deal for the same contact.
-async function ensureCompanyAndDeal(
+// Makes sure the contact has a company. Reuses one if it already exists.
+// Does not create deals: Deals was removed from the CRM UI.
+async function ensureCompany(
   contactId: number,
   fullName: string,
   isQuiz: boolean,
   salesId: number | null,
-  description: string,
 ) {
   const { data: c } = await supabaseAdmin
     .from("contacts")
@@ -167,32 +151,7 @@ async function ensureCompanyAndDeal(
       .update({ company_id: companyId })
       .eq("id", contactId);
   }
-  const { data: open } = await supabaseAdmin
-    .from("deals")
-    .select("id")
-    .contains("contact_ids", [contactId])
-    .is("archived_at", null)
-    .not("stage", "in", `(${OPEN_EXCLUDED_STAGES.join(",")})`)
-    .limit(1);
-  if (open?.[0])
-    return { companyId, dealId: open[0].id as number, createdDeal: false };
-  await moveToTop("new-lead");
-  const { data: deal, error } = await supabaseAdmin
-    .from("deals")
-    .insert({
-      name: `${fullName} - ${isQuiz ? "quiz lead" : "new lead"}`,
-      company_id: companyId,
-      contact_ids: [contactId],
-      category: "managed-ecommerce-retainer",
-      stage: "new-lead",
-      description,
-      index: 0,
-      sales_id: salesId,
-    })
-    .select("id")
-    .single();
-  if (error) throw error;
-  return { companyId, dealId: deal.id as number, createdDeal: true };
+  return { companyId };
 }
 
 // ---- Normalized lead fields (see migration 20261117140000_lead_fields) ----
@@ -787,17 +746,12 @@ Deno.serve(async (req) => {
     sales_id: salesId,
   });
 
-  // Company + open deal in "New lead". Failure here must not lose the lead.
+  // Company for the contact. Failure here must not lose the lead.
+  // Deals are no longer created: they were removed from the CRM UI.
   try {
-    await ensureCompanyAndDeal(
-      contactId,
-      fullName,
-      isQuiz,
-      salesId,
-      `${isInstantForm ? "Meta instant form" : isQuiz ? "Quiz" : "Landing page"} lead. Situation: ${situation || "n/a"}. Readiness: ${readiness || "n/a"}. Timeline: ${timeline || "n/a"}.`,
-    );
+    await ensureCompany(contactId, fullName, isQuiz, salesId);
   } catch (e) {
-    console.error("company/deal creation failed", String(e));
+    console.error("company creation failed", String(e));
   }
 
   // ---- Meta Conversions API: Lead ----
