@@ -126,12 +126,7 @@ select
     co.readiness,
     co.situation,
     co.timeline,
-    co.goal,
-    co.utm_source,
-    co.utm_medium,
-    co.utm_campaign,
-    co.utm_content,
-    co.utm_term
+    co.goal
 from public.contacts co
     left join public.tasks t on co.id = t.contact_id
     left join public.companies c on co.company_id = c.id
@@ -142,3 +137,30 @@ select count(sub.id) as is_initialized
 from (
     select sales.id from public.sales limit 1
 ) sub;
+
+-- Ad tracking fields, visible only to CRM administrators (see is_admin()).
+create or replace view public.contact_ad_tracking
+  with (security_invoker = off) as
+select
+  c.id,
+  c.utm_source,
+  c.utm_medium,
+  c.utm_campaign,
+  c.utm_content,
+  c.utm_term,
+  c.first_touch,
+  c.last_touch,
+  c.meta_lead_id,
+  c.fbc,
+  c.fbp
+from public.contacts c
+where public.is_admin();
+
+create or replace view public.contacts_app
+  with (security_invoker = on) as
+select
+  id, first_name, last_name, gender, title, background, avatar,
+  first_seen, last_seen, has_newsletter, status, tags, company_id,
+  sales_id, linkedin_url, email_jsonb, phone_jsonb, lead_source,
+  readiness, situation, timeline, goal, submitted_at
+from public.contacts;

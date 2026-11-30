@@ -24,6 +24,7 @@ export const createTestAuthProvider = (): AuthProvider => ({
     avatar: DEFAULT_USER.avatar.src,
     fullName: `${DEFAULT_USER.first_name} ${DEFAULT_USER.last_name}`,
     id: DEFAULT_USER.id,
+    administrator: DEFAULT_USER.administrator,
   }),
   login: async () => undefined,
   logout: async () => undefined,

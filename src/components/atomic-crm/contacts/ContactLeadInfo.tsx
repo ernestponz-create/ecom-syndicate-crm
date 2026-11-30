@@ -1,4 +1,4 @@
-import { useRecordContext } from "ra-core";
+import { useGetIdentity, useRecordContext } from "ra-core";
 
 import { Badge } from "@/components/ui/badge";
 import type { Contact } from "../types";
@@ -18,6 +18,56 @@ const adTrackingFields = [
   { key: "utm_term" as const, label: "Keyword" },
 ];
 
+const touchFields = [
+  { key: "channel", label: "Channel" },
+  { key: "campaign_name", label: "Campaign" },
+  { key: "adset_name", label: "Ad set" },
+  { key: "ad_name", label: "Ad" },
+  { key: "form_name", label: "Form" },
+  { key: "fbclid", label: "fbclid" },
+] as const;
+
+const extraFields = [
+  { key: "meta_lead_id" as const, label: "Meta lead ID" },
+  { key: "fbc" as const, label: "fbc" },
+  { key: "fbp" as const, label: "fbp" },
+];
+
+const textValue = (value: unknown) => {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  return "";
+};
+
+const TouchRows = ({
+  label,
+  touch,
+}: {
+  label: string;
+  touch?: Record<string, unknown> | null;
+}) => {
+  if (!touch) return null;
+  const rows = touchFields
+    .map((field) => ({ ...field, value: textValue(touch[field.key]) }))
+    .filter((row) => row.value);
+  if (!rows.length) return null;
+  return (
+    <div className="flex flex-col gap-1.5 mt-3">
+      <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </span>
+      {rows.map((row) => (
+        <div
+          key={row.key}
+          className="flex flex-row items-baseline justify-between gap-2"
+        >
+          <span className="text-muted-foreground">{row.label}</span>
+          <span className="text-right break-all">{row.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 const AdTracking = ({ record }: { record: Contact }) => {
   const rows = adTrackingFields
     .map((field) => ({
@@ -25,7 +75,16 @@ const AdTracking = ({ record }: { record: Contact }) => {
       value: record[field.key]?.trim(),
     }))
     .filter((row) => row.value);
-  if (!rows.length) return null;
+  const extras = extraFields
+    .map((field) => ({
+      ...field,
+      value: textValue(record[field.key]),
+    }))
+    .filter((row) => row.value);
+  const hasTouch =
+    (record.first_touch && Object.keys(record.first_touch).length > 0) ||
+    (record.last_touch && Object.keys(record.last_touch).length > 0);
+  if (!rows.length && !extras.length && !hasTouch) return null;
 
   return (
     <div className="flex flex-col gap-1.5 mt-4 pt-3 border-t">
@@ -41,15 +100,31 @@ const AdTracking = ({ record }: { record: Contact }) => {
           <span className="text-right break-all">{row.value}</span>
         </div>
       ))}
+      {extras.map((row) => (
+        <div
+          key={row.key}
+          className="flex flex-row items-baseline justify-between gap-2"
+        >
+          <span className="text-muted-foreground">{row.label}</span>
+          <span className="text-right break-all">{row.value}</span>
+        </div>
+      ))}
+      <TouchRows label="First touch" touch={record.first_touch} />
+      <TouchRows label="Last touch" touch={record.last_touch} />
     </div>
   );
 };
 
 // Shows the normalized lead fields (source, readiness, situation, timeline) of a contact,
-// followed by the ad tracking block when the lead came with UTM tags.
+// followed by the ad tracking block when the viewer is an admin and the lead has tags.
 export const ContactLeadInfo = () => {
   const record = useRecordContext<Contact>();
+  const { identity } = useGetIdentity();
   if (!record) return null;
+
+  const isAdmin =
+    (identity as { administrator?: boolean } | undefined)?.administrator ===
+    true;
 
   const rows = fieldGroups
     .map((group) => ({
@@ -80,7 +155,7 @@ export const ContactLeadInfo = () => {
           No lead details yet.
         </span>
       )}
-      <AdTracking record={record} />
+      {isAdmin ? <AdTracking record={record} /> : null}
     </>
   );
 };

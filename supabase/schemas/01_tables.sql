@@ -59,7 +59,13 @@ create table public.contacts (
     utm_medium text,
     utm_campaign text,
     utm_content text,
-    utm_term text
+    utm_term text,
+    first_touch jsonb,
+    last_touch jsonb,
+    meta_lead_id text,
+    fbc text,
+    fbp text,
+    submitted_at timestamptz
 );
 
 create table public.contact_notes (

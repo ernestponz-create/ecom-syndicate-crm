@@ -113,6 +113,11 @@ export type Contact = {
   utm_campaign?: string | null;
   utm_content?: string | null;
   utm_term?: string | null;
+  first_touch?: Record<string, unknown> | null;
+  last_touch?: Record<string, unknown> | null;
+  meta_lead_id?: string | null;
+  fbc?: string | null;
+  fbp?: string | null;
 } & Pick<RaRecord, "id">;
 
 export type ContactNote = {

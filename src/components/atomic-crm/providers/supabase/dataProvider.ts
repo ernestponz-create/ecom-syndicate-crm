@@ -15,10 +15,27 @@ import type {
   SalesFormData,
   SignUpData,
 } from "../../types";
+import {
+  mergeAdTrackingRows,
+  stripAdTracking,
+} from "../../contacts/adTracking";
 import type { ConfigurationContextValue } from "../../root/ConfigurationContext";
 import { ATTACHMENTS_BUCKET } from "../commons/attachments";
 import { getIsInitialized } from "./authProvider";
 import { getSupabaseClient } from "./supabase";
+
+const mergeContactAdTracking = async <T extends { id?: unknown }>(
+  records: T[],
+): Promise<T[]> => {
+  const ids = records.map((record) => record.id).filter((id) => id != null);
+  if (!ids.length) return records;
+  const { data, error } = await getSupabaseClient()
+    .from("contact_ad_tracking")
+    .select("*")
+    .in("id", ids);
+  if (error || !data?.length) return records;
+  return mergeAdTrackingRows(records, data);
+};
 
 const getBaseDataProvider = () =>
   supabaseDataProvider({
@@ -54,7 +71,14 @@ const getDataProviderWithCustomMethods = () => {
         return baseDataProvider.getList("companies_summary", params);
       }
       if (resource === "contacts") {
-        return baseDataProvider.getList("contacts_summary", params);
+        const result = await baseDataProvider.getList(
+          "contacts_summary",
+          params,
+        );
+        return {
+          ...result,
+          data: await mergeContactAdTracking(result.data),
+        };
       }
       if (resource === "activity_log") {
         const { data, total } = await baseDataProvider.getList(
@@ -81,10 +105,67 @@ const getDataProviderWithCustomMethods = () => {
         return baseDataProvider.getOne("companies_summary", params);
       }
       if (resource === "contacts") {
-        return baseDataProvider.getOne("contacts_summary", params);
+        const result = await baseDataProvider.getOne(
+          "contacts_summary",
+          params,
+        );
+        const [data] = await mergeContactAdTracking([result.data]);
+        return { ...result, data };
       }
 
       return baseDataProvider.getOne(resource, params);
+    },
+    async getMany(resource: string, params: any) {
+      if (resource === "contacts") {
+        const result = await baseDataProvider.getMany(
+          "contacts_summary",
+          params,
+        );
+        return {
+          ...result,
+          data: await mergeContactAdTracking(result.data),
+        };
+      }
+      return baseDataProvider.getMany(resource, params);
+    },
+    async create(resource: string, params: any) {
+      if (resource === "contacts") {
+        return baseDataProvider.create("contacts_app", {
+          ...params,
+          data: stripAdTracking(params.data ?? {}),
+        });
+      }
+      return baseDataProvider.create(resource, params);
+    },
+    async update(resource: string, params: any) {
+      if (resource === "contacts") {
+        return baseDataProvider.update("contacts_app", {
+          ...params,
+          data: stripAdTracking(params.data ?? {}),
+        });
+      }
+      return baseDataProvider.update(resource, params);
+    },
+    async updateMany(resource: string, params: any) {
+      if (resource === "contacts") {
+        return baseDataProvider.updateMany("contacts_app", {
+          ...params,
+          data: stripAdTracking(params.data ?? {}),
+        });
+      }
+      return baseDataProvider.updateMany(resource, params);
+    },
+    async delete(resource: string, params: any) {
+      if (resource === "contacts") {
+        return baseDataProvider.delete("contacts_app", params);
+      }
+      return baseDataProvider.delete(resource, params);
+    },
+    async deleteMany(resource: string, params: any) {
+      if (resource === "contacts") {
+        return baseDataProvider.deleteMany("contacts_app", params);
+      }
+      return baseDataProvider.deleteMany(resource, params);
     },
 
     async signUp({ email, password, first_name, last_name }: SignUpData) {
@@ -338,6 +419,9 @@ const lifeCycleCallbacks: ResourceCallbacks[] = [
         "phone",
         "background",
       ])(params);
+    },
+    beforeSave: async (data: Record<string, unknown>) => {
+      return stripAdTracking(data);
     },
   },
   {

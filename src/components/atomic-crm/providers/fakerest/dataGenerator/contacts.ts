@@ -106,6 +106,11 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
       utm_campaign: null,
       utm_content: null,
       utm_term: null,
+      first_touch: null,
+      last_touch: null,
+      meta_lead_id: null,
+      fbc: null,
+      fbp: null,
     };
   });
 };

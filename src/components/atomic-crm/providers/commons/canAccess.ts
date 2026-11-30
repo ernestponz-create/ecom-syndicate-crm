@@ -27,5 +27,16 @@ export const canAccess = <
     return false;
   }
 
+  // Ad tracking / attribution is admin-only
+  if (
+    params.resource === "contact_ad_tracking" ||
+    params.resource === "contact_attribution" ||
+    params.resource === "lead_touches" ||
+    params.resource === "capi_events" ||
+    params.resource === "meta_ad_lookup"
+  ) {
+    return false;
+  }
+
   return true;
 };
