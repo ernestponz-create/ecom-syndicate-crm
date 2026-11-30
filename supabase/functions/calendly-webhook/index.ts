@@ -231,14 +231,8 @@ async function handleCreated(p: Record<string, any>) {
   const salesId = await firstSalesId();
   const tid = await tagId();
 
-  const trackingLines = Object.entries(tracking)
-    .filter(([, v]) => typeof v === "string" && v)
-    .map(([k, v]) => `${k}=${clean(v, 200)}`);
-  const sourceLine = trackingLines.length
-    ? trackingLines.join(", ")
-    : "Calendly (no UTM)";
-
   // Attribution touch from Calendly's tracking params (utm_* passed through the embed URL).
+  // UTMs are stored on first_touch / last_touch / utm_* columns only — never in notes or background.
   const touchAt =
     clean(p.created_at, 40) &&
     Number.isFinite(Date.parse(clean(p.created_at, 40)))
@@ -320,7 +314,7 @@ async function handleCreated(p: Record<string, any>) {
         last_name: lastName,
         email_jsonb: [{ email, type: "Work" }],
         phone_jsonb: phone ? [{ number: phone, type: "Work" }] : [],
-        background: `Booked a call via Calendly. Source: ${sourceLine}.`,
+        background: "Booked a call via Calendly.",
         status: "warm",
         tags: [tid],
         company_id: companyId,
@@ -376,7 +370,7 @@ async function handleCreated(p: Record<string, any>) {
     `- When: ${when}\n` +
     (joinUrl ? `- Location / join link: ${joinUrl}\n` : "") +
     (phone ? `- Phone: ${phone}\n` : "") +
-    `- Source: ${sourceLine}\n` +
+    `- Source: Calendly\n` +
     (p.reschedule_url
       ? `- Reschedule link: ${clean(p.reschedule_url, 300)}\n`
       : "") +

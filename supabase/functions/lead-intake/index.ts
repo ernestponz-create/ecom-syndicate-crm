@@ -590,22 +590,10 @@ Deno.serve(async (req) => {
     .limit(1);
   const salesId: number | null = sales?.[0]?.id ?? null;
 
-  const t = touch as Record<string, string | undefined>;
-  const sourceLines = isInstantForm
-    ? `- Source: Meta instant form\n` +
-      `- Campaign: ${t.campaign_name ?? "n/a"} (${t.campaign_id ?? "n/a"})\n` +
-      `- Ad set: ${t.adset_name ?? "n/a"} (${t.adset_id ?? "n/a"})\n` +
-      `- Ad: ${t.ad_name ?? "n/a"} (${t.ad_id ?? "n/a"})\n` +
-      `- Form: ${t.form_name ?? "n/a"} (${t.form_id ?? "n/a"})\n` +
-      `- Meta lead id: ${t.meta_lead_id ?? "n/a"} | platform: ${t.platform ?? "n/a"}\n` +
-      `- Submitted: ${submittedAt}\n`
-    : (t.utm_source || t.fbclid
-        ? `- Source: ${t.utm_source ?? "-"} / ${t.utm_medium ?? "-"} / ${t.utm_campaign ?? "-"}\n` +
-          (t.ad_id || t.adset_id
-            ? `- Ad: ${t.ad_name ?? "?"} (${t.ad_id ?? "?"}) | Ad set: ${t.adset_name ?? "?"} (${t.adset_id ?? "?"}) | Campaign: ${t.campaign_name ?? "?"}\n`
-            : "") +
-          (t.fbclid ? `- fbclid: yes\n` : "")
-        : `- Source: no UTM / direct\n`) + `- Submitted: ${submittedAt}\n`;
+  // Ad/campaign tags stay on first_touch / last_touch / utm_* — never in the note or background.
+  const sourceLines =
+    `- Source: ${isInstantForm ? "Meta instant form" : "Website"}\n` +
+    `- Submitted: ${submittedAt}\n`;
 
   const noteText =
     `Landing page form submission\n\n` +
@@ -691,7 +679,7 @@ Deno.serve(async (req) => {
         email_jsonb: [{ email, type: "Work" }],
         phone_jsonb: [{ number: phone, type: "Work" }],
         background: isInstantForm
-          ? `Meta instant form lead (${t.form_name ?? "form"}). Ad: ${t.ad_name ?? "n/a"}. Situation: ${situation || "n/a"}.`
+          ? `Meta instant form lead. Situation: ${situation || "n/a"}.`
           : `Landing page lead. Situation: ${situation || "n/a"}. Timeline: ${timeline || "n/a"}.`,
         status: statusFromReadiness(readiness),
         tags: tagIds,

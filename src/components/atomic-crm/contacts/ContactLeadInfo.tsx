@@ -1,4 +1,4 @@
-import { useGetIdentity, useRecordContext } from "ra-core";
+import { useCanAccess, useRecordContext } from "ra-core";
 
 import { Badge } from "@/components/ui/badge";
 import type { Contact } from "../types";
@@ -119,12 +119,14 @@ const AdTracking = ({ record }: { record: Contact }) => {
 // followed by the ad tracking block when the viewer is an admin and the lead has tags.
 export const ContactLeadInfo = () => {
   const record = useRecordContext<Contact>();
-  const { identity } = useGetIdentity();
+  // Role check uses sales.administrator (same path as Settings / Sales), not email or username.
+  const { canAccess: canSeeAdTracking } = useCanAccess({
+    action: "read",
+    resource: "contact_ad_tracking",
+  });
   if (!record) return null;
 
-  const isAdmin =
-    (identity as { administrator?: boolean } | undefined)?.administrator ===
-    true;
+  const isAdmin = canSeeAdTracking === true;
 
   const rows = fieldGroups
     .map((group) => ({

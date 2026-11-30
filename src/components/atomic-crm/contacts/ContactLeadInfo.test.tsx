@@ -38,6 +38,11 @@ describe("ContactLeadInfo", () => {
             fullName: "Carly Goldberg",
             administrator: false,
           }),
+          canAccess: async ({ resource }) =>
+            resource !== "contact_ad_tracking" &&
+            resource !== "contact_attribution" &&
+            resource !== "sales" &&
+            resource !== "configuration",
         }}
       >
         <RecordContextProvider value={contact}>
