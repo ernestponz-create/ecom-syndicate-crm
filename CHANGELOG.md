@@ -1,5 +1,6 @@
 ## Unreleased - fork changes
 
+* Replace ad-source tags (Landing page / Meta ads, Quiz, Calendly booking) with accumulating user-journey tags (Arrived on lander, Filled form, Filled quiz, Filled instant form, Booked meeting, Meeting completed, Closed won, Canceled). Meta instant-form leads get “Filled instant form” and never “Arrived on lander”. Tags are shown in funnel order. Deals are not changed.
 * Hide ad tracking (UTM tags, campaign/ad set/ad, click ids) from everyone except CRM admins, in the UI and the API
 * Stop writing campaign/UTM tags into contact notes and background text; Ad tracking visibility follows the admin role (sales.administrator), not a specific user
 * Add a Quick notes dropdown next to “Add this note” on a lead, with call dispositions that fill the note box

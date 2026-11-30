@@ -1,33 +1,33 @@
-import { useRecordContext } from "ra-core";
-import { ReferenceArrayField } from "@/components/admin/reference-array-field";
-import { SingleFieldList } from "@/components/admin/single-field-list";
+import { useGetMany, useRecordContext } from "ra-core";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const ColoredBadge = (props: any) => {
-  const record = useRecordContext();
-  if (!record) return null;
+import { sortJourneyTags } from "./journeyTags";
+import type { Contact, Tag } from "../types";
+
+export const TagsList = ({ className }: { className?: string }) => {
+  const record = useRecordContext<Contact>();
+  const ids = record?.tags ?? [];
+  const { data: tags } = useGetMany<Tag>(
+    "tags",
+    { ids },
+    { enabled: ids.length > 0 },
+  );
+  if (!ids.length) return null;
+  const sorted = sortJourneyTags(tags ?? []);
+  if (!sorted.length) return null;
   return (
-    <Badge
-      {...props}
-      style={{ backgroundColor: record.color, border: 0 }}
-      variant="outline"
-      className={cn("text-black font-normal", props.className)}
-    >
-      {record.name}
-    </Badge>
+    <span className={cn("inline-flex flex-wrap gap-1", className)}>
+      {sorted.map((tag) => (
+        <Badge
+          key={tag.id}
+          style={{ backgroundColor: tag.color, border: 0 }}
+          variant="outline"
+          className="text-black font-normal"
+        >
+          {tag.name}
+        </Badge>
+      ))}
+    </span>
   );
 };
-
-export const TagsList = () => (
-  <ReferenceArrayField
-    className="inline-block"
-    resource="contacts"
-    source="tags"
-    reference="tags"
-  >
-    <SingleFieldList>
-      <ColoredBadge source="name" />
-    </SingleFieldList>
-  </ReferenceArrayField>
-);

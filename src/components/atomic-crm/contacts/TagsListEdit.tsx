@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import { sortJourneyTags } from "./journeyTags";
 import { TagChip } from "../tags/TagChip";
 import { TagCreateModal } from "../tags/TagCreateModal";
 import { useTags } from "../tags/useTags";
@@ -27,7 +28,7 @@ export const TagsListEdit = () => {
   const translate = useTranslate();
 
   const { data: allTags, isPending: isPendingAllTags } = useTags({
-    perPage: 10,
+    perPage: 1000,
   });
   const { data: tags, isPending: isPendingRecordTags } = useGetMany<Tag>(
     "tags",
@@ -39,7 +40,7 @@ export const TagsListEdit = () => {
   const unselectedTags =
     allTags &&
     record &&
-    allTags.filter((tag) => !record.tags?.includes(tag.id));
+    sortJourneyTags(allTags.filter((tag) => !record.tags?.includes(tag.id)));
 
   const handleTagAdd = (id: number) => {
     if (!record) {
@@ -100,7 +101,7 @@ export const TagsListEdit = () => {
 
   return (
     <div className="flex flex-wrap gap-2">
-      {tags?.map((tag) => (
+      {sortJourneyTags(tags ?? []).map((tag) => (
         <div key={tag.id}>
           <TagChip tag={tag} onUnlink={() => handleTagDelete(tag.id)} />
         </div>

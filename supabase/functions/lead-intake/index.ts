@@ -2,8 +2,9 @@
 //
 // POST JSON { name, email, phone, situation, readiness, timeline, consent?, source_page?, website? }
 //  - website is a honeypot: when filled we pretend success and store nothing.
-//  - Creates (or updates) a contact tagged "Landing page / Meta ads", with a note holding the answers
-//    and a "Call new lead" task.
+//  - Creates (or updates) a contact with journey tags (Arrived on lander + Filled form/quiz,
+//    or Filled instant form for Meta instant forms — they never visit the lander), plus a note
+//    holding the answers and a "Call new lead" task. Ad source is not written to tags.
 //  - Records are assigned to the first sales user if one exists. If nobody signed up yet,
 //    sales_id stays NULL and the adopt_orphan_records trigger (see migration) attaches
 //    everything to the first user who signs up.
@@ -25,6 +26,7 @@ import {
   normPhone,
   sendCapi,
 } from "../_shared/metaCapi.ts";
+import { addJourneyTags, formJourneyTags } from "../_shared/journeyTags.ts";
 
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "*")
   .split(",")
@@ -65,10 +67,6 @@ const clean = (v: unknown, max: number) =>
     : "";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-const TAG_NAME = "Landing page / Meta ads";
-const TAG_COLOR = "#e8cb7d";
-const QUIZ_TAG_NAME = "Quiz";
-const QUIZ_TAG_COLOR = "#b4a7d6";
 
 // ---- UTM attribution ----
 // Accepts top-level utm_source/... keys, or a nested "utm" object ({ utm_source } or { source }).
@@ -102,23 +100,6 @@ function extractUtms(body: Record<string, unknown>): Record<string, string> {
     if (v) out[k] = v;
   }
   return out;
-}
-
-async function getOrCreateTag(name: string, color: string): Promise<number> {
-  const { data, error } = await supabaseAdmin
-    .from("tags")
-    .select("id")
-    .eq("name", name)
-    .limit(1);
-  if (error) throw error;
-  if (data?.[0]) return data[0].id as number;
-  const { data: created, error: e2 } = await supabaseAdmin
-    .from("tags")
-    .insert({ name, color })
-    .select("id")
-    .single();
-  if (e2) throw e2;
-  return created.id as number;
 }
 
 // Makes sure the contact has a company. Reuses one if it already exists.
@@ -540,33 +521,8 @@ Deno.serve(async (req) => {
       UTM_KEYS.map((k) => [k, (t[k] as string | undefined) ?? null]),
     );
 
-  const { data: tagRows, error: tagErr } = await supabaseAdmin
-    .from("tags")
-    .select("id")
-    .eq("name", TAG_NAME)
-    .limit(1);
-  if (tagErr)
-    return json(req, 500, { success: false, message: "Server error" });
-  let tagId = tagRows?.[0]?.id as number | undefined;
-  if (!tagId) {
-    const { data: created, error } = await supabaseAdmin
-      .from("tags")
-      .insert({ name: TAG_NAME, color: TAG_COLOR })
-      .select("id")
-      .single();
-    if (error)
-      return json(req, 500, { success: false, message: "Server error" });
-    tagId = created.id;
-  }
   const isQuiz = /^quiz/.test(sourcePage.toLowerCase()); // quiz, quiz-v2, quiz-b ...
-  const tagIds: number[] = [tagId!];
-  if (isQuiz) {
-    try {
-      tagIds.push(await getOrCreateTag(QUIZ_TAG_NAME, QUIZ_TAG_COLOR));
-    } catch (e) {
-      console.error("quiz tag failed", String(e));
-    }
-  }
+  const journeyNames = formJourneyTags({ isInstantForm, isQuiz });
 
   // Simple flood protection: at most 30 landing-page submissions per 10 minutes.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
@@ -630,7 +586,6 @@ Deno.serve(async (req) => {
   if (existing && existing.length > 0) {
     const ex = existing[0];
     contactId = ex.id;
-    const tags: number[] = Array.from(new Set([...(ex.tags ?? []), ...tagIds]));
     const oldFirst = ex.first_touch as Record<string, unknown> | null;
     const hasLegacyUtm = Boolean(
       ex.utm_source ||
@@ -645,7 +600,6 @@ Deno.serve(async (req) => {
       Date.parse(String(touch.at)) < Date.parse(String(oldFirst.at));
     const setFirst = !oldFirst ? !hasLegacyUtm : Boolean(earlier);
     const update: Record<string, unknown> = {
-      tags,
       last_seen: now,
       ...leadFields,
       last_touch: touch,
@@ -669,6 +623,11 @@ Deno.serve(async (req) => {
     contactFbc = ex.fbc || fbc;
     contactFbp = ex.fbp || fbp;
     await supabaseAdmin.from("contacts").update(update).eq("id", contactId);
+    try {
+      await addJourneyTags(supabaseAdmin, contactId, journeyNames);
+    } catch (e) {
+      console.error("journey tags failed", String(e));
+    }
   } else {
     const ft = firstTouchForNew;
     const { data: contact, error } = await supabaseAdmin
@@ -682,7 +641,7 @@ Deno.serve(async (req) => {
           ? `Meta instant form lead. Situation: ${situation || "n/a"}.`
           : `Landing page lead. Situation: ${situation || "n/a"}. Timeline: ${timeline || "n/a"}.`,
         status: statusFromReadiness(readiness),
-        tags: tagIds,
+        tags: [],
         first_seen: now,
         last_seen: now,
         has_newsletter: false,
@@ -704,6 +663,11 @@ Deno.serve(async (req) => {
       return json(req, 500, { success: false, message: "Server error" });
     }
     contactId = contact.id;
+    try {
+      await addJourneyTags(supabaseAdmin, contactId, journeyNames);
+    } catch (e) {
+      console.error("journey tags failed", String(e));
+    }
   }
 
   {

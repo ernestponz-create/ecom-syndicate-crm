@@ -5,7 +5,7 @@
 // header (HMAC-SHA256 with the CALENDLY_WEBHOOK_SIGNING_KEY function secret).
 //
 // invitee.created
-//   - Upserts the contact by email (tag "Calendly booking", status warm for new contacts)
+//   - Upserts the contact by email (adds journey tag "Booked meeting", status warm for new contacts)
 //   - Links / creates a company
 //   - Adds a contact note with booking time (Israel time + invitee time), event, Q&A,
 //     UTM/source info and reschedule/cancel links
@@ -17,17 +17,16 @@
 //     per lead). Canceled events do not send Schedule.
 // invitee.canceled
 //   - Adds a contact note (marked as reschedule when Calendly says so)
-//   - Closes the prep task of the canceled meeting
+//   - Adds journey tag "Canceled" (not on reschedules) and closes the prep task of the canceled meeting
 //
 // Idempotent: each Calendly invitee URI + event type is recorded in the note text, so
 // Calendly retries do not create duplicates.
 import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
 import { scheduleEventId, sendCrmConversion } from "../_shared/metaCapi.ts";
+import { addJourneyTags } from "../_shared/journeyTags.ts";
 
 const SIGNING_KEY = Deno.env.get("CALENDLY_WEBHOOK_SIGNING_KEY") ?? "";
 const TOLERANCE_SECONDS = 5 * 60;
-const TAG_NAME = "Calendly booking";
-const TAG_COLOR = "#a4c2f4";
 const CRM_TZ = "Asia/Jerusalem";
 
 const json = (status: number, body: Record<string, unknown>) =>
@@ -152,23 +151,6 @@ async function firstSalesId(): Promise<number | null> {
   return data?.[0]?.id ?? null;
 }
 
-async function tagId(): Promise<number> {
-  const { data, error } = await db
-    .from("tags")
-    .select("id")
-    .eq("name", TAG_NAME)
-    .limit(1);
-  if (error) throw error;
-  if (data?.[0]) return data[0].id;
-  const { data: created, error: e2 } = await db
-    .from("tags")
-    .insert({ name: TAG_NAME, color: TAG_COLOR })
-    .select("id")
-    .single();
-  if (e2) throw e2;
-  return created.id;
-}
-
 async function findContact(email: string) {
   const { data, error } = await db
     .from("contacts")
@@ -229,7 +211,6 @@ async function handleCreated(p: Record<string, any>) {
     clean(location.join_url, 300) || clean(location.location, 300);
   const now = new Date().toISOString();
   const salesId = await firstSalesId();
-  const tid = await tagId();
 
   // Attribution touch from Calendly's tracking params (utm_* passed through the embed URL).
   // UTMs are stored on first_touch / last_touch / utm_* columns only — never in notes or background.
@@ -280,12 +261,10 @@ async function handleCreated(p: Record<string, any>) {
 
   if (contact) {
     contactId = contact.id;
-    const tags = Array.from(new Set([...(contact.tags ?? []), tid]));
     const phones = Array.isArray(contact.phone_jsonb)
       ? contact.phone_jsonb
       : [];
     const update: Record<string, unknown> = {
-      tags,
       last_seen: now,
       company_id: companyId,
       // Latest touch only. first_touch / utm_* / lead_source are never changed here
@@ -316,7 +295,7 @@ async function handleCreated(p: Record<string, any>) {
         phone_jsonb: phone ? [{ number: phone, type: "Work" }] : [],
         background: "Booked a call via Calendly.",
         status: "warm",
-        tags: [tid],
+        tags: [],
         company_id: companyId,
         first_seen: now,
         last_seen: now,
@@ -339,6 +318,12 @@ async function handleCreated(p: Record<string, any>) {
       .single();
     if (error) throw error;
     contactId = created.id;
+  }
+
+  try {
+    await addJourneyTags(db, contactId, ["Booked meeting"]);
+  } catch (e) {
+    console.error("journey tags failed", String(e));
   }
 
   {
@@ -488,6 +473,14 @@ async function handleCanceled(p: Record<string, any>) {
     status: isReschedule ? "warm" : "cold",
     sales_id: salesId,
   });
+  // Reschedules keep the Booked meeting tag and do not get Canceled.
+  if (!isReschedule) {
+    try {
+      await addJourneyTags(db, contact.id, ["Canceled"]);
+    } catch (e) {
+      console.error("journey tags failed", String(e));
+    }
+  }
 
   // Close the prep task for the canceled slot
   if (start) {
