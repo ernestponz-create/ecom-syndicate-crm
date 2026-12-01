@@ -1,5 +1,6 @@
 import { Mars, NonBinary, Venus } from "lucide-react";
 
+import { stripAdTracking } from "./adTracking";
 import type { Company, Contact, ContactGender } from "../types";
 
 export const defaultEmailJsonb = [{ email: null, type: null }];
@@ -26,7 +27,22 @@ export const cleanupContactForCreate = (data: Contact) => {
   });
 };
 
-export const cleanupContactForEdit = cleanContactArrayFields;
+// Fields that come from contacts_summary / merged ad tracking and are not
+// writable on contacts_app. Sending them makes PostgREST return 400/403.
+const SUMMARY_ONLY_FIELDS = [
+  "email_fts",
+  "phone_fts",
+  "company_name",
+  "nb_tasks",
+] as const;
+
+export const cleanupContactForEdit = (data: Contact) => {
+  const cleaned = cleanContactArrayFields(data) as Record<string, unknown>;
+  for (const key of SUMMARY_ONLY_FIELDS) {
+    delete cleaned[key];
+  }
+  return stripAdTracking(cleaned) as Contact;
+};
 
 type TranslateFn = (key: string, options?: { [key: string]: any }) => string;
 

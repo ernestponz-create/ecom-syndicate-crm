@@ -2,6 +2,7 @@ import type { AuthProvider } from "ra-core";
 import { supabaseAuthProvider } from "ra-supabase-core";
 
 import { canAccess } from "../commons/canAccess";
+import { shouldLogoutOnError } from "../commons/shouldLogoutOnError";
 import { getSupabaseClient } from "./supabase";
 
 const getBaseAuthProvider = () =>
@@ -93,6 +94,12 @@ export const getAuthProvider = (): AuthProvider => {
   const baseAuthProvider = getBaseAuthProvider();
   return {
     ...baseAuthProvider,
+    checkError: async (error) => {
+      if (shouldLogoutOnError(error)) {
+        return Promise.reject();
+      }
+      return Promise.resolve();
+    },
     login: async (params) => {
       if (params.ssoDomain) {
         const { error } = await getSupabaseClient().auth.signInWithSSO({
