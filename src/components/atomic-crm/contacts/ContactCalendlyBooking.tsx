@@ -133,7 +133,7 @@ export const ContactCalendlyBooking = () => {
   });
 
   return (
-    <Card className="mb-4 overflow-hidden">
+    <Card className="mt-4 mb-4 overflow-hidden">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-base font-semibold"

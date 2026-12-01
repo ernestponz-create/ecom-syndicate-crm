@@ -111,8 +111,6 @@ const ContactShowContentMobile = () => {
           </div>
         </div>
 
-        <ContactCalendlyBooking />
-
         <Tabs defaultValue="notes" className="w-full">
           <TabsList className="grid w-full grid-cols-3 h-10">
             <TabsTrigger value="notes">
@@ -217,6 +215,8 @@ const ContactShowContentMobile = () => {
             </div>
           </TabsContent>
         </Tabs>
+
+        <ContactCalendlyBooking />
       </MobileContent>
     </>
   );
@@ -229,7 +229,6 @@ const ContactShowContent = () => {
   return (
     <div className="mt-2 mb-2 flex gap-8">
       <div className="flex-1">
-        <ContactCalendlyBooking />
         <Card>
           <CardContent>
             <div className="flex">
@@ -260,6 +259,7 @@ const ContactShowContent = () => {
             </InfiniteListBase>
           </CardContent>
         </Card>
+        <ContactCalendlyBooking />
       </div>
       <ContactAside />
     </div>
