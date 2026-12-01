@@ -41,6 +41,8 @@ describe("calendlyBooking", () => {
     expect(parsed.searchParams.get("utm_source")).toBe("crm");
     expect(parsed.searchParams.get("utm_medium")).toBe("lead-page");
     expect(parsed.searchParams.get("utm_content")).toBe("esy-contact-78");
+    expect(url).toContain("name=Ad%20Tracking%20ACL%20Test");
+    expect(url).not.toContain("Ad+Tracking");
   });
 
   it("resolves the CRM contact id from tracking without treating ad ids as contacts", () => {

@@ -17,6 +17,19 @@ declare global {
       initInlineWidget: (opts: {
         url: string;
         parentElement: HTMLElement;
+        prefill?: {
+          name?: string;
+          firstName?: string;
+          lastName?: string;
+          email?: string;
+        };
+        utm?: {
+          utmCampaign?: string;
+          utmSource?: string;
+          utmMedium?: string;
+          utmContent?: string;
+          utmTerm?: string;
+        };
       }) => void;
     };
   }
@@ -85,6 +98,17 @@ export const ContactCalendlyBooking = () => {
         window.Calendly.initInlineWidget({
           url,
           parentElement: host,
+          prefill: {
+            name,
+            firstName: record?.first_name ?? "",
+            lastName: record?.last_name ?? "",
+            email,
+          },
+          utm: {
+            utmSource: "crm",
+            utmMedium: "lead-page",
+            utmContent: `esy-contact-${record?.id}`,
+          },
         });
       })
       .catch(() => {
@@ -100,7 +124,7 @@ export const ContactCalendlyBooking = () => {
       cancelled = true;
       host.replaceChildren();
     };
-  }, [open, url, translate]);
+  }, [open, url, translate, name, email, record]);
 
   if (!record) return null;
 
@@ -131,7 +155,7 @@ export const ContactCalendlyBooking = () => {
           ) : null}
           <div
             ref={hostRef}
-            className="w-full overflow-hidden rounded-md"
+            className="mb-16 w-full overflow-hidden rounded-md sm:mb-0"
             style={{ minWidth: 280, height: 700 }}
             data-testid="calendly-widget-host"
             data-url={url}

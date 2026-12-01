@@ -95,5 +95,7 @@ export function buildCalendlyEmbedUrl(opts: {
   params.set("utm_source", "crm");
   params.set("utm_medium", "lead-page");
   params.set("utm_content", trackingId);
-  return `${base}?${params.toString()}`;
+  // Use %20 for spaces. URLSearchParams uses +, and Calendly's embed
+  // re-encodes + as %2B, which would prefill literal plus signs.
+  return `${base}?${params.toString().replace(/\+/g, "%20")}`;
 }
