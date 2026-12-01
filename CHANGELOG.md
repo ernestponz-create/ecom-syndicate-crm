@@ -1,5 +1,6 @@
 ## Unreleased - fork changes
 
+* Add a collapsible “Book a meeting” Calendly widget on the contact/lead detail page (not the contacts list or dashboard), prefilled with the lead’s name and email, using the existing funnel booking link. Bookings pass a hidden contact id so the calendly webhook updates that same lead, adds the Booked meeting journey tag, and sends the de-duplicated Schedule CAPI event
 * Stop signing the user out when a contact save (or other request) returns a non-fatal 403, such as PostgREST permission denied on public.contacts. A lost session (401) still signs them out
 * Replace ad-source tags (Landing page / Meta ads, Quiz, Calendly booking) with accumulating user-journey tags (Arrived on lander, Filled form, Filled quiz, Filled instant form, Booked meeting, Meeting completed, Closed won, Canceled). Meta instant-form leads get “Filled instant form” and never “Arrived on lander”. Tags are shown in funnel order. Deals are not changed.
 * Hide ad tracking (UTM tags, campaign/ad set/ad, click ids) from everyone except CRM admins, in the UI and the API

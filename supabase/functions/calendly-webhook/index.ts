@@ -5,7 +5,7 @@
 // header (HMAC-SHA256 with the CALENDLY_WEBHOOK_SIGNING_KEY function secret).
 //
 // invitee.created
-//   - Upserts the contact by email (adds journey tag "Booked meeting", status warm for new contacts)
+//   - Upserts the contact by tracking id (salesforce_uuid / utm_content = esy-contact-<id>) or email (adds journey tag "Booked meeting", status warm for new contacts)
 //   - Links / creates a company
 //   - Adds a contact note with booking time (Israel time + invitee time), event, Q&A,
 //     UTM/source info and reschedule/cancel links
@@ -24,6 +24,7 @@
 import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
 import { scheduleEventId, sendCrmConversion } from "../_shared/metaCapi.ts";
 import { addJourneyTags } from "../_shared/journeyTags.ts";
+import { contactIdFromCalendlyTracking } from "../_shared/calendlyContactId.ts";
 
 const SIGNING_KEY = Deno.env.get("CALENDLY_WEBHOOK_SIGNING_KEY") ?? "";
 const TOLERANCE_SECONDS = 5 * 60;
@@ -151,7 +152,20 @@ async function firstSalesId(): Promise<number | null> {
   return data?.[0]?.id ?? null;
 }
 
-async function findContact(email: string) {
+async function findContact(email: string, tracking?: Record<string, unknown>) {
+  const trackedId = contactIdFromCalendlyTracking(tracking);
+  if (trackedId) {
+    const { data, error } = await db
+      .from("contacts")
+      .select(
+        "id, tags, company_id, phone_jsonb, first_name, last_name, email_jsonb, meta_lead_id, fbc, fbp",
+      )
+      .eq("id", trackedId)
+      .maybeSingle();
+    if (error) throw error;
+    if (data) return data;
+  }
+  if (!email) return null;
   const { data, error } = await db
     .from("contacts")
     .select(
@@ -176,11 +190,14 @@ async function alreadyProcessed(ref: string) {
 // ---------- handlers ----------
 async function handleCreated(p: Record<string, any>) {
   const email = clean(p.email, 200).toLowerCase();
-  if (!email) return { skipped: "no email" };
+  const tracking = p.tracking ?? {};
+  if (!email && !contactIdFromCalendlyTracking(tracking)) {
+    return { skipped: "no email" };
+  }
   const inviteeUri = clean(p.uri, 300);
   const ref = `[ref: ${inviteeUri || email} created]`;
   if (inviteeUri && (await alreadyProcessed(ref))) {
-    const existing = await findContact(email);
+    const existing = await findContact(email, tracking);
     if (!existing) return { duplicate: true };
     const capi = await sendSchedule(existing.id, { email });
     return { duplicate: true, contactId: existing.id, capi };
@@ -193,7 +210,6 @@ async function handleCreated(p: Record<string, any>) {
   const qas: QA[] = Array.isArray(p.questions_and_answers)
     ? p.questions_and_answers
     : [];
-  const tracking = p.tracking ?? {};
   const inviteeTz = clean(p.timezone, 60);
   const phone = findPhone(p, qas);
   const fullName =
@@ -237,8 +253,8 @@ async function handleCreated(p: Record<string, any>) {
   }
   if (eventName) touch.event = eventName;
 
-  // Contact
-  const contact = await findContact(email);
+  // Contact: tracking id (esy-contact-<id>) first, then email, so CRM bookings update the same lead
+  const contact = await findContact(email, tracking);
   let contactId: number;
   let companyId: number | null = contact?.company_id ?? null;
 
@@ -279,6 +295,15 @@ async function handleCreated(p: Record<string, any>) {
       )
     ) {
       update.phone_jsonb = [...phones, { number: phone, type: "Work" }];
+    }
+    const emails = Array.isArray(contact.email_jsonb)
+      ? contact.email_jsonb
+      : [];
+    if (
+      email &&
+      !emails.some((x: any) => String(x?.email ?? "").toLowerCase() === email)
+    ) {
+      update.email_jsonb = [...emails, { email, type: "Work" }];
     }
     const { error } = await db
       .from("contacts")
@@ -436,12 +461,15 @@ async function sendSchedule(
 
 async function handleCanceled(p: Record<string, any>) {
   const email = clean(p.email, 200).toLowerCase();
-  if (!email) return { skipped: "no email" };
+  const tracking = p.tracking ?? {};
+  if (!email && !contactIdFromCalendlyTracking(tracking)) {
+    return { skipped: "no email" };
+  }
   const inviteeUri = clean(p.uri, 300);
   const ref = `[ref: ${inviteeUri || email} canceled]`;
   if (inviteeUri && (await alreadyProcessed(ref))) return { duplicate: true };
 
-  const contact = await findContact(email);
+  const contact = await findContact(email, tracking);
   if (!contact) return { skipped: "unknown contact" };
 
   const ev = p.scheduled_event ?? {};

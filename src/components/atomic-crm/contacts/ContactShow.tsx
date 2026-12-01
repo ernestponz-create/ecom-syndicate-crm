@@ -29,6 +29,7 @@ import { ContactTasksList } from "./ContactTasksList";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactAside } from "./ContactAside";
+import { ContactCalendlyBooking } from "./ContactCalendlyBooking";
 import { MobileBackButton } from "../misc/MobileBackButton";
 
 export const ContactShow = (props: ShowBaseProps = {}) => {
@@ -109,6 +110,8 @@ const ContactShowContentMobile = () => {
             </div>
           </div>
         </div>
+
+        <ContactCalendlyBooking />
 
         <Tabs defaultValue="notes" className="w-full">
           <TabsList className="grid w-full grid-cols-3 h-10">
@@ -226,6 +229,7 @@ const ContactShowContent = () => {
   return (
     <div className="mt-2 mb-2 flex gap-8">
       <div className="flex-1">
+        <ContactCalendlyBooking />
         <Card>
           <CardContent>
             <div className="flex">

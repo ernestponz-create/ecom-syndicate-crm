@@ -89,6 +89,11 @@ export const englishCrmMessages = {
         has_newsletter: "Has newsletter",
         sales_id: "Sales agent",
       },
+      book_meeting: {
+        title: "Book a meeting",
+        load_error:
+          "The booking calendar could not be loaded. Try again in a moment.",
+      },
       action: {
         add: "Add contact",
         add_first: "Add your first contact",
