@@ -1,5 +1,6 @@
 ## Unreleased - fork changes
 
+* Add a Meetings tab (desktop top nav, mobile bottom nav) listing every Calendly meeting as its own card on one page: client, date and time (client's time plus Israel time), assigned salesperson (the lead's current account manager) and the clickable meeting link. Upcoming meetings first (soonest on top), then past, then canceled. Meetings are stored in a new `meetings` table written by the calendly-webhook and backfilled from existing bookings; every signed-in user sees every meeting, like contacts. Deals are not touched
 * Move the “Book a meeting” Calendly section to the bottom of the contact/lead detail page’s main column, below notes and activity (desktop and mobile); the contacts list is unchanged
 * Add a collapsible “Book a meeting” Calendly widget on the contact/lead detail page (not the contacts list or dashboard), prefilled with the lead’s name and email, using the existing funnel booking link. Bookings pass a hidden contact id so the calendly webhook updates that same lead, adds the Booked meeting journey tag, and sends the de-duplicated Schedule CAPI event
 * Stop signing the user out when a contact save (or other request) returns a non-fatal 403, such as PostgREST permission denied on public.contacts. A lost session (401) still signs them out

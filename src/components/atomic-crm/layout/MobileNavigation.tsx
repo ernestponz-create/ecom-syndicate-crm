@@ -6,7 +6,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { Home, ListTodo, Plus, Settings, Users } from "lucide-react";
+import {
+  CalendarClock,
+  Home,
+  ListTodo,
+  Plus,
+  Settings,
+  Users,
+} from "lucide-react";
 import { useTranslate } from "ra-core";
 import { Link, matchPath, useLocation, useMatch } from "react-router";
 import { ContactCreateSheet } from "../contacts/ContactCreateSheet";
@@ -25,6 +32,8 @@ export const MobileNavigation = () => {
     currentPath = "/contacts";
   } else if (matchPath("/tasks/*", location.pathname)) {
     currentPath = "/tasks";
+  } else if (matchPath("/meetings/*", location.pathname)) {
+    currentPath = "/meetings";
   } else {
     currentPath = false;
   }
@@ -64,6 +73,12 @@ export const MobileNavigation = () => {
             })}
             isActive={currentPath === "/contacts"}
           />
+          <NavigationButton
+            href="/meetings"
+            Icon={CalendarClock}
+            label="Meetings"
+            isActive={currentPath === "/meetings"}
+          />
           <CreateButton />
           <NavigationButton
             href="/tasks"
@@ -93,7 +108,7 @@ const NavigationButton = ({
     asChild
     variant="ghost"
     className={cn(
-      "flex-col gap-1 h-auto py-2 px-1 rounded-md w-16",
+      "flex-col gap-1 h-auto py-2 px-1 rounded-md w-14",
       isActive ? null : "text-muted-foreground",
     )}
   >

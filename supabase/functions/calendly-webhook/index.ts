@@ -10,6 +10,8 @@
 //   - Adds a contact note with booking time (Israel time + invitee time), event, Q&A,
 //     UTM/source info and reschedule/cancel links
 //   - Creates a "Prep for call" task due at the meeting start time
+//   - Upserts a row in public.meetings (start time, invitee tz, join link) for the CRM Meetings tab;
+//     a reschedule marks the old row "rescheduled"
 //   - Does not create or update deals (Deals was removed from the CRM UI)
 //   - Sends a Meta CAPI Schedule event (event_id schedule_<contact_id>) so it
 //     dedupes with the "Booked a call or meeting" quick note. Uses the invitee's
@@ -18,6 +20,7 @@
 // invitee.canceled
 //   - Adds a contact note (marked as reschedule when Calendly says so)
 //   - Adds journey tag "Canceled" (not on reschedules) and closes the prep task of the canceled meeting
+//   - Marks the meetings row canceled (or rescheduled when Calendly says so)
 //
 // Idempotent: each Calendly invitee URI + event type is recorded in the note text, so
 // Calendly retries do not create duplicates.
@@ -361,6 +364,37 @@ async function handleCreated(p: Record<string, any>) {
     if (tErr) console.error("lead_touches insert failed", tErr.message);
   }
 
+  // Meetings row for the CRM Meetings tab (idempotent on the invitee URI)
+  if (start) {
+    const { error: mErr } = await db.from("meetings").upsert(
+      {
+        contact_id: contactId,
+        invitee_uri: inviteeUri || `${email}|${start}`,
+        event_uri: clean(ev.uri, 300) || null,
+        event_name: eventName,
+        start_time: start,
+        end_time: end || null,
+        invitee_name: fullName,
+        invitee_email: email || null,
+        invitee_timezone: inviteeTz || null,
+        meeting_url: joinUrl || null,
+        status: "active",
+        canceled_reason: null,
+        updated_at: now,
+      },
+      { onConflict: "invitee_uri" },
+    );
+    if (mErr) throw mErr;
+    const oldUri = clean(p.old_invitee, 300);
+    if (isReschedule && oldUri) {
+      await db
+        .from("meetings")
+        .update({ status: "rescheduled", updated_at: now })
+        .eq("invitee_uri", oldUri)
+        .neq("invitee_uri", inviteeUri);
+    }
+  }
+
   // Note
   const when = start
     ? whenText(start, end || start, inviteeTz)
@@ -501,6 +535,17 @@ async function handleCanceled(p: Record<string, any>) {
     status: isReschedule ? "warm" : "cold",
     sales_id: salesId,
   });
+  {
+    const { error: mErr } = await db
+      .from("meetings")
+      .update({
+        status: isReschedule ? "rescheduled" : "canceled",
+        canceled_reason: isReschedule ? null : reason || null,
+        updated_at: now,
+      })
+      .eq("invitee_uri", inviteeUri || `${email}|${start}`);
+    if (mErr) console.error("meetings update failed", mErr.message);
+  }
   // Reschedules keep the Booked meeting tag and do not get Canceled.
   if (!isReschedule) {
     try {
