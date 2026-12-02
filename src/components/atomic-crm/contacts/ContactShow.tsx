@@ -31,6 +31,7 @@ import { Avatar } from "./Avatar";
 import { ContactAside } from "./ContactAside";
 import { ContactCalendlyBooking } from "./ContactCalendlyBooking";
 import { MobileBackButton } from "../misc/MobileBackButton";
+import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 
 export const ContactShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
@@ -109,6 +110,7 @@ const ContactShowContentMobile = () => {
               ) : null}
             </div>
           </div>
+          <ContactCallPanel />
         </div>
 
         <Tabs defaultValue="notes" className="w-full">

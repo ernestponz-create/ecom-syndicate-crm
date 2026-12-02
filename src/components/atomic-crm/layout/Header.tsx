@@ -9,6 +9,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ImportPage } from "../misc/ImportPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
+import { LeadNotificationsBell } from "../leadFixes/LeadNotificationsBell";
 
 const Header = () => {
   const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
@@ -22,6 +23,8 @@ const Header = () => {
     currentPath = "/contacts";
   } else if (matchPath("/meetings/*", location.pathname)) {
     currentPath = "/meetings";
+  } else if (matchPath("/call-check/*", location.pathname)) {
+    currentPath = "/call-check";
   } else {
     currentPath = false;
   }
@@ -67,9 +70,15 @@ const Header = () => {
                     to="/meetings"
                     isActive={currentPath === "/meetings"}
                   />
+                  <NavigationTab
+                    label="Call check"
+                    to="/call-check"
+                    isActive={currentPath === "/call-check"}
+                  />
                 </nav>
               </div>
               <div className="flex items-center">
+                <LeadNotificationsBell />
                 <ThemeModeToggle />
                 <RefreshButton />
                 <UserMenu>

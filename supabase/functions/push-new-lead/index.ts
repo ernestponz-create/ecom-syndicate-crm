@@ -9,6 +9,10 @@
 //
 // Sends to every row in push_subscriptions and deletes subscriptions the push
 // service reports as gone (404 / 410).
+//
+// Speed to lead (2026-12-02): when the body has target_user_ids (sent by the
+// "92_notify_assigned_rep" trigger), the push goes ONLY to those users' devices
+// (the assigned rep). An empty list sends nothing; it never falls back to everyone.
 import webpush from "npm:web-push@3.6.7";
 import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
 
@@ -53,11 +57,14 @@ const leadContact = (l: Lead) =>
     .filter(Boolean)
     .join(" · ");
 
-const buildPayload = (count: number, leads: Lead[]) => {
+const buildPayload = (count: number, leads: Lead[], kind?: string) => {
   if (count <= 1 && leads[0]) {
     const l = leads[0];
     return {
-      title: `New lead: ${leadName(l)}`,
+      title:
+        kind === "assigned" || kind === "new_lead"
+          ? `Call now: ${leadName(l)} is your lead`
+          : `New lead: ${leadName(l)}`,
       body: leadContact(l) || "Open the CRM to see details",
       url: `${CRM_BASE_URL}#/contacts/${l.id}/show`,
       tag: `lead-${l.id}`,
@@ -76,7 +83,10 @@ type Sub = { id?: number; endpoint: string; p256dh: string; auth: string };
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
-  if (!SECRET || !timingSafeEqual(req.headers.get("x-push-secret") ?? "", SECRET)) {
+  if (
+    !SECRET ||
+    !timingSafeEqual(req.headers.get("x-push-secret") ?? "", SECRET)
+  ) {
     return json(401, { error: "unauthorized" });
   }
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
@@ -87,7 +97,12 @@ Deno.serve(async (req) => {
     count?: number;
     leads?: Lead[];
     test?: boolean;
-    subscriptions?: { endpoint: string; keys: { p256dh: string; auth: string } }[];
+    kind?: string;
+    target_user_ids?: string[];
+    subscriptions?: {
+      endpoint: string;
+      keys: { p256dh: string; auth: string };
+    }[];
   };
   try {
     body = await req.json();
@@ -105,6 +120,18 @@ Deno.serve(async (req) => {
       p256dh: s.keys.p256dh,
       auth: s.keys.auth,
     }));
+  } else if (Array.isArray(body.target_user_ids)) {
+    const ids = body.target_user_ids.filter((x) => typeof x === "string" && x);
+    if (!ids.length) return json(200, { sent: 0, reason: "no target users" });
+    const { data, error } = await db
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth")
+      .in("user_id", ids);
+    if (error) {
+      console.error("load subscriptions failed", error.message);
+      return json(500, { error: "load subscriptions failed" });
+    }
+    subs = data ?? [];
   } else {
     const { data, error } = await db
       .from("push_subscriptions")
@@ -116,7 +143,7 @@ Deno.serve(async (req) => {
     subs = data ?? [];
   }
 
-  const payload = JSON.stringify(buildPayload(count, leads));
+  const payload = JSON.stringify(buildPayload(count, leads, body.kind));
   const results = await Promise.allSettled(
     subs.map((s) =>
       webpush.sendNotification(
@@ -139,7 +166,9 @@ Deno.serve(async (req) => {
     let host = "?";
     try {
       host = new URL(subs[i].endpoint).host;
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     failures.push({ status, host });
     if (status === 404 || status === 410) expired.push(subs[i].endpoint);
   });
@@ -153,7 +182,20 @@ Deno.serve(async (req) => {
   }
 
   console.log(
-    JSON.stringify({ count, subscriptions: subs.length, sent, expired: expired.length, failures }),
+    JSON.stringify({
+      count,
+      kind: body.kind ?? "broadcast",
+      targeted: Array.isArray(body.target_user_ids),
+      subscriptions: subs.length,
+      sent,
+      expired: expired.length,
+      failures,
+    }),
   );
-  return json(200, { subscriptions: subs.length, sent, expired: expired.length, failures });
+  return json(200, {
+    subscriptions: subs.length,
+    sent,
+    expired: expired.length,
+    failures,
+  });
 });

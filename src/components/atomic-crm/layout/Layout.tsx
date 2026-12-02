@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import Header from "./Header";
+import { CallGuardHost } from "../leadFixes/CallGuardHost";
 
 export const Layout = ({ children }: { children: ReactNode }) => {
   useConfigurationLoader();
@@ -19,6 +20,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
           </Suspense>
         </ErrorBoundary>
       </main>
+      <CallGuardHost />
       <Notification />
     </>
   );

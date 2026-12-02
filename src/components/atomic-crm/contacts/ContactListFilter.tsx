@@ -7,6 +7,7 @@ import {
   Gauge,
   Hourglass,
   Megaphone,
+  PhoneCall,
   Target,
   Users,
 } from "lucide-react";
@@ -106,6 +107,21 @@ export const ContactListFilter = () => {
           ))}
         </FilterCategory>
       ))}
+
+      <FilterCategory label="Call list" icon={<PhoneCall />}>
+        <ToggleFilterButton
+          className="w-auto md:w-full justify-between h-10 md:h-8"
+          label="Callable numbers"
+          value={{ phone_invalid: false, "phone_fts@neq": "[]" }}
+          size={isMobile ? "lg" : undefined}
+        />
+        <ToggleFilterButton
+          className="w-auto md:w-full justify-between h-10 md:h-8"
+          label="Invalid numbers"
+          value={{ phone_invalid: true }}
+          size={isMobile ? "lg" : undefined}
+        />
+      </FilterCategory>
 
       <FilterCategory
         label="resources.contacts.filters.temperature"

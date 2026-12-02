@@ -118,6 +118,9 @@ export type Contact = {
   meta_lead_id?: string | null;
   fbc?: string | null;
   fbp?: string | null;
+  phone_invalid?: boolean;
+  phone_invalid_reason?: string | null;
+  phone_invalid_at?: string | null;
 } & Pick<RaRecord, "id">;
 
 export type ContactNote = {

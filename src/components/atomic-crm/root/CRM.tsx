@@ -55,6 +55,7 @@ import { useIsMobile } from "@/hooks/use-mobile.ts";
 import { MobileTasksList } from "../tasks/MobileTasksList.tsx";
 import { ContactListMobile } from "../contacts/ContactList.tsx";
 import { MeetingsPage, MobileMeetingsPage } from "../meetings/MeetingsPage";
+import { CallCheckPage, MobileCallCheckPage } from "../leadFixes/CallCheckPage";
 import { ContactShow } from "../contacts/ContactShow.tsx";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
@@ -260,6 +261,7 @@ const DesktopAdmin = (
         <Route path={ImportPage.path} element={<ImportPage />} />
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
         <Route path={MeetingsPage.path} element={<MeetingsPage />} />
+        <Route path={CallCheckPage.path} element={<CallCheckPage />} />
       </CustomRoutes>
       <Resource name="deals" />
       <Resource name="contacts" {...contacts} />
@@ -325,6 +327,7 @@ const MobileAdmin = (
           />
           <Route path={ChangelogPage.path} element={<ChangelogPage />} />
           <Route path={MeetingsPage.path} element={<MobileMeetingsPage />} />
+          <Route path={CallCheckPage.path} element={<MobileCallCheckPage />} />
         </CustomRoutes>
         <Resource
           name="contacts"

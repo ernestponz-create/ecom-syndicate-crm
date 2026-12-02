@@ -23,6 +23,7 @@ import { TagsList } from "./TagsList";
 import { PhoneLink } from "../misc/PhoneLink";
 import { getPrimaryPhoneNumber } from "../misc/formatPhoneToE164";
 import { useGetSalesName } from "../sales/useGetSalesName";
+import { LeadLocalTime } from "../leadFixes/LeadLocalTime";
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -285,8 +286,18 @@ const ContactListPhone = ({ contact }: { contact: Contact }) => {
   const number = getPrimaryPhoneNumber(contact.phone_jsonb);
   if (!number) return null;
   return (
-    <div className="shrink-0 text-sm pr-2">
-      <PhoneLink number={number} className="text-sm" />
+    <div className="shrink-0 text-sm pr-2 flex flex-col items-end gap-0.5">
+      <PhoneLink number={number} className="text-sm" contact={contact} />
+      {contact.phone_invalid ? (
+        <span
+          className="text-xs font-medium text-red-600"
+          data-testid="list-invalid-badge"
+        >
+          Invalid number
+        </span>
+      ) : (
+        <LeadLocalTime phone={number} compact />
+      )}
     </div>
   );
 };

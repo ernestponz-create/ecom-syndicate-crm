@@ -3,9 +3,16 @@ import type { AnchorHTMLAttributes, MouseEvent } from "react";
 
 import { cn } from "@/lib/utils";
 import { formatPhoneToE164 } from "./formatPhoneToE164";
+import { requestCall } from "../leadFixes/callGuardStore";
 
-const stopPropagation = (e: MouseEvent<HTMLAnchorElement>) => {
-  e.stopPropagation();
+/** Lead the number belongs to. When set, a click goes through the calling-hours check
+ * and the required call result (leadFixes/CallGuardHost). */
+export type PhoneLinkContact = {
+  id: string | number;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone_invalid?: boolean | null;
+  phone_invalid_reason?: string | null;
 };
 
 type PhoneLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
@@ -13,10 +20,11 @@ type PhoneLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & {
   empty?: string;
   defaultValue?: string | null;
   source?: string;
-   
+
   record?: Record<string, any>;
   /** Use this when the number is not on a record field. */
   number?: string | null;
+  contact?: PhoneLinkContact | null;
 };
 
 const PhoneLinkImpl = (inProps: PhoneLinkProps) => {
@@ -27,6 +35,7 @@ const PhoneLinkImpl = (inProps: PhoneLinkProps) => {
     record,
     number,
     empty,
+    contact,
     ...rest
   } = inProps;
 
@@ -47,12 +56,47 @@ const PhoneLinkImpl = (inProps: PhoneLinkProps) => {
     return <span className={className}>{raw}</span>;
   }
 
+  const invalid = !!contact?.phone_invalid;
+  const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.stopPropagation();
+    if (!contact) return;
+    e.preventDefault();
+    requestCall({
+      contactId: contact.id,
+      contactName:
+        [
+          contact.first_name,
+          contact.last_name && contact.last_name !== "-"
+            ? contact.last_name
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .trim() || "this lead",
+      number: raw,
+      href: formatted.href,
+      e164: formatted.e164,
+      phoneInvalid: invalid,
+      phoneInvalidReason: contact.phone_invalid_reason,
+    });
+  };
+
   return (
     <a
-      className={cn("underline hover:no-underline", className)}
+      className={cn(
+        "underline hover:no-underline",
+        invalid && "line-through text-muted-foreground",
+        className,
+      )}
       href={formatted.href}
-      title={formatted.e164}
-      onClick={stopPropagation}
+      title={
+        invalid
+          ? `Flagged invalid: ${contact?.phone_invalid_reason ?? ""}`
+          : formatted.e164
+      }
+      onClick={onClick}
+      data-testid="phone-link"
+      data-invalid={invalid ? "true" : undefined}
       {...rest}
     >
       {raw}

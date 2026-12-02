@@ -111,6 +111,9 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
       meta_lead_id: null,
       fbc: null,
       fbp: null,
+      phone_invalid: false,
+      phone_invalid_reason: null,
+      phone_invalid_at: null,
     };
   });
 };

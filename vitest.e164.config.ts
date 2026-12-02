@@ -4,6 +4,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
-    include: ["src/components/atomic-crm/misc/formatPhoneToE164.test.ts"],
+    include: [
+      "src/components/atomic-crm/misc/formatPhoneToE164.test.ts",
+      "src/components/atomic-crm/leadFixes/*.test.ts",
+    ],
   },
 });
