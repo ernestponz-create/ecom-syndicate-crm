@@ -32,6 +32,7 @@ import { ContactAside } from "./ContactAside";
 import { ContactCalendlyBooking } from "./ContactCalendlyBooking";
 import { MobileBackButton } from "../misc/MobileBackButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
+import { ContractPanel } from "../contracts/ContractPanel";
 
 export const ContactShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
@@ -111,6 +112,9 @@ const ContactShowContentMobile = () => {
             </div>
           </div>
           <ContactCallPanel />
+          <div className="mt-3">
+            <ContractPanel />
+          </div>
         </div>
 
         <Tabs defaultValue="notes" className="w-full">

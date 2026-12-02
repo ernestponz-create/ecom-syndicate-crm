@@ -190,3 +190,9 @@ verify_jwt = false
 
 [functions.cdr-ingest]
 verify_jwt = false
+
+[functions.docuseal-send]
+verify_jwt = false
+
+[functions.docuseal-webhook]
+verify_jwt = false

@@ -92,6 +92,7 @@ const getDataProviderWithCustomMethods = () => {
             contactNote: row.contact_note ?? undefined,
             dealNote: row.deal_note ?? undefined,
             leadClaim: row.lead_claim ?? undefined,
+            contract: row.contract ?? undefined,
             contact_note: undefined,
             deal_note: undefined,
             lead_claim: undefined,

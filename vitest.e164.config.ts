@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       "src/components/atomic-crm/misc/formatPhoneToE164.test.ts",
       "src/components/atomic-crm/leadFixes/*.test.ts",
+      "src/components/atomic-crm/contracts/*.test.ts",
     ],
   },
 });

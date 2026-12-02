@@ -17,6 +17,7 @@ import {
   DEAL_CREATED,
   DEAL_NOTE_CREATED,
   LEAD_CLAIMED,
+  CONTRACT_EVENT,
 } from "../consts";
 import type { Activity } from "../types";
 import { ActivityLogCompanyCreated } from "./ActivityLogCompanyCreated";
@@ -25,6 +26,7 @@ import { ActivityLogContactNoteCreated } from "./ActivityLogContactNoteCreated";
 import { ActivityLogDealCreated } from "./ActivityLogDealCreated";
 import { ActivityLogDealNoteCreated } from "./ActivityLogDealNoteCreated";
 import { ActivityLogLeadClaimed } from "./ActivityLogLeadClaimed";
+import { ActivityLogContract } from "./ActivityLogContract";
 import { InfinitePagination } from "../misc/InfinitePagination";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -130,6 +132,10 @@ function ActivityItem({ activity }: { activity: Activity }) {
 
   if (activity.type === LEAD_CLAIMED) {
     return <ActivityLogLeadClaimed activity={activity} />;
+  }
+
+  if (activity.type === CONTRACT_EVENT) {
+    return <ActivityLogContract activity={activity} />;
   }
 
   return null;

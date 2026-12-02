@@ -1,0 +1,355 @@
+import { useState } from "react";
+import {
+  useGetIdentity,
+  useGetList,
+  useGetOne,
+  useNotify,
+  useRecordContext,
+} from "ra-core";
+import { useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, FileSignature } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getSupabaseClient } from "../providers/supabase/supabase";
+import type { Contact } from "../types";
+import {
+  contractStatusText,
+  contractTone,
+  isActiveContract,
+  type ContractRow,
+  type ContractSettingsRow,
+} from "./contractStatus";
+
+type EventRow = {
+  id: number;
+  event: string;
+  detail: string | null;
+  at: string;
+};
+
+const EVENT_LABEL: Record<string, string> = {
+  sent: "Sent",
+  provider_signed: "Gavriel signed",
+  lead_signed: "Lead signed",
+  completed: "Fully signed",
+  declined: "Declined",
+  expired: "Expired",
+  failed: "Could not send",
+};
+const STATUS_LABEL: Record<string, string> = {
+  sending: "Sending",
+  sent: "Sent",
+  provider_signed: "Gavriel signed",
+  lead_signed: "Lead signed",
+  completed: "Signed",
+  declined: "Declined",
+  expired: "Expired",
+  failed: "Failed",
+};
+
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+
+const firstEmail = (c: Contact) =>
+  (c.email_jsonb ?? []).find((e) => (e?.email ?? "").trim())?.email?.trim() ??
+  "";
+
+// supabase-js hides the function's JSON body in error.context; read the plain message from it.
+async function functionError(
+  error: any,
+): Promise<{ code?: string; message: string }> {
+  try {
+    const body = await error?.context?.json?.();
+    if (body?.message) return { code: body.code, message: body.message };
+  } catch {
+    /* fall through */
+  }
+  return { message: "Something went wrong. Please try again." };
+}
+
+/**
+ * Lead page: "Send contract" (DocuSeal e-signature) + status of the latest contract.
+ * Behind contract_settings.enabled: while it is off the button is visible but disabled
+ * (the docuseal-send function also refuses with a clear message).
+ */
+export const ContractPanel = () => {
+  const record = useRecordContext<Contact>();
+  const { identity } = useGetIdentity();
+  const notify = useNotify();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const { data: settings } = useGetOne<ContractSettingsRow>(
+    "contract_settings",
+    { id: 1 },
+  );
+  const { data: contracts } = useGetList<ContractRow>(
+    "contract_submissions",
+    {
+      pagination: { page: 1, perPage: 5 },
+      sort: { field: "created_at", order: "DESC" },
+      filter: { contact_id: record?.id },
+    },
+    {
+      enabled: record?.id != null,
+      refetchInterval: 30_000,
+    },
+  );
+  const latest = contracts?.[0];
+  const { data: events } = useGetList<EventRow>(
+    "contract_events",
+    {
+      pagination: { page: 1, perPage: 20 },
+      sort: { field: "at", order: "ASC" },
+      filter: { contract_id: latest?.id },
+    },
+    { enabled: latest?.id != null, refetchInterval: 30_000 },
+  );
+
+  if (!record || !identity) return null;
+
+  const isOwner = identity.administrator || record.sales_id === identity.id;
+  // A rep sees the button only on their own leads; admins on all.
+  if (!isOwner)
+    return latest ? (
+      <Status latest={latest} record={record} events={events} admin={false} />
+    ) : null;
+
+  const email = firstEmail(record);
+  const live = settings?.enabled === true;
+  const active = isActiveContract(latest?.status);
+  const name = [
+    record.first_name,
+    record.last_name === "-" ? "" : record.last_name,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  let disabledWhy: string | null = null;
+  if (!live) disabledWhy = "Not live yet: waiting for the signing server";
+  else if (!email) disabledWhy = "Add an email address to this lead first";
+  else if (active) disabledWhy = "A contract is already in progress";
+
+  const send = async () => {
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data, error } = await getSupabaseClient().functions.invoke(
+        "docuseal-send",
+        {
+          body: { action: "send", contact_id: Number(record.id) },
+        },
+      );
+      if (error) {
+        setProblem((await functionError(error)).message);
+        return;
+      }
+      if (!data?.ok) {
+        setProblem(data?.message ?? "Could not send the contract");
+        return;
+      }
+      setOpen(false);
+      queryClient.invalidateQueries();
+      notify(
+        `Contract sent. Gavriel signs first, then ${name || "the lead"} gets it.`,
+        { type: "success" },
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2" data-testid="contract-panel">
+      <div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={disabledWhy != null}
+          onClick={() => {
+            setProblem(null);
+            setOpen(true);
+          }}
+          data-testid="send-contract-button"
+        >
+          <FileSignature className="size-4" />
+          {latest && !active ? "Send contract again" : "Send contract"}
+        </Button>
+        {disabledWhy && (
+          <div
+            className="text-xs text-muted-foreground mt-1"
+            data-testid="send-contract-why"
+          >
+            {disabledWhy}
+          </div>
+        )}
+      </div>
+
+      {latest && (
+        <Status
+          latest={latest}
+          record={record}
+          events={events}
+          admin={!!identity.administrator}
+        />
+      )}
+
+      <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}>
+        <DialogContent data-testid="send-contract-dialog">
+          <DialogHeader>
+            <DialogTitle>Send contract to {name || email}?</DialogTitle>
+            <DialogDescription>
+              The agreement is filled in with this lead's details (name, email,
+              phone, company and address if we have them) and the plan and fee.
+              Gavriel signs first and gets the email now; {name || "the lead"}{" "}
+              gets their email at <b>{email}</b> as soon as Gavriel has signed.
+            </DialogDescription>
+          </DialogHeader>
+          {problem && (
+            <div
+              className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm"
+              data-testid="send-contract-problem"
+            >
+              {problem}
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={send}
+              data-testid="send-contract-confirm"
+            >
+              {busy ? "Sending…" : "Send contract"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+const Status = ({
+  latest,
+  record,
+  events,
+  admin,
+}: {
+  latest: ContractRow;
+  record: Contact;
+  events?: EventRow[];
+  admin: boolean;
+}) => {
+  const notify = useNotify();
+  const [opening, setOpening] = useState(false);
+  const tone = contractTone(latest.status);
+
+  const openPdf = async () => {
+    setOpening(true);
+    try {
+      const { data, error } = await getSupabaseClient().functions.invoke(
+        "docuseal-send",
+        {
+          body: { action: "link", contract_id: latest.id },
+        },
+      );
+      if (error || !data?.url) {
+        notify(
+          (error ? (await functionError(error)).message : data?.message) ??
+            "No document yet",
+          { type: "warning" },
+        );
+        return;
+      }
+      window.open(data.url, "_blank", "noopener");
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  return (
+    <div
+      className="text-sm"
+      data-testid="contract-status"
+      data-status={latest.status}
+    >
+      <div className="flex items-center gap-2 flex-wrap">
+        <Badge
+          variant={
+            tone === "ok"
+              ? "default"
+              : tone === "bad"
+                ? "destructive"
+                : "secondary"
+          }
+        >
+          {STATUS_LABEL[latest.status] ?? latest.status}
+        </Badge>
+        <span>{contractStatusText(latest, record.first_name ?? "")}</span>
+      </div>
+      {latest.status === "failed" && latest.error && (
+        <div className="text-xs text-muted-foreground mt-1">{latest.error}</div>
+      )}
+      {events && events.length > 0 && (
+        <ul className="mt-1 text-xs text-muted-foreground">
+          {events.map((e) => (
+            <li key={e.id}>
+              {fmt(e.at)}: {EVENT_LABEL[e.event] ?? e.event}
+              {e.detail ? ` (${e.detail})` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-1 flex gap-3">
+        {latest.status === "completed" && (
+          <Button
+            type="button"
+            size="sm"
+            variant="link"
+            className="h-auto p-0"
+            disabled={opening}
+            onClick={openPdf}
+            data-testid="open-signed-pdf"
+          >
+            Open signed PDF
+          </Button>
+        )}
+        {admin && latest.submission_url && (
+          <a
+            className="text-xs underline inline-flex items-center gap-1"
+            href={latest.submission_url}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in DocuSeal <ExternalLink className="size-3" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+};
