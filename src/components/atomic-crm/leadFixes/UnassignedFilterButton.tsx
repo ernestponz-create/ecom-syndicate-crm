@@ -30,7 +30,7 @@ export const UnassignedFilterButton = ({
         </span>
       }
       size={size}
-      value={{ "sales_id@is": null }}
+      value={{ "sales_id@is": "null" }}
     />
   );
 };

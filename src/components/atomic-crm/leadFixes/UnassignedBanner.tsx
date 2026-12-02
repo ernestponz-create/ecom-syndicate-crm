@@ -29,7 +29,7 @@ export const UnassignedBanner = () => {
       ) : (
         <Button
           size="sm"
-          onClick={() => setFilters({ "sales_id@is": null }, {})}
+          onClick={() => setFilters({ "sales_id@is": "null" }, {})}
           data-testid="show-unassigned"
         >
           Show unassigned
