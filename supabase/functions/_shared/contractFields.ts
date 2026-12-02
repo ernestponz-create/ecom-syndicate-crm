@@ -14,9 +14,16 @@ export const PROVIDER_FIELDS = {
   fee: "Fee",
   term: "Term",
   effectiveDate: "Effective Date",
+  paymentOption: "Payment Option",
   providerName: "Provider Name",
   // also on the template, signed in DocuSeal: "Provider Signature", "Provider Date"
 } as const;
+
+/** Exact values the DocuSeal select field accepts. Anything else is rejected. */
+export const PAYMENT_OPTIONS = ["Option A", "Option B"] as const;
+export type PaymentOption = (typeof PAYMENT_OPTIONS)[number];
+export const isPaymentOption = (v: unknown): v is PaymentOption =>
+  PAYMENT_OPTIONS.includes(v as PaymentOption);
 
 // Fields owned by the Client party (the lead). Prefilled; the lead can correct them, except the email.
 export const CLIENT_FIELDS = {
@@ -96,24 +103,70 @@ export const companyAddress = (co: LeadCompany): string => {
     .join(", ");
 };
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** Today's date as YYYY-MM-DD in America/New_York (the date input's value). */
+export const todayYmd = (now = new Date(), tz = "America/New_York") =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(now);
+
+/**
+ * Turn a YYYY-MM-DD calendar date into "December 2, 2026".
+ * Uses the calendar components, not UTC midnight, so the day cannot shift in ET.
+ * Returns null if the string is not a real date.
+ */
+export const formatEffectiveDate = (ymd: string): string | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec((ymd ?? "").trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (
+    d.getUTCFullYear() !== year ||
+    d.getUTCMonth() !== month - 1 ||
+    d.getUTCDate() !== day
+  )
+    return null;
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
+};
+
+/** @deprecated prefer formatEffectiveDate(todayYmd(now)) so the written date is the picked calendar day. */
 export const effectiveDateText = (now = new Date(), tz = "America/New_York") =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(now);
+  formatEffectiveDate(todayYmd(now, tz)) ?? "";
 
 /** Body for POST {base}/api/submissions (DocuSeal 3.4.x, free edition). */
 export const buildSubmissionBody = (
   s: ContractSettings,
   c: LeadContact,
   co: LeadCompany,
-  opts: { contractId: number; now?: Date },
+  opts: {
+    contractId: number;
+    now?: Date;
+    paymentOption: PaymentOption;
+    /** YYYY-MM-DD, required. Written on the contract as "December 2, 2026". */
+    effectiveDate: string;
+  },
 ) => {
   const email = leadEmail(c);
   if (!email) throw new Error("lead has no usable email");
   if (!s.template_id) throw new Error("no template id configured");
+  if (!isPaymentOption(opts.paymentOption))
+    throw new Error("payment option must be Option A or Option B");
+  const effective = formatEffectiveDate(opts.effectiveDate);
+  if (!effective) throw new Error("effective date is required");
   const name = leadName(c) || email;
   const first = (c.first_name ?? "").trim() || name;
   const now = opts.now ?? new Date();
@@ -132,9 +185,10 @@ export const buildSubmissionBody = (
       [PROVIDER_FIELDS.plan]: s.plan_name,
       [PROVIDER_FIELDS.fee]: s.fee_text,
       [PROVIDER_FIELDS.term]: s.term_text,
-      [PROVIDER_FIELDS.effectiveDate]: effectiveDateText(now),
+      [PROVIDER_FIELDS.effectiveDate]: effective,
+      [PROVIDER_FIELDS.paymentOption]: opts.paymentOption,
       [PROVIDER_FIELDS.providerName]: s.provider_name,
-    },
+    } as Record<string, string>,
     readonly_fields: Object.values(PROVIDER_FIELDS),
     message: {
       subject: `Please sign first: contract for ${name}`,
@@ -156,7 +210,7 @@ export const buildSubmissionBody = (
       [CLIENT_FIELDS.phone]: leadPhone(c),
       [CLIENT_FIELDS.company]: co?.name ?? "",
       [CLIENT_FIELDS.address]: companyAddress(co),
-    },
+    } as Record<string, string>,
     readonly_fields: [CLIENT_FIELDS.email],
     message: {
       subject: `Your agreement with The Ecom Syndicate is ready to sign`,

@@ -1,7 +1,8 @@
 // "Send contract" for a lead (DocuSeal e-signature). Called by the CRM lead page.
 //
 // POST (signed-in CRM user, Authorization: Bearer <user JWT>), JSON body:
-//   { action: "send", contact_id: 123 }  -> creates the DocuSeal submission, prefilled from the lead
+//   { action: "send", contact_id: 123, payment_option: "Option A"|"Option B",
+//     effective_date: "YYYY-MM-DD" }  -> creates the DocuSeal submission, prefilled from the lead
 //   { action: "link", contract_id: 45 }  -> a fresh link to the signed PDF (+ audit log)
 // Switched off by default: public.contract_settings.enabled = false and no DOCUSEAL_API_TOKEN secret.
 // Responses when not ready: 401 (not signed in), 409 {code:"not_enabled"}, 503 {code:"not_configured"}.
@@ -14,7 +15,10 @@ import { AuthMiddleware, UserMiddleware } from "../_shared/authentication.ts";
 import { getUserSale } from "../_shared/getUserSale.ts";
 import {
   buildSubmissionBody,
+  formatEffectiveDate,
+  isPaymentOption,
   type ContractSettings,
+  type PaymentOption,
   leadEmail,
   leadName,
 } from "../_shared/contractFields.ts";
@@ -60,7 +64,12 @@ async function docuseal(
   return { ok: res.ok, status: res.status, body };
 }
 
-async function sendContract(sale: any, contactId: number, s: ContractSettings) {
+async function sendContract(
+  sale: any,
+  contactId: number,
+  s: ContractSettings,
+  opts: { paymentOption: PaymentOption; effectiveDate: string },
+) {
   const { data: contact } = await db
     .from("contacts")
     .select(
@@ -128,15 +137,13 @@ async function sendContract(sale: any, contactId: number, s: ContractSettings) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", row.id);
-    await db
-      .from("contract_events")
-      .insert({
-        contract_id: row.id,
-        contact_id: contact.id,
-        event: "failed",
-        actor_sales_id: sale.id,
-        detail: trunc(message, 200),
-      });
+    await db.from("contract_events").insert({
+      contract_id: row.id,
+      contact_id: contact.id,
+      event: "failed",
+      actor_sales_id: sale.id,
+      detail: trunc(message, 200),
+    });
     return json(status, { code, message });
   };
 
@@ -144,6 +151,8 @@ async function sendContract(sale: any, contactId: number, s: ContractSettings) {
   try {
     const payload = buildSubmissionBody(s, contact, company, {
       contractId: row.id,
+      paymentOption: opts.paymentOption,
+      effectiveDate: opts.effectiveDate,
     });
     resp = await docuseal(s, "/api/submissions", {
       method: "POST",
@@ -184,6 +193,8 @@ async function sendContract(sale: any, contactId: number, s: ContractSettings) {
         plan: s.plan_name,
         fee: s.fee_text,
         term: s.term_text,
+        payment_option: opts.paymentOption,
+        effective_date: formatEffectiveDate(opts.effectiveDate),
         signing_order: s.signing_order,
       },
       updated_at: new Date().toISOString(),
@@ -301,7 +312,23 @@ Deno.serve(async (req: Request) =>
               code: "bad_request",
               message: "contact_id is required",
             });
-          return await sendContract(sale, contactId, settings);
+          if (!isPaymentOption(body?.payment_option))
+            return json(422, {
+              code: "bad_payment_option",
+              message: "Choose payment Option A or Option B",
+            });
+          const effectiveDate = formatEffectiveDate(
+            String(body?.effective_date ?? ""),
+          );
+          if (!effectiveDate)
+            return json(422, {
+              code: "bad_effective_date",
+              message: "Choose an effective date",
+            });
+          return await sendContract(sale, contactId, settings, {
+            paymentOption: body.payment_option,
+            effectiveDate: String(body.effective_date).trim(),
+          });
         } catch (e) {
           console.error("docuseal-send error", String(e));
           return json(500, { code: "error", message: "Internal Server Error" });

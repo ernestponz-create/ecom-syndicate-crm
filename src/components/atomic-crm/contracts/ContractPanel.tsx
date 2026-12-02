@@ -10,6 +10,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, FileSignature } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Dialog,
   DialogContent,
@@ -68,6 +71,10 @@ const firstEmail = (c: Contact) =>
   (c.email_jsonb ?? []).find((e) => (e?.email ?? "").trim())?.email?.trim() ??
   "";
 
+/** YYYY-MM-DD in America/New_York, for the date input's default. */
+const todayYmd = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
 // supabase-js hides the function's JSON body in error.context; read the plain message from it.
 async function functionError(
   error: any,
@@ -94,6 +101,10 @@ export const ContractPanel = () => {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [paymentOption, setPaymentOption] = useState<
+    "Option A" | "Option B" | ""
+  >("");
+  const [effectiveDate, setEffectiveDate] = useState(todayYmd);
 
   const { data: settings } = useGetOne<ContractSettingsRow>(
     "contract_settings",
@@ -153,7 +164,12 @@ export const ContractPanel = () => {
       const { data, error } = await getSupabaseClient().functions.invoke(
         "docuseal-send",
         {
-          body: { action: "send", contact_id: Number(record.id) },
+          body: {
+            action: "send",
+            contact_id: Number(record.id),
+            payment_option: paymentOption,
+            effective_date: effectiveDate,
+          },
         },
       );
       if (error) {
@@ -185,6 +201,8 @@ export const ContractPanel = () => {
           disabled={disabledWhy != null}
           onClick={() => {
             setProblem(null);
+            setPaymentOption("");
+            setEffectiveDate(todayYmd());
             setOpen(true);
           }}
           data-testid="send-contract-button"
@@ -220,8 +238,63 @@ export const ContractPanel = () => {
               phone, company and address if we have them) and the plan and fee.
               Gavriel signs first and gets the email now; {name || "the lead"}{" "}
               gets their email at <b>{email}</b> as soon as Gavriel has signed.
+              The lead types their address when they sign, if we do not already
+              have it.
             </DialogDescription>
           </DialogHeader>
+          <div className="flex flex-col gap-4 py-1">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="send-contract-effective-date">
+                Effective date <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="send-contract-effective-date"
+                data-testid="send-contract-effective-date"
+                type="date"
+                required
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>
+                Payment option <span className="text-destructive">*</span>
+              </Label>
+              <RadioGroup
+                value={paymentOption}
+                onValueChange={(v) =>
+                  setPaymentOption(v as "Option A" | "Option B")
+                }
+                className="gap-2"
+                data-testid="send-contract-payment-option"
+              >
+                <label className="flex items-start gap-2 text-sm cursor-pointer">
+                  <RadioGroupItem
+                    value="Option A"
+                    id="send-contract-option-a"
+                    data-testid="send-contract-option-a"
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="font-medium">Option A</span> — paid in
+                    full: $10,000 upfront on signing
+                  </span>
+                </label>
+                <label className="flex items-start gap-2 text-sm cursor-pointer">
+                  <RadioGroupItem
+                    value="Option B"
+                    id="send-contract-option-b"
+                    data-testid="send-contract-option-b"
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="font-medium">Option B</span> — $5,000
+                    upfront, then 12 monthly installments
+                  </span>
+                </label>
+              </RadioGroup>
+            </div>
+          </div>
           {problem && (
             <div
               className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm"
@@ -241,7 +314,7 @@ export const ContractPanel = () => {
             </Button>
             <Button
               type="button"
-              disabled={busy}
+              disabled={busy || !paymentOption || !effectiveDate}
               onClick={send}
               data-testid="send-contract-confirm"
             >
