@@ -122,6 +122,9 @@ export type Contact = {
   phone_invalid?: boolean;
   phone_invalid_reason?: string | null;
   phone_invalid_at?: string | null;
+  call_deadline_at?: string | null;
+  call_window_started_at?: string | null;
+  call_window_tz?: string | null;
 } & Pick<RaRecord, "id">;
 
 export type ContactNote = {
@@ -220,7 +223,7 @@ export type ActivityLeadClaimed = {
     id: number;
     contact_id: number;
     contact_name: string;
-    outcome: "claimed" | "assigned" | "lost_race";
+    outcome: "claimed" | "assigned" | "lost_race" | "expired";
     owner_id?: number | null;
     actor_id?: number | null;
   };

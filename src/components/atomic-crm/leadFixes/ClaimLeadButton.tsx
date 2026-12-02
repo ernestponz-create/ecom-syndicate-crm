@@ -16,7 +16,12 @@ import { getSupabaseClient } from "../providers/supabase/supabase";
 
 type ClaimResult = {
   ok: boolean;
-  reason?: "not_allowed" | "not_found" | "already_yours" | "already_claimed";
+  reason?:
+    | "not_allowed"
+    | "not_found"
+    | "already_yours"
+    | "already_claimed"
+    | "blocked";
   owner_name?: string;
   claimed_at?: string | null;
 };
@@ -89,6 +94,11 @@ export const ClaimLeadButton = ({
         queryClient.invalidateQueries();
         close();
         notify("This lead is already yours.");
+      } else if (res.reason === "blocked") {
+        close();
+        notify(
+          "You already had this lead and did not log a contact attempt in time, so you cannot claim it again.",
+        );
         refresh();
       } else {
         setLost(res);

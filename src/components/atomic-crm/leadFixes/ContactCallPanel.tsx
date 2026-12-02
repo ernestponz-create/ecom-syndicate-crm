@@ -20,6 +20,8 @@ import {
 } from "../misc/formatPhoneToE164";
 import { LeadLocalTime } from "./LeadLocalTime";
 import { ClaimLeadButton } from "./ClaimLeadButton";
+import { CallWithinBadge } from "./CallWithinBadge";
+import { useClaimBlocks } from "./useClaimBlocks";
 import { callResultLabel, savePendingCall } from "./callGuardStore";
 
 type CallResult = {
@@ -80,6 +82,7 @@ export const ContactCallPanel = () => {
 
   // Opening the lead clears its "new lead" / "assigned" notices for this rep.
   // "Unassigned" notices stay until somebody claims the lead (the database closes them).
+  const blocked = useClaimBlocks();
   const { data: unread } = useGetList(
     "lead_notifications",
     {
@@ -126,11 +129,24 @@ export const ContactCallPanel = () => {
           <div className="text-xs">
             The first rep to press the button gets the lead.
           </div>
-          <ClaimLeadButton
-            contactId={record.id}
-            contactName={name || "this lead"}
-          />
+          {blocked.has(Number(record.id)) ? (
+            <div className="text-xs font-medium" data-testid="claim-blocked">
+              You already had this lead and cannot claim it again. An admin can
+              still assign it to you.
+            </div>
+          ) : (
+            <ClaimLeadButton
+              contactId={record.id}
+              contactName={name || "this lead"}
+            />
+          )}
         </div>
+      )}
+      {record.sales_id != null && record.call_deadline_at && (
+        <CallWithinBadge
+          deadline={record.call_deadline_at}
+          timezone={record.call_window_tz}
+        />
       )}
       {record.sales_id != null && claims && claims.length > 0 && (
         <div

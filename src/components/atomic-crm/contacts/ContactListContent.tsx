@@ -25,6 +25,8 @@ import { getPrimaryPhoneNumber } from "../misc/formatPhoneToE164";
 import { useGetSalesName } from "../sales/useGetSalesName";
 import { LeadLocalTime } from "../leadFixes/LeadLocalTime";
 import { ClaimLeadButton } from "../leadFixes/ClaimLeadButton";
+import { CallWithinBadge } from "../leadFixes/CallWithinBadge";
+import { useClaimBlocks } from "../leadFixes/useClaimBlocks";
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -286,7 +288,27 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
 };
 
 const ContactListClaim = ({ contact }: { contact: Contact }) => {
-  if (contact.sales_id != null) return null;
+  const blocked = useClaimBlocks();
+  if (contact.sales_id != null) {
+    return contact.call_deadline_at ? (
+      <div className="shrink-0 pr-2">
+        <CallWithinBadge
+          deadline={contact.call_deadline_at}
+          timezone={contact.call_window_tz}
+        />
+      </div>
+    ) : null;
+  }
+  if (blocked.has(Number(contact.id))) {
+    return (
+      <div
+        className="shrink-0 pr-2 text-xs text-muted-foreground max-w-[11rem] text-right"
+        data-testid="claim-blocked"
+      >
+        You already had this lead and cannot claim it again
+      </div>
+    );
+  }
   return (
     <div className="shrink-0 pr-2">
       <ClaimLeadButton

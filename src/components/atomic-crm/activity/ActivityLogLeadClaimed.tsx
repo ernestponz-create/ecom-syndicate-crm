@@ -42,6 +42,12 @@ export function ActivityLogLeadClaimed({
               {actor || "A rep"} tried to claim {lead}, but{" "}
               {owner || "a colleague"} already had it
             </>
+          )}
+          {leadClaim.outcome === "expired" && (
+            <>
+              {owner || "A rep"} did not log a contact attempt on {lead} within
+              60 minutes, so the lead is unassigned again
+            </>
           )}{" "}
           <RelativeDate date={activity.date} />
         </span>

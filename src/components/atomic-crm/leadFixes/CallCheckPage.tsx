@@ -58,7 +58,7 @@ type ClaimRow = {
   contact_name: string;
   owner_name: string;
   actor_name: string;
-  outcome: "claimed" | "assigned" | "lost_race";
+  outcome: "claimed" | "assigned" | "lost_race" | "expired";
   lead_age_seconds: number | null;
   at: string;
 };
@@ -130,6 +130,12 @@ const LeadClaims = () => {
                   {c.outcome === "lost_race" && (
                     <Badge variant="destructive">
                       {c.actor_name} too late: {c.owner_name} already had it
+                    </Badge>
+                  )}
+                  {c.outcome === "expired" && (
+                    <Badge variant="destructive">
+                      Returned to Unassigned: {c.owner_name} did not log a
+                      contact attempt in time
                     </Badge>
                   )}
                 </TableCell>
