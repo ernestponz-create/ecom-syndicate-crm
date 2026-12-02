@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 type LeadNotification = {
   id: number;
   contact_id: number;
-  kind: "new_lead" | "assigned" | "unassigned";
+  kind: "new_lead" | "assigned" | "unassigned" | "stale";
   created_at: string;
   read_at: string | null;
 };
@@ -77,7 +77,18 @@ export const LeadNotificationsBell = ({
     if (seen.current) {
       const fresh = unread.filter((n) => !seen.current!.has(n.id));
       const freshUn = fresh.filter((n) => n.kind === "unassigned");
-      const freshMine = fresh.filter((n) => n.kind !== "unassigned");
+      const freshStale = fresh.filter((n) => n.kind === "stale");
+      const freshMine = fresh.filter(
+        (n) => n.kind !== "unassigned" && n.kind !== "stale",
+      );
+      if (freshStale.length) {
+        notify(
+          freshStale.length === 1
+            ? "A lead of yours has had no activity for 14 days"
+            : `${freshStale.length} of your leads have had no activity for 14 days`,
+          { type: "info" },
+        );
+      }
       if (freshUn.length) {
         notify(
           freshUn.length === 1
@@ -181,18 +192,22 @@ export const LeadNotificationsBell = ({
                   }}
                 >
                   <div className="font-medium">
-                    {n.kind === "assigned"
-                      ? "Assigned to you: "
-                      : n.kind === "unassigned"
-                        ? "Unassigned lead: "
-                        : "New lead: "}
+                    {n.kind === "stale"
+                      ? "No activity for 14 days: "
+                      : n.kind === "assigned"
+                        ? "Assigned to you: "
+                        : n.kind === "unassigned"
+                          ? "Unassigned lead: "
+                          : "New lead: "}
                     {nameOf(n.contact_id)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {ago(n.created_at)} ·{" "}
                     {n.kind === "unassigned"
                       ? "first to press Assign to me gets it"
-                      : "call now"}
+                      : n.kind === "stale"
+                        ? "call them or log why not"
+                        : "call now"}
                   </div>
                 </Link>
               </li>

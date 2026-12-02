@@ -58,6 +58,24 @@ const leadContact = (l: Lead) =>
     .join(" · ");
 
 const buildPayload = (count: number, leads: Lead[], kind?: string) => {
+  if (kind === "stale") {
+    const names = leads.map(leadName).join(", ");
+    const l = leads[0];
+    if (count <= 1 && l) {
+      return {
+        title: `No activity for 14 days: ${leadName(l)}`,
+        body: leadContact(l) || "Follow up or log why not",
+        url: `${CRM_BASE_URL}#/contacts/${l.id}/show`,
+        tag: `lead-${l.id}`,
+      };
+    }
+    return {
+      title: `${count} leads with no activity for 14 days`,
+      body: count > leads.length ? `${names}, …` : names,
+      url: `${CRM_BASE_URL}#/contacts`,
+      tag: `stale-${Date.now()}`,
+    };
+  }
   if (count <= 1 && leads[0]) {
     const l = leads[0];
     return {
