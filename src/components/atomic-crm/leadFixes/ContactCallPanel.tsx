@@ -19,6 +19,7 @@ import {
   formatPhoneToE164,
 } from "../misc/formatPhoneToE164";
 import { LeadLocalTime } from "./LeadLocalTime";
+import { ClaimLeadButton } from "./ClaimLeadButton";
 import { callResultLabel, savePendingCall } from "./callGuardStore";
 
 type CallResult = {
@@ -66,12 +67,28 @@ export const ContactCallPanel = () => {
     ids: Array.from(new Set((results ?? []).map((r) => r.sales_id))),
   });
 
-  // Opening the lead clears its "new lead" notices for this rep.
+  // Latest claim / assignment of this lead (who, when).
+  const { data: claims } = useGetList(
+    "lead_claims_app",
+    {
+      pagination: { page: 1, perPage: 1 },
+      sort: { field: "at", order: "DESC" },
+      filter: { contact_id: record?.id, "outcome@in": "(claimed,assigned)" },
+    },
+    { enabled: !!record?.id },
+  );
+
+  // Opening the lead clears its "new lead" / "assigned" notices for this rep.
+  // "Unassigned" notices stay until somebody claims the lead (the database closes them).
   const { data: unread } = useGetList(
     "lead_notifications",
     {
       pagination: { page: 1, perPage: 20 },
-      filter: { contact_id: record?.id, "read_at@is": null },
+      filter: {
+        contact_id: record?.id,
+        "read_at@is": null,
+        "kind@neq": "unassigned",
+      },
     },
     { enabled: !!record?.id && !!identity },
   );
@@ -100,6 +117,36 @@ export const ContactCallPanel = () => {
       className="flex flex-col gap-2 text-sm"
       data-testid="contact-call-panel"
     >
+      {record.sales_id == null && (
+        <div
+          className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+          data-testid="unassigned-panel"
+        >
+          <div className="font-medium">Unassigned lead: nobody owns it yet</div>
+          <div className="text-xs">
+            The first rep to press the button gets the lead.
+          </div>
+          <ClaimLeadButton
+            contactId={record.id}
+            contactName={name || "this lead"}
+          />
+        </div>
+      )}
+      {record.sales_id != null && claims && claims.length > 0 && (
+        <div
+          className="text-xs text-muted-foreground"
+          data-testid="claim-history"
+        >
+          {claims[0].outcome === "claimed"
+            ? `Claimed by ${claims[0].owner_name}`
+            : `Assigned to ${claims[0].owner_name} by ${claims[0].actor_name || "an admin"}`}
+          {" · "}
+          {fmt(claims[0].at)}
+          {claims[0].lead_age_seconds != null
+            ? ` · ${Math.max(1, Math.round(claims[0].lead_age_seconds / 60))} min after the lead arrived`
+            : ""}
+        </div>
+      )}
       {phone ? (
         <LeadLocalTime phone={phone} />
       ) : (

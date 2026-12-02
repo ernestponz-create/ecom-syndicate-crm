@@ -62,9 +62,11 @@ const buildPayload = (count: number, leads: Lead[], kind?: string) => {
     const l = leads[0];
     return {
       title:
-        kind === "assigned" || kind === "new_lead"
-          ? `Call now: ${leadName(l)} is your lead`
-          : `New lead: ${leadName(l)}`,
+        kind === "unassigned"
+          ? `New unassigned lead: ${leadName(l)}. Claim it`
+          : kind === "assigned" || kind === "new_lead"
+            ? `Call now: ${leadName(l)} is your lead`
+            : `New lead: ${leadName(l)}`,
       body: leadContact(l) || "Open the CRM to see details",
       url: `${CRM_BASE_URL}#/contacts/${l.id}/show`,
       tag: `lead-${l.id}`,

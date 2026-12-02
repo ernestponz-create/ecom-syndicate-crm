@@ -24,6 +24,7 @@ import { PhoneLink } from "../misc/PhoneLink";
 import { getPrimaryPhoneNumber } from "../misc/formatPhoneToE164";
 import { useGetSalesName } from "../sales/useGetSalesName";
 import { LeadLocalTime } from "../leadFixes/LeadLocalTime";
+import { ClaimLeadButton } from "../leadFixes/ClaimLeadButton";
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -130,7 +131,7 @@ const ContactItemContent = ({
       >
         <Avatar />
         <div className="flex-1 min-w-0">
-          <div className="font-medium">
+          <div className="font-medium flex flex-wrap items-center gap-2">
             {`${contact.first_name} ${contact.last_name ?? ""}`}
           </div>
           <ContactAssigneeLabel salesId={contact.sales_id} />
@@ -166,6 +167,7 @@ const ContactItemContent = ({
           </div>
         )}
       </Link>
+      <ContactListClaim contact={contact} />
       <ContactListPhone contact={contact} />
     </div>
   );
@@ -255,7 +257,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
         <div className="flex flex-col grow justify-between min-w-0">
           <div className="flex-1 min-w-0">
             <div className="flex justify-between">
-              <div className="font-medium">
+              <div className="font-medium flex flex-wrap items-center gap-2">
                 <RecordRepresentation />
               </div>
               <Status status={contact.status} />
@@ -277,7 +279,20 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
           </div>
         </div>
       </Link>
+      <ContactListClaim contact={contact} />
       <ContactListPhone contact={contact} />
+    </div>
+  );
+};
+
+const ContactListClaim = ({ contact }: { contact: Contact }) => {
+  if (contact.sales_id != null) return null;
+  return (
+    <div className="shrink-0 pr-2">
+      <ClaimLeadButton
+        contactId={contact.id}
+        contactName={`${contact.first_name} ${contact.last_name && contact.last_name !== "-" ? contact.last_name : ""}`.trim()}
+      />
     </div>
   );
 };
@@ -312,7 +327,16 @@ const ContactAssigneeLabel = ({
   });
   return (
     <div className="text-xs text-muted-foreground">
-      {salesId == null ? "Unassigned" : `Assigned to ${name || "…"}`}
+      {salesId == null ? (
+        <span
+          className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+          data-testid="unassigned-label"
+        >
+          Unassigned: first to claim gets it
+        </span>
+      ) : (
+        `Assigned to ${name || "…"}`
+      )}
     </div>
   );
 };

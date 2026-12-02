@@ -5,9 +5,8 @@
 //  - Creates (or updates) a contact with journey tags (Arrived on lander + Filled form/quiz,
 //    or Filled instant form for Meta instant forms — they never visit the lander), plus a note
 //    holding the answers and a "Call new lead" task. Ad source is not written to tags.
-//  - Records are assigned to the first sales user if one exists. If nobody signed up yet,
-//    sales_id stays NULL and the adopt_orphan_records trigger (see migration) attaches
-//    everything to the first user who signs up.
+//  - New leads are UNASSIGNED (sales_id NULL) since 2 Dec 2026; reps claim them in the CRM
+//    (claim_lead). adopt_orphan_records only fires for the very first sales user.
 //
 // Attribution + Meta CAPI (2026-11-27): see the 'Attribution' block below and _shared/metaCapi.ts.
 // Instant-form leads from the Meta CSV pulls may also send the CSV columns (id, created_time, ad_id,
@@ -538,13 +537,10 @@ Deno.serve(async (req) => {
     });
   }
 
-  // First sales user, if any (lowest id = the admin who signed up first).
-  const { data: sales } = await supabaseAdmin
-    .from("sales")
-    .select("id")
-    .order("id", { ascending: true })
-    .limit(1);
-  const salesId: number | null = sales?.[0]?.id ?? null;
+  // New leads land UNASSIGNED (Gavriel, 2 Dec 2026): every rep sees them, gets the new-lead
+  // alert, and the first to press "Assign to me" gets the lead (claim_lead in the database).
+  // A repeat submission from an existing lead keeps that lead's current owner.
+  let salesId: number | null = null;
 
   // Ad/campaign tags stay on first_touch / last_touch / utm_* — never in the note or background.
   const sourceLines =
@@ -565,7 +561,7 @@ Deno.serve(async (req) => {
   const { data: existing } = await supabaseAdmin
     .from("contacts")
     .select(
-      "id, tags, lead_source, first_touch, utm_source, utm_medium, utm_campaign, utm_content, utm_term, meta_lead_id, fbc, fbp, submitted_at",
+      "id, sales_id, tags, lead_source, first_touch, utm_source, utm_medium, utm_campaign, utm_content, utm_term, meta_lead_id, fbc, fbp, submitted_at",
     )
     .contains("email_jsonb", JSON.stringify([{ email }]))
     .limit(1);
@@ -586,6 +582,7 @@ Deno.serve(async (req) => {
   if (existing && existing.length > 0) {
     const ex = existing[0];
     contactId = ex.id;
+    salesId = (ex.sales_id as number | null) ?? null;
     const oldFirst = ex.first_touch as Record<string, unknown> | null;
     const hasLegacyUtm = Boolean(
       ex.utm_source ||

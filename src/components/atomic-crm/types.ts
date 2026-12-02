@@ -7,6 +7,7 @@ import type {
   CONTACT_NOTE_CREATED,
   DEAL_CREATED,
   DEAL_NOTE_CREATED,
+  LEAD_CLAIMED,
 } from "./consts";
 
 export type SignUpData = {
@@ -212,6 +213,20 @@ export type ActivityDealNoteCreated = {
   date: string;
 };
 
+export type ActivityLeadClaimed = {
+  type: typeof LEAD_CLAIMED;
+  sales_id?: Identifier;
+  leadClaim: {
+    id: number;
+    contact_id: number;
+    contact_name: string;
+    outcome: "claimed" | "assigned" | "lost_race";
+    owner_id?: number | null;
+    actor_id?: number | null;
+  };
+  date: string;
+};
+
 export type Activity = RaRecord &
   (
     | ActivityCompanyCreated
@@ -219,6 +234,7 @@ export type Activity = RaRecord &
     | ActivityContactNoteCreated
     | ActivityDealCreated
     | ActivityDealNoteCreated
+    | ActivityLeadClaimed
   );
 
 export interface RAFile {

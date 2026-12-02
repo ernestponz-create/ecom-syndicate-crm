@@ -146,22 +146,13 @@ function findCompanyHint(qas: QA[]) {
 }
 
 // ---------- db helpers ----------
-async function firstSalesId(): Promise<number | null> {
-  const { data } = await db
-    .from("sales")
-    .select("id")
-    .order("id", { ascending: true })
-    .limit(1);
-  return data?.[0]?.id ?? null;
-}
-
 async function findContact(email: string, tracking?: Record<string, unknown>) {
   const trackedId = contactIdFromCalendlyTracking(tracking);
   if (trackedId) {
     const { data, error } = await db
       .from("contacts")
       .select(
-        "id, tags, company_id, phone_jsonb, first_name, last_name, email_jsonb, meta_lead_id, fbc, fbp",
+        "id, sales_id, tags, company_id, phone_jsonb, first_name, last_name, email_jsonb, meta_lead_id, fbc, fbp",
       )
       .eq("id", trackedId)
       .maybeSingle();
@@ -172,7 +163,7 @@ async function findContact(email: string, tracking?: Record<string, unknown>) {
   const { data, error } = await db
     .from("contacts")
     .select(
-      "id, tags, company_id, phone_jsonb, first_name, last_name, email_jsonb, meta_lead_id, fbc, fbp",
+      "id, sales_id, tags, company_id, phone_jsonb, first_name, last_name, email_jsonb, meta_lead_id, fbc, fbp",
     )
     .contains("email_jsonb", JSON.stringify([{ email }]))
     .order("id", { ascending: true })
@@ -229,7 +220,6 @@ async function handleCreated(p: Record<string, any>) {
   const joinUrl =
     clean(location.join_url, 300) || clean(location.location, 300);
   const now = new Date().toISOString();
-  const salesId = await firstSalesId();
 
   // Attribution touch from Calendly's tracking params (utm_* passed through the embed URL).
   // UTMs are stored on first_touch / last_touch / utm_* columns only — never in notes or background.
@@ -258,6 +248,8 @@ async function handleCreated(p: Record<string, any>) {
 
   // Contact: tracking id (esy-contact-<id>) first, then email, so CRM bookings update the same lead
   const contact = await findContact(email, tracking);
+  // Unassigned for a brand-new lead (reps claim it); an existing lead keeps its owner.
+  const salesId: number | null = (contact?.sales_id as number | null) ?? null;
   let contactId: number;
   let companyId: number | null = contact?.company_id ?? null;
 
@@ -518,7 +510,7 @@ async function handleCanceled(p: Record<string, any>) {
     ? whenText(start, end || start, inviteeTz)
     : "unknown time";
   const now = new Date().toISOString();
-  const salesId = await firstSalesId();
+  const salesId: number | null = (contact.sales_id as number | null) ?? null;
 
   const noteText = isReschedule
     ? `Calendly call RESCHEDULED - old slot released\n\n- Old time: ${when}\n` +

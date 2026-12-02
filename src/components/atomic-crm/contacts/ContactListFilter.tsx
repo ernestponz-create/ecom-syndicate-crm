@@ -26,6 +26,7 @@ import { ResponsiveFilters } from "../misc/ResponsiveFilters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ActiveFilterButton } from "../misc/ActiveFilterButton";
 import { AccountManagerFilter } from "../sales/AccountManagerInput";
+import { UnassignedFilterButton } from "../leadFixes/UnassignedFilterButton";
 import {
   getQuizSourceLabel,
   isQuizSource,
@@ -212,6 +213,7 @@ export const ContactListFilter = () => {
         icon={<Users />}
         label="resources.contacts.fields.sales_id"
       >
+        <UnassignedFilterButton size={isMobile ? "lg" : undefined} />
         <ToggleFilterButton
           className="w-auto md:w-full max-w-full justify-between h-10 md:h-8"
           label="resources.contacts.filters.managed_by_me"

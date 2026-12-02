@@ -16,6 +16,7 @@ import {
   CONTACT_NOTE_CREATED,
   DEAL_CREATED,
   DEAL_NOTE_CREATED,
+  LEAD_CLAIMED,
 } from "../consts";
 import type { Activity } from "../types";
 import { ActivityLogCompanyCreated } from "./ActivityLogCompanyCreated";
@@ -23,6 +24,7 @@ import { ActivityLogContactCreated } from "./ActivityLogContactCreated";
 import { ActivityLogContactNoteCreated } from "./ActivityLogContactNoteCreated";
 import { ActivityLogDealCreated } from "./ActivityLogDealCreated";
 import { ActivityLogDealNoteCreated } from "./ActivityLogDealNoteCreated";
+import { ActivityLogLeadClaimed } from "./ActivityLogLeadClaimed";
 import { InfinitePagination } from "../misc/InfinitePagination";
 import { useIsMobile } from "@/hooks/use-mobile";
 
@@ -124,6 +126,10 @@ function ActivityItem({ activity }: { activity: Activity }) {
 
   if (activity.type === DEAL_NOTE_CREATED) {
     return <ActivityLogDealNoteCreated activity={activity} />;
+  }
+
+  if (activity.type === LEAD_CLAIMED) {
+    return <ActivityLogLeadClaimed activity={activity} />;
   }
 
   return null;

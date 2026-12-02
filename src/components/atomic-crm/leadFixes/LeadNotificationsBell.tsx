@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 type LeadNotification = {
   id: number;
   contact_id: number;
-  kind: "new_lead" | "assigned";
+  kind: "new_lead" | "assigned" | "unassigned";
   created_at: string;
   read_at: string | null;
 };
@@ -76,11 +76,21 @@ export const LeadNotificationsBell = ({
     if (!unread) return;
     if (seen.current) {
       const fresh = unread.filter((n) => !seen.current!.has(n.id));
-      if (fresh.length) {
+      const freshUn = fresh.filter((n) => n.kind === "unassigned");
+      const freshMine = fresh.filter((n) => n.kind !== "unassigned");
+      if (freshUn.length) {
         notify(
-          fresh.length === 1
+          freshUn.length === 1
+            ? "New unassigned lead: open the bell and claim it"
+            : `${freshUn.length} new unassigned leads: claim one`,
+          { type: "info" },
+        );
+      }
+      if (freshMine.length) {
+        notify(
+          freshMine.length === 1
             ? "New lead assigned to you: call them now"
-            : `${fresh.length} new leads assigned to you: call them now`,
+            : `${freshMine.length} new leads assigned to you: call them now`,
           { type: "info" },
         );
       }
@@ -132,7 +142,9 @@ export const LeadNotificationsBell = ({
               className="h-auto p-0"
               onClick={() =>
                 updateMany("lead_notifications", {
-                  ids: unread.map((n) => n.id),
+                  ids: unread
+                    .filter((n) => n.kind !== "unassigned")
+                    .map((n) => n.id),
                   data: { read_at: new Date().toISOString() },
                 })
               }
@@ -158,19 +170,29 @@ export const LeadNotificationsBell = ({
                 <Link
                   to={`/contacts/${n.contact_id}/show`}
                   className="block px-3 py-2 hover:bg-muted text-sm"
-                  onClick={() =>
+                  data-testid={`bell-item-${n.kind}`}
+                  onClick={() => {
+                    // Unassigned notices stay until somebody claims the lead.
+                    if (n.kind === "unassigned") return;
                     updateMany("lead_notifications", {
                       ids: [n.id],
                       data: { read_at: new Date().toISOString() },
-                    })
-                  }
+                    });
+                  }}
                 >
                   <div className="font-medium">
-                    {n.kind === "assigned" ? "Assigned to you: " : "New lead: "}
+                    {n.kind === "assigned"
+                      ? "Assigned to you: "
+                      : n.kind === "unassigned"
+                        ? "Unassigned lead: "
+                        : "New lead: "}
                     {nameOf(n.contact_id)}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {ago(n.created_at)} · call now
+                    {ago(n.created_at)} ·{" "}
+                    {n.kind === "unassigned"
+                      ? "first to press Assign to me gets it"
+                      : "call now"}
                   </div>
                 </Link>
               </li>

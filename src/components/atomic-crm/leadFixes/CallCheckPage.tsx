@@ -52,6 +52,105 @@ const fmt = (iso?: string | null) =>
       })
     : "never";
 
+type ClaimRow = {
+  id: number;
+  contact_id: number;
+  contact_name: string;
+  owner_name: string;
+  actor_name: string;
+  outcome: "claimed" | "assigned" | "lost_race";
+  lead_age_seconds: number | null;
+  at: string;
+};
+
+const age = (s: number | null) =>
+  s == null
+    ? ""
+    : s < 3600
+      ? `${Math.max(1, Math.round(s / 60))} min`
+      : s < 172800
+        ? `${Math.round(s / 3600)} h`
+        : `${Math.round(s / 86400)} d`;
+
+/** Who claimed which unassigned lead, when, and how fast (plus lost races). */
+const LeadClaims = () => {
+  const { data: claims } = useGetList<ClaimRow>("lead_claims_app", {
+    pagination: { page: 1, perPage: 50 },
+    sort: { field: "at", order: "DESC" },
+  });
+  const { total: waiting } = useGetList("contacts", {
+    pagination: { page: 1, perPage: 1 },
+    sort: { field: "id", order: "ASC" },
+    filter: { "sales_id@is": null },
+  });
+  return (
+    <div className="flex flex-col gap-2" data-testid="lead-claims">
+      <h2 className="text-lg font-semibold">Lead claims</h2>
+      <p className="text-sm text-muted-foreground">
+        New leads land unassigned; the first rep to press "Assign to me" gets
+        them. <strong data-testid="unassigned-waiting">{waiting ?? 0}</strong>{" "}
+        unassigned lead
+        {waiting === 1 ? "" : "s"} waiting now.
+      </p>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>When</TableHead>
+            <TableHead>Lead</TableHead>
+            <TableHead>What happened</TableHead>
+            <TableHead>After the lead arrived</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {claims && claims.length ? (
+            claims.map((c) => (
+              <TableRow
+                key={c.id}
+                data-testid="claim-row"
+                data-outcome={c.outcome}
+              >
+                <TableCell className="whitespace-nowrap">{fmt(c.at)}</TableCell>
+                <TableCell>
+                  <Link
+                    className="underline"
+                    to={`/contacts/${c.contact_id}/show`}
+                  >
+                    {c.contact_name || `#${c.contact_id}`}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  {c.outcome === "claimed" && (
+                    <Badge>Claimed by {c.owner_name}</Badge>
+                  )}
+                  {c.outcome === "assigned" && (
+                    <Badge variant="secondary">
+                      {c.actor_name || "Someone"} assigned to {c.owner_name}
+                    </Badge>
+                  )}
+                  {c.outcome === "lost_race" && (
+                    <Badge variant="destructive">
+                      {c.actor_name} too late: {c.owner_name} already had it
+                    </Badge>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {c.outcome === "lost_race" ? "" : age(c.lead_age_seconds)}
+                </TableCell>
+              </TableRow>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={4} className="text-muted-foreground">
+                No claims yet.
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+};
+
 const CallCheckContent = () => {
   const { identity } = useGetIdentity();
   const [kind, setKind] = useState<CheckRow["kind"] | null>(null);
@@ -188,6 +287,7 @@ const CallCheckContent = () => {
           )}
         </TableBody>
       </Table>
+      <LeadClaims />
     </div>
   );
 };

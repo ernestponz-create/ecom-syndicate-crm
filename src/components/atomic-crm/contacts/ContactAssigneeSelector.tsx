@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 
 import type { Contact, Sale } from "../types";
+import { ClaimLeadButton } from "../leadFixes/ClaimLeadButton";
 
 const NONE_VALUE = "__none__";
 
@@ -101,7 +102,15 @@ export const ContactAssigneeSelector = ({
           ))}
         </SelectContent>
       </Select>
-      {!isMine && identity?.id != null ? (
+      {!isMine && identity?.id != null && record.sales_id == null ? (
+        <ClaimLeadButton
+          contactId={record.id}
+          contactName={`${record.first_name} ${record.last_name && record.last_name !== "-" ? record.last_name : ""}`.trim()}
+          variant="outline"
+          className="self-start"
+        />
+      ) : null}
+      {!isMine && identity?.id != null && record.sales_id != null ? (
         <Button
           type="button"
           variant="outline"
