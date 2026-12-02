@@ -60,8 +60,14 @@ export const ClaimLeadButton = ({
   const queryClient = useQueryClient();
 
   const close = () => {
+    const wasLost = lost != null;
     setOpen(false);
     setLost(null);
+    // The card leaves the Unassigned list only after the rep has read the "too late" message.
+    if (wasLost) {
+      queryClient.invalidateQueries();
+      refresh();
+    }
   };
 
   const claim = async () => {
@@ -72,20 +78,20 @@ export const ClaimLeadButton = ({
       });
       if (error) throw error;
       const res = data as ClaimResult;
-      queryClient.invalidateQueries();
       if (res.ok) {
+        queryClient.invalidateQueries();
         close();
         notify(`${contactName} is now yours. Call them now.`, {
           type: "success",
         });
         refresh();
       } else if (res.reason === "already_yours") {
+        queryClient.invalidateQueries();
         close();
         notify("This lead is already yours.");
         refresh();
       } else {
         setLost(res);
-        refresh();
       }
     } catch (e) {
       notify(`Could not assign the lead: ${(e as Error)?.message ?? e}`, {
