@@ -25,6 +25,7 @@ import {
   loadPendingCall,
   savePendingCall,
 } from "./callGuardStore";
+import { requestCallOutcome } from "../callReports/PendingOutcomesHost";
 
 const ICONS: Record<CallResultValue, typeof PhoneCall> = {
   reached: PhoneCall,
@@ -203,6 +204,11 @@ const CallResultDialog = ({
           );
           onDone();
           refresh();
+          if (result === "reached")
+            requestCallOutcome({
+              contactId: Number(pending.contactId),
+              contactName: pending.contactName,
+            });
         },
         onError: (e: unknown) => {
           notify(

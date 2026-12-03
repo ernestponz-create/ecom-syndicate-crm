@@ -8,6 +8,7 @@ import { useConfigurationLoader } from "../root/useConfigurationLoader";
 import { MobileNavigation } from "./MobileNavigation";
 import { PullToRefresh } from "./PullToRefresh";
 import { CallGuardHost } from "../leadFixes/CallGuardHost";
+import { PendingOutcomesHost } from "../callReports/PendingOutcomesHost";
 
 export const MobileLayout = ({ children }: { children: ReactNode }) => {
   useConfigurationLoader();
@@ -21,6 +22,7 @@ export const MobileLayout = ({ children }: { children: ReactNode }) => {
       </ErrorBoundary>
       <MobileNavigation />
       <CallGuardHost />
+      <PendingOutcomesHost />
       <Notification mobileOffset={{ bottom: "72px" }} />
     </>
   );

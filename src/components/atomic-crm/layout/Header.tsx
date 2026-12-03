@@ -1,4 +1,4 @@
-import { FileText, Import, Settings, User, Users } from "lucide-react";
+import { FileText, Import, Phone, Settings, User, Users } from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
 import { Link, matchPath, useLocation } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
@@ -10,11 +10,13 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 import { ImportPage } from "../misc/ImportPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
 import { LeadNotificationsBell } from "../leadFixes/LeadNotificationsBell";
+import { useCallReports } from "../callReports/useCallReports";
 
 const Header = () => {
   const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
   const location = useLocation();
   const translate = useTranslate();
+  const { showAdmin: callReportsAdmin } = useCallReports();
 
   let currentPath: string | boolean = "/";
   if (matchPath("/", location.pathname)) {
@@ -25,6 +27,8 @@ const Header = () => {
     currentPath = "/meetings";
   } else if (matchPath("/call-check/*", location.pathname)) {
     currentPath = "/call-check";
+  } else if (matchPath("/team-report/*", location.pathname)) {
+    currentPath = "/team-report";
   } else {
     currentPath = false;
   }
@@ -75,6 +79,13 @@ const Header = () => {
                     to="/call-check"
                     isActive={currentPath === "/call-check"}
                   />
+                  {callReportsAdmin && (
+                    <NavigationTab
+                      label="Team report"
+                      to="/team-report"
+                      isActive={currentPath === "/team-report"}
+                    />
+                  )}
                 </nav>
               </div>
               <div className="flex items-center">
@@ -89,6 +100,7 @@ const Header = () => {
                   <CanAccess resource="configuration" action="edit">
                     <SettingsMenu />
                   </CanAccess>
+                  {callReportsAdmin && <PhoneExtensionsMenu />}
                   <ImportFromJsonMenuItem />
                   <ChangelogMenuItem />
                 </UserMenu>
@@ -165,6 +177,21 @@ const SettingsMenu = () => {
       <Link to="/settings" className="flex items-center gap-2">
         <Settings />
         {translate("crm.settings.title")}
+      </Link>
+    </DropdownMenuItem>
+  );
+};
+
+const PhoneExtensionsMenu = () => {
+  const userMenuContext = useUserMenu();
+  if (!userMenuContext) {
+    throw new Error("<PhoneExtensionsMenu> must be used inside <UserMenu>");
+  }
+  return (
+    <DropdownMenuItem asChild onClick={userMenuContext.onClose}>
+      <Link to="/call-settings" className="flex items-center gap-2">
+        <Phone />
+        Phone extensions
       </Link>
     </DropdownMenuItem>
   );

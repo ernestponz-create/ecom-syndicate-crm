@@ -33,6 +33,8 @@ import { ContactCalendlyBooking } from "./ContactCalendlyBooking";
 import { MobileBackButton } from "../misc/MobileBackButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 import { ContractPanel } from "../contracts/ContractPanel";
+import { CallHistoryTab } from "../callReports/CallHistoryTab";
+import { useCallReports } from "../callReports/useCallReports";
 
 export const ContactShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
@@ -60,6 +62,7 @@ const ContactShowContentMobile = () => {
   const { defaultTitle, record, isPending } = useShowContext<Contact>();
   const [noteCreateOpen, setNoteCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const { showAdmin: callHistory } = useCallReports();
   if (isPending || !record) return null;
 
   const taskCount = record.nb_tasks ?? 0;
@@ -118,7 +121,9 @@ const ContactShowContentMobile = () => {
         </div>
 
         <Tabs defaultValue="notes" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 h-10">
+          <TabsList
+            className={`grid w-full ${callHistory ? "grid-cols-4" : "grid-cols-3"} h-10`}
+          >
             <TabsTrigger value="notes">
               {translate("resources.notes.name", { smart_count: 2 })}
             </TabsTrigger>
@@ -130,7 +135,14 @@ const ContactShowContentMobile = () => {
             <TabsTrigger value="details">
               {translate("crm.common.details")}
             </TabsTrigger>
+            {callHistory && <TabsTrigger value="calls">Calls</TabsTrigger>}
           </TabsList>
+
+          {callHistory && (
+            <TabsContent value="calls" className="mt-2">
+              <CallHistoryTab contactId={Number(record.id)} />
+            </TabsContent>
+          )}
 
           <TabsContent value="notes" className="mt-2">
             <InfiniteListBase
@@ -230,7 +242,22 @@ const ContactShowContentMobile = () => {
 
 const ContactShowContent = () => {
   const { record, isPending } = useShowContext<Contact>();
+  const { showAdmin: callHistory } = useCallReports();
   if (isPending || !record) return null;
+
+  const notes = (
+    <InfiniteListBase
+      resource="contact_notes"
+      filter={{ contact_id: record.id }}
+      sort={{ field: "date", order: "DESC" }}
+      perPage={25}
+      disableSyncWithLocation
+      storeKey={false}
+      empty={<NoteCreate reference="contacts" showStatus className="mt-4" />}
+    >
+      <NotesIterator reference="contacts" showStatus />
+    </InfiniteListBase>
+  );
 
   return (
     <div className="mt-2 mb-2 flex gap-8">
@@ -250,19 +277,22 @@ const ContactShowContent = () => {
                 ) : null}
               </div>
             </div>
-            <InfiniteListBase
-              resource="contact_notes"
-              filter={{ contact_id: record.id }}
-              sort={{ field: "date", order: "DESC" }}
-              perPage={25}
-              disableSyncWithLocation
-              storeKey={false}
-              empty={
-                <NoteCreate reference="contacts" showStatus className="mt-4" />
-              }
-            >
-              <NotesIterator reference="contacts" showStatus />
-            </InfiniteListBase>
+            {callHistory ? (
+              <Tabs defaultValue="notes" className="mt-4">
+                <TabsList>
+                  <TabsTrigger value="notes">Notes</TabsTrigger>
+                  <TabsTrigger value="calls" data-testid="call-history-tab">
+                    Call history
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="notes">{notes}</TabsContent>
+                <TabsContent value="calls">
+                  <CallHistoryTab contactId={Number(record.id)} />
+                </TabsContent>
+              </Tabs>
+            ) : (
+              notes
+            )}
           </CardContent>
         </Card>
         <ContactCalendlyBooking />

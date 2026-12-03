@@ -196,3 +196,6 @@ verify_jwt = false
 
 [functions.docuseal-webhook]
 verify_jwt = false
+
+[functions.call-recording]
+verify_jwt = false

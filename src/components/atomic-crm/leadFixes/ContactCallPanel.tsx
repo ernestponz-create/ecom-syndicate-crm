@@ -23,6 +23,7 @@ import { ClaimLeadButton } from "./ClaimLeadButton";
 import { CallWithinBadge } from "./CallWithinBadge";
 import { useClaimBlocks } from "./useClaimBlocks";
 import { callResultLabel, savePendingCall } from "./callGuardStore";
+import { LogOutcomeButton } from "../callReports/PendingOutcomesHost";
 
 type CallResult = {
   id: number;
@@ -240,6 +241,11 @@ export const ContactCallPanel = () => {
           Log call result
         </Button>
       )}
+
+      <LogOutcomeButton
+        contactId={record.id as number}
+        contactName={name || "this lead"}
+      />
 
       {results && results.length > 0 && (
         <ul className="flex flex-col gap-1" data-testid="call-results-list">

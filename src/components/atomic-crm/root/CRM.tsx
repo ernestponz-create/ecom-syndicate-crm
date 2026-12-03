@@ -56,6 +56,8 @@ import { MobileTasksList } from "../tasks/MobileTasksList.tsx";
 import { ContactListMobile } from "../contacts/ContactList.tsx";
 import { MeetingsPage, MobileMeetingsPage } from "../meetings/MeetingsPage";
 import { CallCheckPage, MobileCallCheckPage } from "../leadFixes/CallCheckPage";
+import { TeamReportPage } from "../callReports/TeamReportPage";
+import { CallSettingsPage } from "../callReports/CallSettingsPage";
 import { ContactShow } from "../contacts/ContactShow.tsx";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
@@ -262,6 +264,8 @@ const DesktopAdmin = (
         <Route path={ChangelogPage.path} element={<ChangelogPage />} />
         <Route path={MeetingsPage.path} element={<MeetingsPage />} />
         <Route path={CallCheckPage.path} element={<CallCheckPage />} />
+        <Route path={TeamReportPage.path} element={<TeamReportPage />} />
+        <Route path={CallSettingsPage.path} element={<CallSettingsPage />} />
       </CustomRoutes>
       <Resource name="deals" />
       <Resource name="contacts" {...contacts} />
