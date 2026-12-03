@@ -4,13 +4,15 @@
 //  - text/csv: the daily file from /var/spool/phone-reports/cdr-YYYY-MM-DD.csv
 //    (header: calldate,clid,src,dst,dcontext,channel,dstchannel,lastapp,lastdata,duration,
 //     billsec,disposition,amaflags,accountcode,uniqueid,userfield,recordingfile,cnum,cnam,
-//     outbound_cnum,outbound_cnam,did), optional ?covered_until=ISO&source=name
+//     outbound_cnum,outbound_cnam,did,linkedid,answered_ext), optional ?covered_until=ISO&source=name
 //  - application/json: { rows: [{...same columns...}], covered_until?: ISO, source?: string }
 // Upserts public.pbx_calls (admin-only table) and moves pbx_sync_state.covered_until forward.
 // covered_until = "every call before this time is in the table" (the export time).
 // Only call metadata is stored: no audio, no recording file names.
+// 3 Dec 2026: inbound extension comes from answered_ext; linkedid is stored on pbx_calls.
 import { parse } from "jsr:@std/csv@1.0.6";
 import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
+import { toPbxCall } from "./toPbxCall.ts";
 
 const SECRET = Deno.env.get("CDR_INGEST_SECRET") ?? "";
 const MAX_ROWS = 20000;
@@ -26,64 +28,6 @@ const timingSafeEqual = (a: string, b: string) => {
   let r = 0;
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
-};
-
-type Row = Record<string, string | undefined>;
-
-export const phoneKey = (p?: string | null): string | null => {
-  const d = (p ?? "").replace(/\D/g, "");
-  if (!d) return null;
-  if (d.length === 11 && d.startsWith("1")) return d.slice(1);
-  return d;
-};
-
-const extFromChannel = (ch?: string) =>
-  /^(?:PJSIP|SIP)\/(\d{3,4})-/.exec(ch ?? "")?.[1] ?? null;
-
-// The PBX writes calldate in Asia/Jerusalem since 29 Nov; the uniqueid starts with the
-// Unix epoch of the call, which is exact whatever the PBX time zone is.
-const startedAt = (r: Row): string | null => {
-  const epoch = Number((r.uniqueid ?? "").split(".")[0]);
-  if (Number.isFinite(epoch) && epoch > 1.6e9)
-    return new Date(epoch * 1000).toISOString();
-  return null;
-};
-
-export const toPbxCall = (r: Row) => {
-  const uniqueid = (r.uniqueid ?? "").trim();
-  const started = startedAt(r);
-  if (!uniqueid || !started) return null;
-  const srcExt = extFromChannel(r.channel);
-  const dstExt = extFromChannel(r.dstchannel);
-  const dstDigits = (r.dst ?? "").replace(/\D/g, "");
-  let direction: "outbound" | "inbound" | "internal" = "internal";
-  if (
-    srcExt &&
-    dstDigits.length >= 10 &&
-    /telnyx|trunk/i.test(r.dstchannel ?? "")
-  ) {
-    direction = "outbound";
-  } else if (srcExt && dstDigits.length >= 10) {
-    direction = "outbound";
-  } else if (!srcExt && (r.did || /from-(trunk|pstn)/.test(r.dcontext ?? ""))) {
-    direction = "inbound";
-  }
-  const extension =
-    direction === "inbound" ? dstExt : (srcExt ?? (r.cnum || null));
-  return {
-    cdr_key: `${uniqueid}/${r.dstchannel ?? ""}/${r.lastapp ?? ""}`,
-    uniqueid,
-    started_at: started,
-    extension,
-    direction,
-    src: r.src || null,
-    dst: r.dst || null,
-    dst_key: direction === "inbound" ? phoneKey(r.src) : phoneKey(r.dst),
-    disposition: r.disposition || null,
-    duration: Number.isFinite(Number(r.duration)) ? Number(r.duration) : null,
-    billsec: Number.isFinite(Number(r.billsec)) ? Number(r.billsec) : null,
-    did: r.did || null,
-  };
 };
 
 Deno.serve(async (req) => {
@@ -169,6 +113,7 @@ Deno.serve(async (req) => {
     .eq("id", 1);
   if (stErr) console.error("sync state update failed", stErr.message);
 
+  // eslint-disable-next-line no-console -- success summary for the function log
   console.log(
     JSON.stringify({
       rows: rows.length,
