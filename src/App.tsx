@@ -1,4 +1,5 @@
 import { CRM } from "@/components/atomic-crm/root/CRM";
+import { ShabbatGate } from "@/components/ShabbatGate";
 
 /**
  * Application entry point
@@ -32,26 +33,28 @@ import { CRM } from "@/components/atomic-crm/root/CRM";
  * );
  */
 const App = () => (
-  <CRM
-    title="The Ecom Syndicate CRM"
-    disableTelemetry
-    dealStages={[
-      { value: "new-lead", label: "New lead" },
-      { value: "call-booked", label: "Call booked" },
-      { value: "call-done", label: "Call done" },
-      { value: "proposal-sent", label: "Proposal sent" },
-      { value: "won", label: "Won" },
-      { value: "lost", label: "Lost" },
-    ]}
-    dealPipelineStatuses={["won"]}
-    dealCategories={[
-      {
-        value: "managed-ecommerce-retainer",
-        label: "Managed ecommerce retainer",
-      },
-      { value: "other", label: "Other" },
-    ]}
-  />
+  <ShabbatGate>
+    <CRM
+      title="The Ecom Syndicate CRM"
+      disableTelemetry
+      dealStages={[
+        { value: "new-lead", label: "New lead" },
+        { value: "call-booked", label: "Call booked" },
+        { value: "call-done", label: "Call done" },
+        { value: "proposal-sent", label: "Proposal sent" },
+        { value: "won", label: "Won" },
+        { value: "lost", label: "Lost" },
+      ]}
+      dealPipelineStatuses={["won"]}
+      dealCategories={[
+        {
+          value: "managed-ecommerce-retainer",
+          label: "Managed ecommerce retainer",
+        },
+        { value: "other", label: "Other" },
+      ]}
+    />
+  </ShabbatGate>
 );
 
 export default App;
