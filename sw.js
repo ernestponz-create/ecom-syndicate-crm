@@ -79,7 +79,7 @@ define(['./workbox-e1553cc8'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "stats.html",
-    "revision": "21894042fe532c9ac5c41c27908047ef"
+    "revision": "d8170064df270fa4a99e463afc94dc2d"
   }, {
     "url": "registerSW.js",
     "revision": "402b66900e731ca748771b6fc5e7a068"
@@ -88,7 +88,7 @@ define(['./workbox-e1553cc8'], (function (workbox) { 'use strict';
     "revision": "1830dd123669e3bf15d8351babd7e747"
   }, {
     "url": "index.html",
-    "revision": "71fadc3e6ab67ba3337b19767c208ec7"
+    "revision": "cda093c5dccf44bd657e769af115831c"
   }, {
     "url": "favicon.ico",
     "revision": "e0439d4403766b4f26743a6bdbe1e632"
@@ -129,7 +129,7 @@ define(['./workbox-e1553cc8'], (function (workbox) { 'use strict';
     "url": "assets/index-SxCh86sm.css",
     "revision": null
   }, {
-    "url": "assets/index-CnPrVu87.js",
+    "url": "assets/index-C2Ib9kcs.js",
     "revision": null
   }, {
     "url": "appIcon/maskable_icon_x96.png",
