@@ -1,4 +1,4 @@
-import { useRecordContext, useTranslate } from "ra-core";
+import { useGetIdentity, useRecordContext, useTranslate } from "ra-core";
 import { EditButton } from "@/components/admin/edit-button";
 import { DeleteButton } from "@/components/admin";
 import { ReferenceManyField } from "@/components/admin/reference-many-field";
@@ -24,6 +24,8 @@ import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel"
 export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
+  const { identity } = useGetIdentity();
+  const isAdmin = !!identity?.administrator;
 
   if (!record) return null;
 
@@ -41,9 +43,11 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
         <ContactCallPanel />
       </AsideSection>
 
-      <AsideSection title="Call history">
-        <ContactCallHistoryPanel />
-      </AsideSection>
+      {isAdmin && (
+        <AsideSection title="Call history">
+          <ContactCallHistoryPanel />
+        </AsideSection>
+      )}
 
       <AsideSection title="Email">
         <ContactEmailPanel />

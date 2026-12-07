@@ -14,9 +14,9 @@ declare
 begin
   if public.crm_is_locked() then raise exception 'CRM_CLOSED_FOR_SHABBAT' using errcode = 'P0001'; end if;
   if v_me is null then raise exception 'not signed in'; end if;
-  if not v_admin and not exists (
-       select 1 from public.contacts c where c.id = p_contact_id and (c.sales_id = v_me or c.sales_id is null)) then
-    raise exception 'NOT_YOUR_LEAD' using errcode = 'P0001';
+  -- Dec 7 2026, Gavriel: "Hide from rep." Only admins get the lead call history; reps get nothing.
+  if not v_admin then
+    raise exception 'ADMINS_ONLY' using errcode = 'P0001';
   end if;
   return query
   with keys as (select k.phone_key from public.contact_phone_keys k where k.contact_id = p_contact_id),

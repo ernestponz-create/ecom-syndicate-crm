@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  useGetIdentity,
   InfiniteListBase,
   RecordRepresentation,
   ShowBase,
@@ -62,6 +63,8 @@ export const ContactShow = (props: ShowBaseProps = {}) => {
 const ContactShowContentMobile = () => {
   const translate = useTranslate();
   const { defaultTitle, record, isPending } = useShowContext<Contact>();
+  const { identity } = useGetIdentity();
+  const isAdmin = !!identity?.administrator;
   const [noteCreateOpen, setNoteCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const { showAdmin: callHistory } = useCallReports();
@@ -123,10 +126,12 @@ const ContactShowContentMobile = () => {
           <div className="mt-3">
             <ContractPanel />
           </div>
-          <div className="mt-3">
-            <h3 className="mb-2 text-sm font-semibold">Call history</h3>
-            <ContactCallHistoryPanel />
-          </div>
+          {isAdmin && (
+            <div className="mt-3">
+              <h3 className="mb-2 text-sm font-semibold">Call history</h3>
+              <ContactCallHistoryPanel />
+            </div>
+          )}
         </div>
 
         <Tabs defaultValue="notes" className="w-full">
