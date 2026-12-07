@@ -19,6 +19,7 @@ import { ExportVCardButton } from "./ExportVCardButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 import { ContractPanel } from "../contracts/ContractPanel";
 import { ContactEmailPanel } from "../emails/ContactEmailPanel";
+import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel";
 
 export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
   const record = useRecordContext<Contact>();
@@ -38,6 +39,10 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
       <AsideSection title="Calling">
         <ContactCallPanel />
+      </AsideSection>
+
+      <AsideSection title="Call history">
+        <ContactCallHistoryPanel />
       </AsideSection>
 
       <AsideSection title="Email">

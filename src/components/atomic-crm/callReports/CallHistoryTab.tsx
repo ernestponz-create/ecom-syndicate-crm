@@ -143,7 +143,7 @@ export const CallHistoryTab = ({ contactId }: { contactId: number }) => {
 };
 
 /** Asks the call-recording function (admin check) for a 5-minute link, then plays it. */
-const PlayButton = ({ uniqueid }: { uniqueid: string }) => {
+export const PlayButton = ({ uniqueid }: { uniqueid: string }) => {
   const [state, setState] = useState<"idle" | "loading" | "ready" | "error">(
     "idle",
   );
@@ -178,13 +178,24 @@ const PlayButton = ({ uniqueid }: { uniqueid: string }) => {
 
   if (state === "ready" && src)
     return (
-      <audio
-        ref={audio}
-        src={src}
-        controls
-        preload="none"
-        className="h-8 max-w-[260px]"
-      />
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <audio
+          ref={audio}
+          src={src}
+          controls
+          preload="none"
+          className="h-8 max-w-[260px]"
+        />
+        <a
+          href={src}
+          target="_blank"
+          rel="noreferrer"
+          className="text-xs underline text-muted-foreground"
+          data-testid="download-recording"
+        >
+          Download
+        </a>
+      </span>
     );
   return (
     <span className="inline-flex items-center gap-1">
