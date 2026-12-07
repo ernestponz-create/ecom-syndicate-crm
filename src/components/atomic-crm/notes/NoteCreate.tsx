@@ -20,6 +20,8 @@ import { getCurrentDate } from "./utils";
 import { foreignKeyMapping } from "./foreignKeyMapping";
 import type { Contact } from "../types";
 import { QuickNotesDropdown } from "./QuickNotesDropdown";
+import { EmailSuggestion } from "../emails/EmailSuggestion";
+import { useState } from "react";
 
 export const NoteCreate = ({
   reference,
@@ -74,6 +76,7 @@ const NoteCreateButton = ({
   const { identity } = useGetIdentity();
   const { reset, setValue, setFocus } = useFormContext();
   const { refetch } = useListContext();
+  const [picked, setPicked] = useState<string | null>(null);
 
   if (!record || !identity) return null;
 
@@ -113,11 +116,15 @@ const NoteCreateButton = ({
 
   const fillQuickNote = (text: string) => {
     setValue("text", text, { shouldDirty: true, shouldValidate: true });
+    setPicked(text);
     setTimeout(() => setFocus("text"), 0);
   };
 
   return (
-    <div className="flex justify-end items-center gap-2">
+    <div className="flex justify-end items-center gap-2 flex-wrap">
+      {reference === "contacts" ? (
+        <EmailSuggestion scenario={picked} contact={record as Contact} />
+      ) : null}
       {reference === "contacts" ? (
         <QuickNotesDropdown onSelect={fillQuickNote} />
       ) : null}

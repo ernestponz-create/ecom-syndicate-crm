@@ -199,3 +199,9 @@ verify_jwt = false
 
 [functions.call-recording]
 verify_jwt = false
+
+[functions.email-send]
+verify_jwt = false
+
+[functions.email-inbound]
+verify_jwt = false

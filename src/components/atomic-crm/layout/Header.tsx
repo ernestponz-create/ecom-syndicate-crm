@@ -1,4 +1,12 @@
-import { FileText, Import, Phone, Settings, User, Users } from "lucide-react";
+import {
+  FileText,
+  Import,
+  Mail,
+  Phone,
+  Settings,
+  User,
+  Users,
+} from "lucide-react";
 import { CanAccess, useTranslate, useUserMenu } from "ra-core";
 import { Link, matchPath, useLocation } from "react-router";
 import { RefreshButton } from "@/components/admin/refresh-button";
@@ -16,7 +24,7 @@ const Header = () => {
   const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
   const location = useLocation();
   const translate = useTranslate();
-  const { showAdmin: callReportsAdmin } = useCallReports();
+  const { showAdmin: callReportsAdmin, admin: isAdmin } = useCallReports();
 
   let currentPath: string | boolean = "/";
   if (matchPath("/", location.pathname)) {
@@ -101,6 +109,7 @@ const Header = () => {
                     <SettingsMenu />
                   </CanAccess>
                   {callReportsAdmin && <PhoneExtensionsMenu />}
+                  {isAdmin && <EmailTemplatesMenu />}
                   <ImportFromJsonMenuItem />
                   <ChangelogMenuItem />
                 </UserMenu>
@@ -177,6 +186,21 @@ const SettingsMenu = () => {
       <Link to="/settings" className="flex items-center gap-2">
         <Settings />
         {translate("crm.settings.title")}
+      </Link>
+    </DropdownMenuItem>
+  );
+};
+
+const EmailTemplatesMenu = () => {
+  const userMenuContext = useUserMenu();
+  if (!userMenuContext) {
+    throw new Error("<EmailTemplatesMenu> must be used inside <UserMenu>");
+  }
+  return (
+    <DropdownMenuItem asChild onClick={userMenuContext.onClose}>
+      <Link to="/email-templates" className="flex items-center gap-2">
+        <Mail />
+        Email templates
       </Link>
     </DropdownMenuItem>
   );

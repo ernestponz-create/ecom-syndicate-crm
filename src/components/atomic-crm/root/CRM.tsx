@@ -58,6 +58,7 @@ import { MeetingsPage, MobileMeetingsPage } from "../meetings/MeetingsPage";
 import { CallCheckPage, MobileCallCheckPage } from "../leadFixes/CallCheckPage";
 import { TeamReportPage } from "../callReports/TeamReportPage";
 import { CallSettingsPage } from "../callReports/CallSettingsPage";
+import { EmailTemplatesPage } from "../emails/EmailTemplatesPage";
 import { ContactShow } from "../contacts/ContactShow.tsx";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
@@ -266,6 +267,10 @@ const DesktopAdmin = (
         <Route path={CallCheckPage.path} element={<CallCheckPage />} />
         <Route path={TeamReportPage.path} element={<TeamReportPage />} />
         <Route path={CallSettingsPage.path} element={<CallSettingsPage />} />
+        <Route
+          path={EmailTemplatesPage.path}
+          element={<EmailTemplatesPage />}
+        />
       </CustomRoutes>
       <Resource name="deals" />
       <Resource name="contacts" {...contacts} />

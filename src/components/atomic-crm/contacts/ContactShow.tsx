@@ -33,6 +33,7 @@ import { ContactCalendlyBooking } from "./ContactCalendlyBooking";
 import { MobileBackButton } from "../misc/MobileBackButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 import { ContractPanel } from "../contracts/ContractPanel";
+import { ContactEmailPanel } from "../emails/ContactEmailPanel";
 import { CallHistoryTab } from "../callReports/CallHistoryTab";
 import { useCallReports } from "../callReports/useCallReports";
 
@@ -115,6 +116,9 @@ const ContactShowContentMobile = () => {
             </div>
           </div>
           <ContactCallPanel />
+          <div className="mt-3">
+            <ContactEmailPanel />
+          </div>
           <div className="mt-3">
             <ContractPanel />
           </div>
