@@ -67,7 +67,6 @@ export const EmailTemplatesPage = () => {
     from_name: "",
     from_email: "",
     reply_domain: "",
-    booking_link: "",
   });
 
   useEffect(() => {
@@ -76,7 +75,6 @@ export const EmailTemplatesPage = () => {
         from_name: settings.from_name,
         from_email: settings.from_email,
         reply_domain: settings.reply_domain ?? "",
-        booking_link: settings.booking_link,
       });
   }, [settings]);
 
@@ -136,7 +134,6 @@ export const EmailTemplatesPage = () => {
         from_name: s.from_name.trim(),
         from_email: s.from_email.trim(),
         reply_domain: s.reply_domain.trim() || null,
-        booking_link: s.booking_link.trim(),
         updated_at: new Date().toISOString(),
       })
       .eq("id", 1);
@@ -246,11 +243,6 @@ export const EmailTemplatesPage = () => {
             value={s.reply_domain}
             placeholder="e.g. reply.ecomsyndicatehq.com"
             onChange={(v) => setS({ ...s, reply_domain: v })}
-          />
-          <Field
-            label="Booking link {{booking_link}}"
-            value={s.booking_link}
-            onChange={(v) => setS({ ...s, booking_link: v })}
           />
           <div className="md:col-span-2 flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">

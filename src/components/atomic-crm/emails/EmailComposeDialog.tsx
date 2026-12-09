@@ -93,7 +93,6 @@ export const EmailComposeDialog = ({
           last_name: sale?.last_name,
           email: (sale as any)?.email,
         },
-        settings?.booking_link ?? "",
         meeting,
       ),
     [contact, sale, settings, meeting],

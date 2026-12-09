@@ -80,12 +80,10 @@ async function loadSettings() {
     from_name: "The Ecom Syndicate",
     from_email: "team@ecomsyndicatehq.com",
     reply_domain: null,
-    booking_link: "https://calendly.com/ernestponz/30min",
   }) as {
     from_name: string;
     from_email: string;
     reply_domain: string | null;
-    booking_link: string;
   };
 }
 
@@ -157,7 +155,7 @@ async function send(sale: any, body: any) {
     .order("start_time", { ascending: true })
     .limit(1)
     .maybeSingle();
-  const values = mergeValues(contact, sale, settings.booking_link, meeting);
+  const values = mergeValues(contact, sale, meeting);
   const subject = renderMerge(rawSubject, values).replace(/\s+/g, " ").trim();
   const text = renderMerge(rawBody, values);
   const missing = [

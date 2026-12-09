@@ -17,7 +17,6 @@ export type EmailSettings = {
   from_name: string;
   from_email: string;
   reply_domain: string | null;
-  booking_link: string;
 };
 export type EmailSent = {
   id: number;

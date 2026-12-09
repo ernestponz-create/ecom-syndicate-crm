@@ -11,7 +11,6 @@ export const MERGE_FIELDS = [
   { key: "rep_name", label: "Your name" },
   { key: "rep_first_name", label: "Your first name" },
   { key: "rep_email", label: "Your email" },
-  { key: "booking_link", label: "Booking link (Calendly)" },
   { key: "meeting_time", label: "Next meeting time" },
   { key: "meeting_link", label: "Next meeting join link" },
 ] as const;
@@ -61,7 +60,6 @@ export function formatMeetingTime(m: MergeMeeting): string {
 export function mergeValues(
   contact: MergeContact,
   sale: MergeSale,
-  bookingLink: string,
   meeting: MergeMeeting = null,
 ): MergeValues {
   const first = clean(contact.first_name);
@@ -75,7 +73,6 @@ export function mergeValues(
     rep_name: [repFirst, repLast].filter(Boolean).join(" "),
     rep_first_name: repFirst,
     rep_email: clean(sale.email),
-    booking_link: clean(bookingLink),
     meeting_time: formatMeetingTime(meeting),
     meeting_link: clean(meeting?.meeting_url),
   };

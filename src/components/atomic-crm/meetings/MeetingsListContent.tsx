@@ -179,7 +179,7 @@ export const MeetingsListContent = () => {
   if (total === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No meetings yet. Booked Calendly calls will show up here.
+        No meetings yet.
       </p>
     );
   }

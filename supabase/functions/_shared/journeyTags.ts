@@ -9,6 +9,8 @@ export const JOURNEY_TAG_ORDER = [
   "Filled form",
   "Filled quiz",
   "Filled instant form",
+  "E-commerce training",
+  "Training slot booked",
   "Booked meeting",
   "Meeting completed",
   "Closed won",
@@ -22,6 +24,8 @@ export const JOURNEY_TAG_COLORS: Record<JourneyTagName, string> = {
   "Filled form": "#ffe599",
   "Filled quiz": "#b4a7d6",
   "Filled instant form": "#f9cb9c",
+  "E-commerce training": "#d9ead3",
+  "Training slot booked": "#b6d7a8",
   "Booked meeting": "#a4c2f4",
   "Meeting completed": "#76a5af",
   "Closed won": "#93c47d",
@@ -39,9 +43,11 @@ export function formJourneyTags(opts: {
   isInstantForm: boolean;
   isQuiz: boolean;
 }): JourneyTagName[] {
-  if (opts.isInstantForm) return ["Filled instant form"];
-  if (opts.isQuiz) return ["Arrived on lander", "Filled quiz"];
-  return ["Arrived on lander", "Filled form"];
+  // Every new lead from the ads lands in E-commerce training (Calendly booking was removed 2026-12-09).
+  if (opts.isInstantForm) return ["Filled instant form", "E-commerce training"];
+  if (opts.isQuiz)
+    return ["Arrived on lander", "Filled quiz", "E-commerce training"];
+  return ["Arrived on lander", "Filled form", "E-commerce training"];
 }
 
 export function journeyTagFromNoteText(text: string): JourneyTagName | null {
