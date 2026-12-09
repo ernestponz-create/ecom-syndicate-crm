@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   CalendarClock,
+  GraduationCap,
   Home,
   ListTodo,
   Plus,
@@ -34,6 +35,8 @@ export const MobileNavigation = () => {
     currentPath = "/tasks";
   } else if (matchPath("/meetings/*", location.pathname)) {
     currentPath = "/meetings";
+  } else if (matchPath("/training/*", location.pathname)) {
+    currentPath = "/training";
   } else {
     currentPath = false;
   }
@@ -78,6 +81,12 @@ export const MobileNavigation = () => {
             Icon={CalendarClock}
             label="Meetings"
             isActive={currentPath === "/meetings"}
+          />
+          <NavigationButton
+            href="/training"
+            Icon={GraduationCap}
+            label="Training"
+            isActive={currentPath === "/training"}
           />
           <CreateButton />
           <NavigationButton

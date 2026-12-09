@@ -33,6 +33,8 @@ const Header = () => {
     currentPath = "/contacts";
   } else if (matchPath("/meetings/*", location.pathname)) {
     currentPath = "/meetings";
+  } else if (matchPath("/training/*", location.pathname)) {
+    currentPath = "/training";
   } else if (matchPath("/call-check/*", location.pathname)) {
     currentPath = "/call-check";
   } else if (matchPath("/team-report/*", location.pathname)) {
@@ -81,6 +83,11 @@ const Header = () => {
                     label="Meetings"
                     to="/meetings"
                     isActive={currentPath === "/meetings"}
+                  />
+                  <NavigationTab
+                    label="Training"
+                    to="/training"
+                    isActive={currentPath === "/training"}
                   />
                   <NavigationTab
                     label="Call check"
