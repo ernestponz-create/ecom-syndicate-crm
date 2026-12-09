@@ -17,7 +17,7 @@ import type { Contact } from "../types";
 import { ContactMergeButton } from "./ContactMergeButton";
 import { ExportVCardButton } from "./ExportVCardButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
-import { ContactCallingRules } from "../leadFixes/ContactCallingRules";
+import { ContactCallTimeline } from "../leadFixes/ContactCallTimeline";
 import { ContractPanel } from "../contracts/ContractPanel";
 import { ContactEmailPanel } from "../emails/ContactEmailPanel";
 import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel";
@@ -42,7 +42,7 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
       <AsideSection title="Calling">
         <ContactCallPanel />
-        <ContactCallingRules />
+        <ContactCallTimeline />
       </AsideSection>
 
       {isAdmin && (
