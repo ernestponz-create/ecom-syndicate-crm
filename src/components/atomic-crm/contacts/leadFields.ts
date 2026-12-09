@@ -71,4 +71,5 @@ export const getLeadFieldLabel = (
 };
 
 // Temperature = the contact status (hot / warm / cold).
-export const temperatureValues = ["hot", "warm", "cold"];
+// DNC is a lead status too, so it is listed in the Temperature filter.
+export const temperatureValues = ["hot", "warm", "cold", "dnc"];

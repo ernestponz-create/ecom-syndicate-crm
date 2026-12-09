@@ -82,6 +82,54 @@ describe("ContactShow", () => {
       .toHaveTextContent("Hot");
   });
 
+  it("offers DNC in the status picker and saves it", async () => {
+    mockIsMobile.mockReturnValue(false);
+
+    let dataProvider: DataProvider | null = null;
+    const contact = buildContact({ status: "cold" });
+
+    const DataProviderListener = () => {
+      dataProvider = useDataProvider();
+      return null;
+    };
+
+    const screen = await render(
+      <StoryWrapper data={{ contacts: [contact] }}>
+        <DataProviderListener />
+        <ResourceContextProvider value="contacts">
+          <ShowBase id={contact.id}>
+            <ContactAside />
+          </ShowBase>
+        </ResourceContextProvider>
+      </StoryWrapper>,
+    );
+
+    await screen.getByRole("combobox").nth(1).click();
+    // Existing statuses are still offered, in the same order, plus DNC.
+    await expect
+      .poll(async () =>
+        (await screen.getByRole("option").all()).map((o) =>
+          o.element().textContent?.trim(),
+        ),
+      )
+      .toEqual(["None", "Cold", "Warm", "Hot", "DNC", "In Contract"]);
+
+    await screen.getByRole("option", { name: /dnc/i }).click();
+
+    await expect
+      .poll(async () => {
+        const { data } = await dataProvider!.getOne("contacts", {
+          id: contact.id,
+        });
+        return data.status;
+      })
+      .toBe("dnc");
+
+    await expect
+      .element(screen.getByRole("combobox").nth(1))
+      .toHaveTextContent("DNC");
+  });
+
   it("assigns the contact from the Sales agent dropdown", async () => {
     mockIsMobile.mockReturnValue(false);
 
