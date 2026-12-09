@@ -6,6 +6,8 @@ export const JOURNEY_TAG_ORDER = [
   "Filled form",
   "Filled quiz",
   "Filled instant form",
+  "E-commerce training",
+  "Training slot booked",
   "Booked meeting",
   "Meeting completed",
   "Closed won",
