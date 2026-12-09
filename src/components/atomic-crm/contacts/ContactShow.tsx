@@ -30,7 +30,6 @@ import { ContactTasksList } from "./ContactTasksList";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { ContactAside } from "./ContactAside";
-import { ContactTrainingPanel } from "../training/ContactTrainingPanel";
 import { MobileBackButton } from "../misc/MobileBackButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 import { ContractPanel } from "../contracts/ContractPanel";
@@ -248,7 +247,6 @@ const ContactShowContentMobile = () => {
           </TabsContent>
         </Tabs>
 
-        <ContactTrainingPanel />
       </MobileContent>
     </>
   );
@@ -309,7 +307,6 @@ const ContactShowContent = () => {
             )}
           </CardContent>
         </Card>
-        <ContactTrainingPanel />
       </div>
       <ContactAside />
     </div>
