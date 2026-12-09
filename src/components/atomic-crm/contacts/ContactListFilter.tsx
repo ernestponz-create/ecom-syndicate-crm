@@ -1,16 +1,5 @@
 import { endOfYesterday, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import {
-  CheckSquare,
-  Clock,
-  Compass,
-  Flame,
-  Gauge,
-  Hourglass,
-  Megaphone,
-  PhoneCall,
-  Target,
-  Users,
-} from "lucide-react";
+import { CheckSquare, Clock, Flame, Users } from "lucide-react";
 import {
   useGetIdentity,
   useGetList,
@@ -48,14 +37,6 @@ const useQuizSources = (): string[] => {
   return Array.from(set).sort();
 };
 
-const leadFieldIcons = {
-  lead_source: <Megaphone />,
-  readiness: <Gauge />,
-  situation: <Compass />,
-  timeline: <Hourglass />,
-  goal: <Target />,
-};
-
 const useTemperatureStatuses = () => {
   const { noteStatuses } = useConfigurationContext();
   return noteStatuses.filter((s) => temperatureValues.includes(s.value));
@@ -63,7 +44,6 @@ const useTemperatureStatuses = () => {
 
 export const ContactListFilter = () => {
   const noteStatuses = useTemperatureStatuses();
-  const quizSources = useQuizSources();
   const isMobile = useIsMobile();
   const { identity } = useGetIdentity();
   const translate = useTranslate();
@@ -74,56 +54,6 @@ export const ContactListFilter = () => {
         placeholder: translate("resources.contacts.filters.search"),
       }}
     >
-      {quizSources.length > 0 && (
-        <FilterCategory
-          label="resources.contacts.filters.lead_source"
-          icon={leadFieldIcons.lead_source}
-        >
-          {quizSources.map((source) => (
-            <ToggleFilterButton
-              key={source}
-              className="w-auto md:w-full justify-between h-10 md:h-8"
-              label={getQuizSourceLabel(source)}
-              value={{ lead_source: source }}
-              size={isMobile ? "lg" : undefined}
-            />
-          ))}
-        </FilterCategory>
-      )}
-
-      {leadFieldGroups.map((group) => (
-        <FilterCategory
-          key={group.key}
-          label={`resources.contacts.filters.${group.key}`}
-          icon={leadFieldIcons[group.key]}
-        >
-          {group.choices.map((choice) => (
-            <ToggleFilterButton
-              key={choice.id}
-              className="w-auto md:w-full justify-between h-10 md:h-8"
-              label={choice.name}
-              value={{ [group.key]: choice.id }}
-              size={isMobile ? "lg" : undefined}
-            />
-          ))}
-        </FilterCategory>
-      ))}
-
-      <FilterCategory label="Call list" icon={<PhoneCall />}>
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="Callable numbers"
-          value={{ phone_invalid: false, "phone_fts@neq": "[]" }}
-          size={isMobile ? "lg" : undefined}
-        />
-        <ToggleFilterButton
-          className="w-auto md:w-full justify-between h-10 md:h-8"
-          label="Invalid numbers"
-          value={{ phone_invalid: true }}
-          size={isMobile ? "lg" : undefined}
-        />
-      </FilterCategory>
-
       <FilterCategory
         label="resources.contacts.filters.temperature"
         icon={<Flame />}
