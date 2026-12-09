@@ -205,3 +205,6 @@ verify_jwt = false
 
 [functions.email-inbound]
 verify_jwt = false
+
+[functions.pbx-dnc-list]
+verify_jwt = false
