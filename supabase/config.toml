@@ -208,3 +208,9 @@ verify_jwt = false
 
 [functions.pbx-dnc-list]
 verify_jwt = false
+
+[functions.cold-sequence-send]
+verify_jwt = false
+
+[functions.email-unsubscribe]
+verify_jwt = false
