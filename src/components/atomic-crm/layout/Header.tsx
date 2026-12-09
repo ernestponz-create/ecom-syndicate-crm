@@ -44,12 +44,12 @@ const Header = () => {
   return (
     <>
       <nav className="grow">
-        <header className="bg-secondary">
-          <div className="px-4">
-            <div className="flex justify-between items-center flex-1">
+        <header className="bg-card border-b">
+          <div className="px-4 md:px-10">
+            <div className="flex justify-between items-stretch h-14 flex-1">
               <Link
                 to="/"
-                className="flex items-center gap-2 text-secondary-foreground no-underline"
+                className="flex items-center gap-2.5 text-foreground no-underline"
               >
                 <img
                   className="[.light_&]:hidden h-6"
@@ -61,10 +61,12 @@ const Header = () => {
                   src={lightModeLogo}
                   alt={title}
                 />
-                <h1 className="text-xl font-semibold">{title}</h1>
+                <h1 className="text-[15px] font-semibold tracking-tight">
+                  {title}
+                </h1>
               </Link>
-              <div>
-                <nav className="flex">
+              <div className="h-full">
+                <nav className="flex h-full gap-1">
                   <NavigationTab
                     label={translate("ra.page.dashboard")}
                     to="/"
@@ -96,7 +98,7 @@ const Header = () => {
                   )}
                 </nav>
               </div>
-              <div className="flex items-center">
+              <div className="flex items-center gap-1">
                 <LeadNotificationsBell />
                 <ThemeModeToggle />
                 <RefreshButton />
@@ -133,10 +135,10 @@ const NavigationTab = ({
 }) => (
   <Link
     to={to}
-    className={`px-6 py-3 text-sm font-medium transition-colors border-b-2 ${
+    className={`flex h-full items-center px-3.5 text-sm font-medium transition-colors border-b-2 -mb-px ${
       isActive
-        ? "text-secondary-foreground border-secondary-foreground"
-        : "text-secondary-foreground/70 border-transparent hover:text-secondary-foreground/80"
+        ? "text-foreground border-primary"
+        : "text-muted-foreground border-transparent hover:text-foreground"
     }`}
   >
     {label}

@@ -1,11 +1,12 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/instrument-sans";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -44,48 +45,49 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* "Ledger" theme: warm off-white canvas, white cards, deep emerald accent. */
+  --radius: 0.75rem;
+  --background: #f8f6f2;
+  --foreground: #1d1b18;
+  --card: #ffffff;
+  --card-foreground: #1d1b18;
+  --popover: #ffffff;
+  --popover-foreground: #1d1b18;
+  --primary: #0e6b55;
+  --primary-foreground: #ffffff;
+  --secondary: #f1eee8;
+  --secondary-foreground: #1d1b18;
+  --muted: #f4f1eb;
+  --muted-foreground: #7a746a;
+  --accent: #e6f2ee;
+  --accent-foreground: #0b5744;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --avatar-0: oklch(0.85 0.08 240);
-  --avatar-1: oklch(0.88 0.1 340);
-  --avatar-2: oklch(0.85 0.07 180);
-  --avatar-3: oklch(0.9 0.09 40);
-  --avatar-4: oklch(0.87 0.08 300);
-  --avatar-5: oklch(0.85 0.08 150);
-  --avatar-6: oklch(0.87 0.08 200);
-  --avatar-7: oklch(0.88 0.09 10);
-  --avatar-8: oklch(0.92 0.08 80);
-  --avatar-9: oklch(0.86 0.09 270);
+  --border: #ece8e0;
+  --input: #e2ddd3;
+  --ring: #0e6b55;
+  --chart-1: #0e6b55;
+  --chart-2: #cfe3dc;
+  --chart-3: #d9480f;
+  --chart-4: #c98a00;
+  --chart-5: #2b6cb0;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1d1b18;
+  --sidebar-primary: #0e6b55;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6f2ee;
+  --sidebar-accent-foreground: #0b5744;
+  --sidebar-border: #ece8e0;
+  --sidebar-ring: #0e6b55;
+  --avatar-0: #dde9e4;
+  --avatar-1: #f3e2d1;
+  --avatar-2: #e1e3f4;
+  --avatar-3: #f2dbe4;
+  --avatar-4: #e8e4d1;
+  --avatar-5: #dbe8f3;
+  --avatar-6: #d9ecec;
+  --avatar-7: #f4dcd6;
+  --avatar-8: #efe8c9;
+  --avatar-9: #e4dff2;
 }
 
 .dark {
@@ -184,7 +186,9 @@ input[type="time"] {
 }
 
 body {
-  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Instrument Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* The mobile pull-to-refresh (see layout/PullToRefresh.tsx) owns the overscroll

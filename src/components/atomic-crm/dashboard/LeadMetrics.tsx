@@ -20,17 +20,19 @@ const MetricCard = ({
   value: string | number;
   isPending: boolean;
 }) => (
-  <Card className="gap-2 py-4">
-    <CardHeader className="px-4">
+  <Card className="gap-1 py-5 shadow-xs">
+    <CardHeader className="px-5">
       <CardTitle className="text-sm font-medium text-muted-foreground">
         {title}
       </CardTitle>
     </CardHeader>
-    <CardContent className="px-4">
+    <CardContent className="px-5">
       {isPending ? (
-        <Skeleton className="h-9 w-16" />
+        <Skeleton className="h-10 w-16" />
       ) : (
-        <div className="text-3xl font-semibold tracking-tight">{value}</div>
+        <div className="text-4xl font-semibold tracking-tight tabular-nums">
+          {value}
+        </div>
       )}
     </CardContent>
   </Card>

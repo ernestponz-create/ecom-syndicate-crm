@@ -26,6 +26,7 @@ import { LeadLocalTime } from "../leadFixes/LeadLocalTime";
 import { ClaimLeadButton } from "../leadFixes/ClaimLeadButton";
 import { CallWithinBadge } from "../leadFixes/CallWithinBadge";
 import { useClaimBlocks } from "../leadFixes/useClaimBlocks";
+import { StatusBadge } from "../misc/StatusBadge";
 
 export const ContactListContent = () => {
   const translate = useTranslate();
@@ -116,7 +117,7 @@ const ContactItemContent = ({
     : null;
 
   return (
-    <div className="flex flex-row items-center pl-2 pr-4 py-2 hover:bg-muted transition-colors first:rounded-t-xl last:rounded-b-xl">
+    <div className="flex flex-row items-center pl-3 pr-5 py-3 hover:bg-muted/60 transition-colors first:rounded-t-xl last:rounded-b-xl">
       <div
         className="px-4 py-3 flex items-center cursor-pointer"
         onClick={(e) => handleToggleItem(contact.id, e)}
@@ -132,7 +133,7 @@ const ContactItemContent = ({
       >
         <Avatar />
         <div className="flex-1 min-w-0">
-          <div className="font-medium flex flex-wrap items-center gap-2">
+          <div className="font-semibold flex flex-wrap items-center gap-2">
             {`${contact.first_name} ${contact.last_name ?? ""}`}
           </div>
           <ContactAssigneeLabel salesId={contact.sales_id} />
@@ -154,8 +155,11 @@ const ContactItemContent = ({
             </div>
           ) : null}
         </div>
+        <div className="w-28 shrink-0" data-testid="list-status">
+          <StatusBadge status={contact.status} />
+        </div>
         {contact.last_seen && (
-          <div className="text-right ml-4">
+          <div className="text-right ml-4 w-48 shrink-0">
             <div
               className="text-sm text-muted-foreground"
               title={contact.last_seen}
@@ -167,8 +171,12 @@ const ContactItemContent = ({
           </div>
         )}
       </Link>
-      <ContactListClaim contact={contact} />
-      <ContactListPhone contact={contact} />
+      <div className="w-44 shrink-0 flex justify-end">
+        <ContactListClaim contact={contact} />
+      </div>
+      <div className="w-36 shrink-0 flex justify-end">
+        <ContactListPhone contact={contact} />
+      </div>
     </div>
   );
 };

@@ -29,6 +29,7 @@ import { ContactBackgroundInfo } from "./ContactBackgroundInfo";
 import { ContactTasksList } from "./ContactTasksList";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
+import { StatusBadge } from "../misc/StatusBadge";
 import { ContactAside } from "./ContactAside";
 import { ContactCalendlyBooking } from "./ContactCalendlyBooking";
 import { MobileBackButton } from "../misc/MobileBackButton";
@@ -109,9 +110,10 @@ const ContactShowContentMobile = () => {
           <div className="flex items-center mb-4">
             <Avatar />
             <div className="mx-3 flex-1">
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-2xl font-semibold tracking-tight">
                 <RecordRepresentation />
               </h2>
+              <StatusBadge status={record.status} className="mt-1" />
               {record.title ? (
                 <div className="text-sm text-muted-foreground">
                   {record.title}
@@ -274,16 +276,19 @@ const ContactShowContent = () => {
   );
 
   return (
-    <div className="mt-2 mb-2 flex gap-8">
-      <div className="flex-1">
-        <Card>
+    <div className="mt-2 mb-2 flex gap-6">
+      <div className="flex-1 min-w-0">
+        <Card className="py-5">
           <CardContent>
-            <div className="flex">
-              <Avatar />
-              <div className="ml-2 flex-1">
-                <h5 className="text-xl font-semibold">
-                  <RecordRepresentation />
-                </h5>
+            <div className="flex items-center">
+              <Avatar width={56} height={56} />
+              <div className="ml-4 flex-1">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h5 className="text-2xl font-semibold tracking-tight">
+                    <RecordRepresentation />
+                  </h5>
+                  <StatusBadge status={record.status} />
+                </div>
                 {record.title ? (
                   <div className="inline-flex text-sm text-muted-foreground">
                     {record.title}

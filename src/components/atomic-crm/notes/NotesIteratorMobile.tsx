@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { RotateCcw } from "lucide-react";
 
 import { RelativeDate } from "../misc/RelativeDate";
-import { Status } from "../misc/Status";
+import { StatusBadge } from "../misc/StatusBadge";
 import { useGetSalesName } from "../sales/useGetSalesName";
 import type { ContactNote } from "../types";
 import { InfinitePagination } from "../misc/InfinitePagination";
@@ -114,7 +114,7 @@ export const NoteMobile = ({
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
           {isCurrentUser ? translate("resources.notes.me") : salesName}{" "}
           {showStatus && note.status && (
-            <Status className="ml-2" status={note.status} />
+            <StatusBadge className="ml-2" status={note.status} />
           )}
         </div>
         <div className="flex-1" />
