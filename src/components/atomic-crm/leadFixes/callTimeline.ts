@@ -12,7 +12,12 @@ export type TimelineCall = {
   called_at: string;
 };
 
-export type AttemptStatus = "reached" | "voicemail" | "no_answer" | "invalid";
+export type AttemptStatus =
+  | "reached"
+  | "voicemail"
+  | "no_answer"
+  | "invalid"
+  | "next_steps_confirmed";
 
 export type TimelineRow = {
   n: number;
@@ -99,6 +104,7 @@ const STATUSES: AttemptStatus[] = [
   "voicemail",
   "no_answer",
   "invalid",
+  "next_steps_confirmed",
 ];
 const asStatus = (r: string): AttemptStatus =>
   (STATUSES as string[]).includes(r) ? (r as AttemptStatus) : "no_answer";

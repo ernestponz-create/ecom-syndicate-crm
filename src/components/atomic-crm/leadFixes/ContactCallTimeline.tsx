@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Check,
   Clock,
+  Handshake,
   Mail,
   PhoneCall,
   PhoneMissed,
@@ -52,6 +53,12 @@ const STATUS_STYLE: Record<
     dot: "bg-red-600 text-white",
     pill: "border-red-300 bg-red-100 text-red-800",
     Icon: PhoneOff,
+  },
+  next_steps_confirmed: {
+    label: "Next steps confirmed",
+    dot: "bg-emerald-600 text-white",
+    pill: "border-emerald-300 bg-emerald-100 text-emerald-900",
+    Icon: Handshake,
   },
 };
 

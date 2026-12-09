@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { useCreate, useNotify, useRefresh } from "ra-core";
-import { PhoneCall, PhoneMissed, PhoneOff, Voicemail } from "lucide-react";
+import {
+  Handshake,
+  PhoneCall,
+  PhoneMissed,
+  PhoneOff,
+  Voicemail,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +38,7 @@ const ICONS: Record<CallResultValue, typeof PhoneCall> = {
   voicemail: Voicemail,
   no_answer: PhoneMissed,
   invalid: PhoneOff,
+  next_steps_confirmed: Handshake,
 };
 
 const startCall = (req: CallRequest) => {
@@ -199,7 +206,9 @@ const CallResultDialog = ({
           notify(
             result === "invalid"
               ? "Call result saved. The number is flagged invalid and left out of the call list."
-              : "Call result saved",
+              : result === "next_steps_confirmed"
+                ? "Call result saved. Next steps confirmed: the lead is now Hot."
+                : "Call result saved",
             { type: "success" },
           );
           onDone();

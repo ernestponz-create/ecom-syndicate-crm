@@ -46,7 +46,11 @@ const fmt = (iso: string) =>
   });
 
 const resultVariant = (r: string) =>
-  r === "reached" ? "default" : r === "invalid" ? "destructive" : "secondary";
+  r === "reached" || r === "next_steps_confirmed"
+    ? "default"
+    : r === "invalid"
+      ? "destructive"
+      : "secondary";
 
 /** Contact page: lead's local time, invalid-number flag, "Log call result" and recent results. */
 export const ContactCallPanel = () => {

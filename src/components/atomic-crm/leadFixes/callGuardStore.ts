@@ -59,6 +59,11 @@ export const CALL_RESULTS = [
   },
   { value: "no_answer", label: "No answer", hint: "Rang out, busy or hung up" },
   { value: "invalid", label: "Invalid", hint: "Wrong or disconnected number" },
+  {
+    value: "next_steps_confirmed",
+    label: "Next steps confirmed",
+    hint: "The lead agreed on next steps: the lead turns Hot",
+  },
 ] as const;
 
 export type CallResultValue = (typeof CALL_RESULTS)[number]["value"];
