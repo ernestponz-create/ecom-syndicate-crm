@@ -182,11 +182,11 @@ function normTimeline(v: string): string | null {
   return null;
 }
 
-function statusFromReadiness(readiness: string): string {
-  const r = readiness.toLowerCase();
-  if (r.startsWith("yes, i'm ready")) return "hot";
-  if (r.startsWith("yes")) return "warm";
-  return "cold";
+// Every inbound posted lead (Meta instant form, landing page, quiz) starts WARM
+// (Gavriel, 2026-12-09). Before this, a missing or "not sure" readiness answer
+// made the lead COLD. The readiness answer is still saved on the lead.
+function statusFromReadiness(_readiness: string): string {
+  return "warm";
 }
 
 // ---- Attribution (migration 20261127160000_attribution_capi) ----
