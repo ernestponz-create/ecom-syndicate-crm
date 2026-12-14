@@ -9,12 +9,12 @@ import { getPrimaryPhoneNumber } from "../misc/formatPhoneToE164";
 import { LeadLocalTime } from "./LeadLocalTime";
 import type { TimelineCall } from "./callTimeline";
 import { pickNextTouch, type NextTouchLead } from "./nextTouch";
+import { BOOKED_TAG_NAMES } from "./bookedLead";
 
 type Loaded = {
   leads: NextTouchLead[];
   calls: [string, TimelineCall[]][];
   booked: string[];
-  bookedTagId: number | null;
   repNames: Record<string, string>;
 };
 
@@ -57,21 +57,35 @@ const loadNextTouch = async (
         .get(k)!
         .push({ id: c.id, result: c.result, called_at: c.called_at });
     }
+    // Booked leads: same signals as the call timeline's shared booked check (leadFixes/bookedLead.ts):
+    // a meeting record that is not canceled, the "Booked meeting" / "Meeting completed" tag, or a
+    // "Booked" call outcome.
     const { data: mt, error: e2 } = await sb
       .from("meetings")
-      .select("contact_id, status, start_time")
-      .in("contact_id", ids)
-      .eq("status", "active")
-      .gt("start_time", new Date().toISOString());
+      .select("contact_id, status")
+      .in("contact_id", ids);
     if (e2) throw e2;
-    for (const m of mt ?? []) booked.add(String(m.contact_id));
+    for (const m of mt ?? [])
+      if (m.status !== "canceled" && m.status !== "rescheduled")
+        booked.add(String(m.contact_id));
+    const { data: bo } = await sb
+      .from("call_outcomes")
+      .select("contact_id")
+      .in("contact_id", ids)
+      .eq("outcome", "booked");
+    for (const o of bo ?? []) booked.add(String(o.contact_id));
   }
 
-  const { data: tag } = await sb
+  const { data: bookedTags } = await sb
     .from("tags")
-    .select("id")
-    .eq("name", "Booked meeting")
-    .maybeSingle();
+    .select("id, name")
+    .in("name", BOOKED_TAG_NAMES);
+  const bookedTagIds = new Set(
+    (bookedTags ?? []).map((t: { id: number | string }) => String(t.id)),
+  );
+  for (const l of leads)
+    if ((l.tags ?? []).some((t) => bookedTagIds.has(String(t))))
+      booked.add(String(l.id));
 
   const repNames: Record<string, string> = {};
   if (admin) {
@@ -88,7 +102,6 @@ const loadNextTouch = async (
     leads,
     calls: [...calls.entries()],
     booked: [...booked],
-    bookedTagId: (tag?.id as number | undefined) ?? null,
     repNames,
   };
 };
@@ -123,7 +136,7 @@ export const NextTouchCard = () => {
     data.leads,
     new Map(data.calls),
     new Set(data.booked),
-    data.bookedTagId,
+    null,
     now,
   );
 
