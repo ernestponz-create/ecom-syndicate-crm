@@ -164,3 +164,121 @@ describe("buildTimeline", () => {
     expect(t.rows[0].dateLabel).toBe("Wed, Dec 9");
   });
 });
+
+describe("on-time bubbles", () => {
+  const t = (iso: string[]) => iso;
+  void t;
+  it("on-time cadence: all green", () => {
+    const tl = buildTimeline(
+      FILL,
+      [
+        call(1, "2026-12-09T14:05:00Z", "voicemail"), // 3 min
+        call(2, "2026-12-09T18:40:00Z", "voicemail"), // same day, 4h35 later
+        call(3, "2026-12-10T15:00:00Z", "no_answer"), // Day 1
+        call(4, "2026-12-16T15:00:00Z", "no_answer"), // Day 7
+        call(5, "2026-12-19T15:00:00Z", "no_answer"), // Day 10
+        call(6, "2026-12-22T15:00:00Z", "no_answer"), // Day 13
+      ],
+      new Date("2026-12-23T15:00:00Z"),
+    );
+    expect(tl.rows.map((r) => r.timing?.label)).toEqual(
+      Array(6).fill("On time"),
+    );
+  });
+
+  it("late first call is red with the gap; attempt 2 less than 4 h later is Too soon", () => {
+    const tl = buildTimeline(
+      FILL,
+      [
+        call(1, "2026-12-09T22:02:00Z", "no_answer"), // 8 h
+        call(2, "2026-12-09T23:00:00Z", "no_answer"), // 58 min later
+      ],
+      new Date("2026-12-10T15:00:00Z"),
+    );
+    expect(tl.rows[0].timing).toEqual({
+      tone: "late",
+      label: "Late",
+      detail: "Called 8 h after form fill",
+    });
+    expect(tl.rows[1].timing).toMatchObject({
+      tone: "late",
+      label: "Too soon",
+    });
+  });
+
+  it("late-started old lead (lead 60 pattern): bubbles on every logged attempt", () => {
+    const tl = buildTimeline(
+      "2026-11-27T03:06:30Z", // Nov 26, 10:06 PM ET
+      [
+        call(1, "2026-12-03T14:04:00Z", "voicemail"),
+        call(2, "2026-12-03T17:50:00Z", "voicemail"),
+        call(3, "2026-12-03T17:51:00Z", "voicemail"),
+        call(4, "2026-12-07T13:07:00Z", "voicemail"),
+        call(5, "2026-12-08T15:17:00Z", "voicemail"),
+        call(6, "2026-12-08T18:26:00Z", "voicemail"),
+      ],
+      new Date("2026-12-14T20:00:00Z"),
+    );
+    expect(tl.emailNext).toBe(true);
+    expect(tl.rows.every((r) => r.timing)).toBe(true);
+  });
+
+  it("pending attempts: no bubble before the window ends, Missed / overdue after", () => {
+    const calls = [
+      call(1, "2026-12-09T14:05:00Z", "voicemail"),
+      call(2, "2026-12-09T19:00:00Z", "voicemail"),
+      call(3, "2026-12-10T15:00:00Z", "no_answer"),
+    ];
+    const onDueDay = buildTimeline(
+      FILL,
+      calls,
+      new Date("2026-12-16T20:00:00Z"),
+    );
+    expect(onDueDay.rows[3].timing).toBeUndefined();
+    expect(onDueDay.rows[4].timing).toBeUndefined();
+    const after = buildTimeline(FILL, calls, new Date("2026-12-18T15:00:00Z"));
+    expect(after.rows[3].timing).toMatchObject({
+      tone: "late",
+      label: "Missed / overdue",
+      detail: "Due Dec 16, no call logged",
+    });
+  });
+
+  it("no calls: attempt 1 missed after 5 min, nothing within 5 min", () => {
+    expect(
+      buildTimeline(FILL, [], new Date("2026-12-09T14:03:00Z")).rows[0].timing,
+    ).toBeUndefined();
+    expect(
+      buildTimeline(FILL, [], new Date("2026-12-09T15:00:00Z")).rows[0].timing,
+    ).toMatchObject({ label: "Missed / overdue" });
+  });
+});
+
+describe("booked leads", () => {
+  it("booked lead: pending attempts are not needed, no missed bubbles, no next due", () => {
+    const tl = buildTimeline(
+      FILL,
+      [call(1, "2026-12-09T14:05:00Z", "voicemail")],
+      new Date("2026-12-20T15:00:00Z"),
+      { booked: true, meetingAt: "2026-12-15T17:30:00Z" },
+    );
+    expect(tl.rows[0].timing?.label).toBe("On time");
+    for (const r of tl.rows.slice(1)) {
+      expect(r.notNeeded).toBe(true);
+      expect(r.timing).toBeUndefined();
+      expect(r.isNext).toBe(false);
+      expect(r.nextDueText).toBeUndefined();
+    }
+    expect(tl.booked).toBe(true);
+    expect(tl.meetingAt).toBe("2026-12-15T17:30:00Z");
+    expect(tl.emailNext).toBe(false);
+  });
+
+  it("not booked: unchanged", () => {
+    const tl = buildTimeline(FILL, [], new Date("2026-12-20T15:00:00Z"), {
+      booked: false,
+    });
+    expect(tl.rows[0].timing?.label).toBe("Missed / overdue");
+    expect(tl.booked).toBe(false);
+  });
+});

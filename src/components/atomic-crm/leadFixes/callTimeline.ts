@@ -37,6 +37,21 @@ export type TimelineRow = {
   overdue: boolean;
   /** Text of the dark "Next due" tag. */
   nextDueText?: string;
+  /**
+   * On-time bubble under the attempt: green "On time", red "Late" / "Too soon" / "Early" for a logged
+   * call, red "Missed / overdue" for a pending attempt whose window has passed. Undefined = no bubble.
+   */
+  timing?: TimingBubble;
+  /** Booked lead: this attempt was not made and is no longer needed (greyed out, no bubble). */
+  notNeeded?: boolean;
+};
+
+export type TimingBubble = {
+  tone: "on_time" | "late";
+  /** "On time", "Late", "Too soon", "Early", "Missed / overdue" */
+  label: string;
+  /** Short reason, e.g. "Called 7 days 22 h after form fill", "Due Dec 8, called Dec 9". */
+  detail?: string;
 };
 
 export type FirstCallCheck = {
@@ -55,7 +70,16 @@ export type Timeline = {
   extraCalls: number;
   /** True when all six attempts are done, so the email step is the next step. */
   emailNext: boolean;
+  /** True when the lead booked a meeting: the cadence stops and the last step is "Call booked". */
+  booked: boolean;
+  /** Booked meeting start (ISO), when known. */
+  meetingAt: string | null;
 };
+
+export type BookedOption = {
+  booked: boolean;
+  meetingAt?: string | null;
+} | null;
 
 const dtf = (opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { timeZone: TIMELINE_TZ, ...opts });
@@ -123,6 +147,7 @@ export const buildTimeline = (
   formFilledAt: string,
   callsIn: TimelineCall[],
   now: Date = new Date(),
+  bookedIn: BookedOption = null,
 ): Timeline => {
   const fill = new Date(formFilledAt);
   const day0 = etDayNumber(fill);
@@ -215,6 +240,8 @@ export const buildTimeline = (
   }
   rows.forEach((r) => delete (r as TimelineRow & { _dueAt?: number })._dueAt);
 
+  addTiming(rows, fill, day0, now, today);
+
   let firstCall: FirstCallCheck | null = null;
   if (calls[0]) {
     const gap = new Date(calls[0].called_at).getTime() - fill.getTime();
@@ -248,10 +275,129 @@ export const buildTimeline = (
     };
   }
 
+  const booked = !!bookedIn?.booked;
+  if (booked) {
+    // The lead booked a call: stop the cadence. Attempts not made are no longer needed, so they get
+    // no "Next due" and no missed/overdue bubble. Logged attempts keep their on-time/late bubble.
+    rows.forEach((r) => {
+      if (r.state === "pending") {
+        r.notNeeded = true;
+        r.isNext = false;
+        r.overdue = false;
+        delete r.nextDueText;
+        delete r.timing;
+      }
+    });
+  }
+
   return {
     rows,
     firstCall,
     extraCalls: Math.max(0, calls.length - 6),
-    emailNext: nextIdx < 0,
+    emailNext: nextIdx < 0 && !booked,
+    booked,
+    meetingAt: booked ? (bookedIn?.meetingAt ?? null) : null,
   };
+};
+
+const ON_TIME: TimingBubble = { tone: "on_time", label: "On time" };
+const late = (label: string, detail: string): TimingBubble => ({
+  tone: "late",
+  label,
+  detail,
+});
+const dueText = (lo: number, hi: number) =>
+  lo === hi
+    ? dayNumberShort(lo)
+    : dayNumberShort(lo) + "–" + dayNumberShort(hi).replace(/^[A-Za-z]+ /, "");
+
+/**
+ * On-time bubbles, recomputed from the logged calls on every render (nothing stored).
+ *
+ * Tolerance (America/New_York calendar days, the same days the "Next due" dates use):
+ * - Attempt 1: on time when logged within 5 minutes of the form fill.
+ * - Attempt 2: on time when logged at least 4 h after attempt 1 and no later than the day attempt 1 + 4 h
+ *   falls on (normally Day 0, the same day as the form fill).
+ * - Attempts 3–6: on time when logged on the scheduled day(s): Day 1, Day 7, Day 9–10, Day 13–14.
+ *   If the previous attempt was itself made after that window starts, the window moves to the day after
+ *   the previous attempt (exactly like the "Next due" date shown for that attempt), so a rep is not marked
+ *   late for a slot that had already passed before the previous attempt.
+ * - Every attempt after the first must also be at least 4 h after the previous attempt ("Too soon").
+ * - A call before its window is red "Early".
+ * - A pending attempt gets a red "Missed / overdue" bubble only once its window has fully passed
+ *   (attempt 1: 5 min after the form fill; others: after the end of the last due day).
+ */
+const addTiming = (
+  rows: TimelineRow[],
+  fill: Date,
+  day0: number,
+  now: Date,
+  today: number,
+) => {
+  let prevDay = day0; // day the previous attempt sits on (call day, or planned day if missed)
+  let prevAt: number | null = null; // time of the previous logged attempt
+  rows.forEach((row, i) => {
+    const n = row.n;
+    const [from, to] = PLAN[i];
+    let lo = day0 + from;
+    let hi = day0 + to;
+    if (n === 2 && prevAt != null) {
+      lo = hi = etDayNumber(new Date(prevAt + 4 * HOUR));
+    } else if (n >= 3) {
+      lo = Math.max(lo, prevDay + 1);
+    }
+    hi = Math.max(hi, lo);
+
+    if (row.state === "done") {
+      const at = new Date(row.calledAt as string);
+      const day = etDayNumber(at);
+      const gapPrev = prevAt != null ? at.getTime() - prevAt : null;
+      if (n === 1) {
+        const gap = at.getTime() - fill.getTime();
+        row.timing =
+          gap <= 5 * MIN
+            ? ON_TIME
+            : late("Late", "Called " + fmtGap(gap) + " after form fill");
+      } else if (gapPrev != null && gapPrev < 4 * HOUR) {
+        row.timing = late(
+          "Too soon",
+          "Only " +
+            fmtGap(gapPrev) +
+            " after attempt " +
+            (n - 1) +
+            " (needs 4 h)",
+        );
+      } else if (day > hi) {
+        row.timing = late(
+          "Late",
+          "Due " + dueText(lo, hi) + ", called " + dayNumberShort(day),
+        );
+      } else if (day < lo) {
+        row.timing = late(
+          "Early",
+          "Due " + dueText(lo, hi) + ", called " + dayNumberShort(day),
+        );
+      } else {
+        row.timing = ON_TIME;
+      }
+      prevDay = day;
+      prevAt = at.getTime();
+      return;
+    }
+
+    // Pending attempt.
+    const passed =
+      n === 1 ? now.getTime() > fill.getTime() + 5 * MIN : hi < today;
+    if (passed) {
+      row.timing = late(
+        "Missed / overdue",
+        n === 1
+          ? "Due by " +
+              fmtEtTime(new Date(fill.getTime() + 5 * MIN)) +
+              ", no call logged"
+          : "Due " + dueText(lo, hi) + ", no call logged",
+      );
+    }
+    prevDay = lo;
+  });
 };

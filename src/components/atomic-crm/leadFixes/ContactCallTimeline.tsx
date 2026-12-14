@@ -1,6 +1,7 @@
 import { useGetList, useRecordContext } from "ra-core";
 import { useQuery } from "@tanstack/react-query";
 import {
+  CalendarCheck,
   Check,
   Clock,
   Handshake,
@@ -15,10 +16,13 @@ import type { Contact } from "../types";
 import {
   buildTimeline,
   type AttemptStatus,
-  type FirstCallCheck,
+  type TimingBubble,
   type TimelineCall,
   type TimelineRow,
 } from "./callTimeline";
+import { checkBookedLead } from "./bookedLead";
+import { useTags } from "../tags/useTags";
+import type { Tag } from "../types";
 
 /** A lead that came from a form: Meta lead form or website form (quiz, short form). Purchased lists have neither. */
 const isFormFilledLead = (
@@ -62,10 +66,9 @@ const STATUS_STYLE: Record<
   },
 };
 
-const FIRST_CALL_STYLE: Record<FirstCallCheck["tone"], string> = {
-  ok: "border-emerald-300 bg-emerald-100 text-emerald-900",
-  late: "border-amber-300 bg-amber-100 text-amber-900",
-  very_late: "border-red-300 bg-red-100 text-red-800",
+const TIMING_STYLE: Record<TimingBubble["tone"], string> = {
+  on_time: "border-emerald-300 bg-emerald-100 text-emerald-900",
+  late: "border-red-300 bg-red-100 text-red-800",
 };
 
 const Pill = ({
@@ -85,16 +88,9 @@ const Pill = ({
   </span>
 );
 
-const Row = ({
-  row,
-  firstCall,
-  last,
-}: {
-  row: TimelineRow;
-  firstCall: FirstCallCheck | null;
-  last: boolean;
-}) => {
+const Row = ({ row, last }: { row: TimelineRow; last: boolean }) => {
   const done = row.state === "done";
+  const notNeeded = !!row.notNeeded;
   const st = done ? STATUS_STYLE[row.status!] : null;
   const Icon = st ? st.Icon : Clock;
   const dot = st
@@ -135,30 +131,42 @@ const Row = ({
       >
         <Icon className="size-[14px]" strokeWidth={2.4} />
       </span>
-      <div className="min-w-0">
-        <div className="text-[13.5px] font-semibold leading-[26px] text-sky-950">
+      <div className={"min-w-0" + (notNeeded ? " opacity-50" : "")}>
+        <div
+          className={
+            "text-[13.5px] font-semibold leading-[26px] " +
+            (notNeeded ? "text-slate-500" : "text-sky-950")
+          }
+        >
           Attempt {row.n}
         </div>
         <div className="-mt-0.5 text-xs text-sky-800">
           {row.dayLabel} · {row.dateLabel}
           {done && row.timeLabel ? (
             <span className="block">{row.timeLabel}</span>
+          ) : notNeeded ? (
+            <span className="block">Not needed, call booked</span>
           ) : row.hint ? (
             <span className="block">{row.hint}</span>
           ) : null}
         </div>
-        {row.n === 1 && firstCall && (
+        {row.timing && (
           <div
             className={
               "mt-1 inline-block rounded-md border px-1.5 py-0.5 text-[11px] font-semibold leading-snug " +
-              FIRST_CALL_STYLE[firstCall.tone]
+              TIMING_STYLE[row.timing.tone]
             }
-            data-testid="first-call-check"
+            data-testid={"timing-attempt-" + row.n}
+            data-tone={row.timing.tone}
           >
-            {firstCall.within ? "✓ " : "⚠ "}
-            {firstCall.text}
-            <br />
-            {firstCall.detail}
+            {row.timing.tone === "on_time" ? "✓ " : "⚠ "}
+            {row.timing.label}
+            {row.timing.detail && (
+              <>
+                <br />
+                {row.timing.detail}
+              </>
+            )}
           </div>
         )}
         {row.isNext && row.nextDueText && (
@@ -175,6 +183,10 @@ const Row = ({
       </div>
       {st ? (
         <Pill className={st.pill}>{st.label}</Pill>
+      ) : notNeeded ? (
+        <Pill className="border-slate-200 bg-slate-100 text-slate-500">
+          Not needed
+        </Pill>
       ) : (
         <Pill className="border-slate-300 bg-slate-100 text-slate-600">
           Upcoming
@@ -183,6 +195,17 @@ const Row = ({
     </li>
   );
 };
+
+/** "Tue, Dec 15, 12:30 PM ET" */
+const fmtMeeting = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }) + " ET";
 
 /** Lead page: the call timeline for form-filled leads (replaces the text "Calling rules" box). Built from the lead's logged call results. */
 export const ContactCallTimeline = () => {
@@ -214,10 +237,57 @@ export const ContactCallTimeline = () => {
     { enabled: !!record?.id && show },
   );
 
-  if (!record || submittedPending || !show || callsPending) return null;
+  // Booked check (shared helper): "Booked meeting" tag, a meeting record, or a "Booked" call outcome.
+  const bookedEnabled = !!record?.id && show;
+  const { data: tags, isPending: tagsPending } = useTags({
+    enabled: bookedEnabled,
+  });
+  const { data: meetings, isPending: meetingsPending } = useGetList<{
+    id: number;
+    status: string | null;
+    start_time: string | null;
+    created_at: string | null;
+  }>(
+    "meetings_app",
+    {
+      pagination: { page: 1, perPage: 50 },
+      sort: { field: "start_time", order: "DESC" },
+      filter: { contact_id: record?.id },
+    },
+    { enabled: bookedEnabled },
+  );
+  const { data: outcomes, isPending: outcomesPending } = useGetList<{
+    id: number;
+    outcome: string | null;
+    meeting_at: string | null;
+    created_at: string | null;
+  }>(
+    "call_outcomes",
+    {
+      pagination: { page: 1, perPage: 50 },
+      sort: { field: "created_at", order: "DESC" },
+      filter: { contact_id: record?.id, outcome: "booked" },
+    },
+    { enabled: bookedEnabled },
+  );
+
+  if (
+    !record ||
+    submittedPending ||
+    !show ||
+    callsPending ||
+    (bookedEnabled && (tagsPending || meetingsPending || outcomesPending))
+  )
+    return null;
   const formFilledAt = submittedAt ?? record.first_seen;
   if (!formFilledAt) return null;
-  const tl = buildTimeline(formFilledAt, calls ?? []);
+  const bookedInfo = checkBookedLead({
+    tagIds: record.tags,
+    tags: (tags ?? []) as Tag[],
+    meetings: meetings ?? [],
+    outcomes: outcomes ?? [],
+  });
+  const tl = buildTimeline(formFilledAt, calls ?? [], new Date(), bookedInfo);
 
   return (
     <div
@@ -230,41 +300,63 @@ export const ContactCallTimeline = () => {
       </div>
       <ol className="mt-1 flex flex-col">
         {tl.rows.map((row) => (
-          <Row key={row.n} row={row} firstCall={tl.firstCall} last={false} />
+          <Row key={row.n} row={row} last={false} />
         ))}
-        <li
-          className={
-            "relative grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5 " +
-            (tl.emailNext
-              ? "-mx-1.5 rounded-lg border-[1.5px] border-sky-900 bg-white px-1.5 py-1.5"
-              : "")
-          }
-          data-testid="timeline-email-step"
-        >
-          <span className="flex size-[26px] items-center justify-center rounded-full border-2 border-dashed border-slate-300 bg-sky-50 text-slate-500">
-            <Mail className="size-[14px]" strokeWidth={2.2} />
-          </span>
-          <div>
-            <div className="text-[13.5px] font-medium leading-[26px] text-slate-600">
-              Move to email follow-up
-            </div>
-            <div className="-mt-0.5 text-xs text-sky-800">
-              After attempt 6, stop calling
-              {tl.extraCalls > 0
-                ? " · " +
-                  tl.extraCalls +
-                  " more " +
-                  (tl.extraCalls === 1 ? "call" : "calls") +
-                  " logged"
-                : ""}
-            </div>
-            {tl.emailNext && (
-              <div className="mt-1 inline-block rounded-md bg-sky-900 px-1.5 py-0.5 text-[11.5px] font-bold leading-snug text-white">
-                Next step: email follow-up
+        {tl.booked ? (
+          <li
+            className="relative -mx-1.5 grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5 rounded-lg border-[1.5px] border-emerald-600 bg-emerald-50 px-1.5 py-1.5"
+            data-testid="timeline-booked-step"
+          >
+            <span className="flex size-[26px] items-center justify-center rounded-full bg-emerald-600 text-white">
+              <CalendarCheck className="size-[14px]" strokeWidth={2.4} />
+            </span>
+            <div>
+              <div className="text-[13.5px] font-semibold leading-[26px] text-emerald-900">
+                Call booked
               </div>
-            )}
-          </div>
-        </li>
+              <div className="-mt-0.5 text-xs text-emerald-800">
+                {tl.meetingAt
+                  ? "Meeting: " + fmtMeeting(tl.meetingAt)
+                  : "Meeting booked"}
+                {" · no more call attempts needed"}
+              </div>
+            </div>
+          </li>
+        ) : (
+          <li
+            className={
+              "relative grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5 " +
+              (tl.emailNext
+                ? "-mx-1.5 rounded-lg border-[1.5px] border-sky-900 bg-white px-1.5 py-1.5"
+                : "")
+            }
+            data-testid="timeline-email-step"
+          >
+            <span className="flex size-[26px] items-center justify-center rounded-full border-2 border-dashed border-slate-300 bg-sky-50 text-slate-500">
+              <Mail className="size-[14px]" strokeWidth={2.2} />
+            </span>
+            <div>
+              <div className="text-[13.5px] font-medium leading-[26px] text-slate-600">
+                Move to email follow-up
+              </div>
+              <div className="-mt-0.5 text-xs text-sky-800">
+                After attempt 6, stop calling
+                {tl.extraCalls > 0
+                  ? " · " +
+                    tl.extraCalls +
+                    " more " +
+                    (tl.extraCalls === 1 ? "call" : "calls") +
+                    " logged"
+                  : ""}
+              </div>
+              {tl.emailNext && (
+                <div className="mt-1 inline-block rounded-md bg-sky-900 px-1.5 py-0.5 text-[11.5px] font-bold leading-snug text-white">
+                  Next step: email follow-up
+                </div>
+              )}
+            </div>
+          </li>
+        )}
       </ol>
     </div>
   );
