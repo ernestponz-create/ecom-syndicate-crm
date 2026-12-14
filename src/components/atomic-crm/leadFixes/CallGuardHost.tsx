@@ -1,12 +1,4 @@
 import { useEffect, useState } from "react";
-import { useCreate, useNotify, useRefresh } from "ra-core";
-import {
-  Handshake,
-  PhoneCall,
-  PhoneMissed,
-  PhoneOff,
-  Voicemail,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,30 +8,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 
 import { CALL_HOURS, getLeadLocalTime } from "./phoneTimezone";
 import {
   CALL_REQUEST_EVENT,
   CALL_RESULT_EVENT,
-  CALL_RESULTS,
   type CallRequest,
-  type CallResultValue,
   type PendingCall,
   clearPendingCall,
   loadPendingCall,
   savePendingCall,
 } from "./callGuardStore";
-import { requestCallOutcome } from "../callReports/PendingOutcomesHost";
-
-const ICONS: Record<CallResultValue, typeof PhoneCall> = {
-  reached: PhoneCall,
-  voicemail: Voicemail,
-  no_answer: PhoneMissed,
-  invalid: PhoneOff,
-  next_steps_confirmed: Handshake,
-};
+import { LogCallDialog } from "./LogCallDialog";
 
 const startCall = (req: CallRequest) => {
   savePendingCall({
@@ -179,141 +159,22 @@ const CallResultDialog = ({
 }: {
   pending: PendingCall;
   onDone: () => void;
-}) => {
-  const [result, setResult] = useState<CallResultValue | null>(null);
-  const [note, setNote] = useState("");
-  const [create, { isPending }] = useCreate();
-  const notify = useNotify();
-  const refresh = useRefresh();
-
-  const save = () => {
-    if (!result) return;
-    create(
-      "call_results",
-      {
-        data: {
-          contact_id: pending.contactId,
-          phone: pending.phone,
-          result,
-          note: note.trim() || null,
-          called_at: pending.calledAt,
-          source: pending.source,
-        },
-      },
-      {
-        onSuccess: () => {
-          clearPendingCall();
-          notify(
-            result === "invalid"
-              ? "Call result saved. The number is flagged invalid and left out of the call list."
-              : result === "next_steps_confirmed"
-                ? "Call result saved. Next steps confirmed: the lead is now Hot."
-                : "Call result saved",
-            { type: "success" },
-          );
-          onDone();
-          refresh();
-          if (result === "reached")
-            requestCallOutcome({
-              contactId: Number(pending.contactId),
-              contactName: pending.contactName,
-            });
-        },
-        onError: (e: unknown) => {
-          notify(
-            `Could not save the call result: ${(e as Error)?.message ?? e}`,
-            { type: "error" },
-          );
-        },
-      },
-    );
-  };
-
-  return (
-    <Dialog
-      open
-      onOpenChange={() => {
-        /* required: closes only by saving */
-      }}
-    >
-      <DialogContent
-        className="[&>button:last-child]:hidden"
-        onEscapeKeyDown={(e) => e.preventDefault()}
-        onInteractOutside={(e) => e.preventDefault()}
-        data-testid="call-result-dialog"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            How did the call with {pending.contactName} go?
-          </DialogTitle>
-          <DialogDescription>
-            {pending.source === "click" ? "You clicked " : "Number: "}
-            {pending.phone}. Pick a result to continue. It is checked against
-            the phone system's call log.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-2 gap-2">
-          {CALL_RESULTS.map((r) => {
-            const Icon = ICONS[r.value];
-            const selected = result === r.value;
-            return (
-              <button
-                key={r.value}
-                type="button"
-                data-testid={`call-result-${r.value}`}
-                onClick={() => setResult(r.value)}
-                className={cn(
-                  "flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors",
-                  selected
-                    ? r.value === "invalid"
-                      ? "border-red-600 bg-red-50 dark:bg-red-950"
-                      : "border-primary bg-primary/10"
-                    : "hover:bg-muted",
-                )}
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  <Icon className="size-4" />
-                  {r.label}
-                </span>
-                <span className="text-xs text-muted-foreground">{r.hint}</span>
-              </button>
-            );
-          })}
-        </div>
-        <Textarea
-          placeholder="Note (optional)"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={2}
-          data-testid="call-result-note"
-        />
-        <DialogFooter className="sm:justify-between gap-2">
-          <Button
-            variant="link"
-            className="text-muted-foreground px-0"
-            data-testid="call-not-placed"
-            onClick={() => {
-              if (
-                window.confirm(
-                  "Only use this if the call was not placed. Calls in the phone log without a result are flagged.",
-                )
-              ) {
-                clearPendingCall();
-                onDone();
-              }
-            }}
-          >
-            I didn't place this call
-          </Button>
-          <Button
-            disabled={!result || isPending}
-            onClick={save}
-            data-testid="call-result-save"
-          >
-            Save result
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-};
+}) => (
+  <LogCallDialog
+    target={{
+      contactId: Number(pending.contactId),
+      contactName: pending.contactName,
+      phone: pending.phone,
+      calledAt: pending.calledAt,
+      source: pending.source,
+    }}
+    onSaved={() => {
+      clearPendingCall();
+      onDone();
+    }}
+    onNotPlaced={() => {
+      clearPendingCall();
+      onDone();
+    }}
+  />
+);

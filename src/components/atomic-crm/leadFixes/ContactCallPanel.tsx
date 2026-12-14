@@ -23,7 +23,6 @@ import { ClaimLeadButton } from "./ClaimLeadButton";
 import { CallWithinBadge } from "./CallWithinBadge";
 import { useClaimBlocks } from "./useClaimBlocks";
 import { callResultLabel, savePendingCall } from "./callGuardStore";
-import { LogOutcomeButton } from "../callReports/PendingOutcomesHost";
 
 type CallResult = {
   id: number;
@@ -52,7 +51,7 @@ const resultVariant = (r: string) =>
       ? "destructive"
       : "secondary";
 
-/** Contact page: lead's local time, invalid-number flag, "Log call result" and recent results. */
+/** Contact page: lead's local time, invalid-number flag, the single "Log call" button and recent results. */
 export const ContactCallPanel = () => {
   const record = useRecordContext<Contact>();
   const { identity } = useGetIdentity();
@@ -225,31 +224,26 @@ export const ContactCallPanel = () => {
         </div>
       )}
 
-      {phone && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          data-testid="log-call-result"
-          onClick={() =>
-            savePendingCall({
-              contactId: record.id,
-              contactName: name || "this lead",
-              phone: e164 ?? phone,
-              calledAt: new Date().toISOString(),
-              source: "manual",
-            })
-          }
-        >
-          <PhoneCall className="size-4" />
-          Log call result
-        </Button>
-      )}
-
-      <LogOutcomeButton
-        contactId={record.id as number}
-        contactName={name || "this lead"}
-      />
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full"
+        data-testid="log-call"
+        onClick={() =>
+          // ONE button: opens the two-step Log call form (what happened, then how it ended).
+          // On a lead without a phone number it still opens, for manual logging.
+          savePendingCall({
+            contactId: record.id,
+            contactName: name || "this lead",
+            phone: phone ? (e164 ?? phone) : "",
+            calledAt: new Date().toISOString(),
+            source: "manual",
+          })
+        }
+      >
+        <PhoneCall className="size-4" />
+        Log call
+      </Button>
 
       {results && results.length > 0 && (
         <ul className="flex flex-col gap-1" data-testid="call-results-list">

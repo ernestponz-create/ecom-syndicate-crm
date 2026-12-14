@@ -1,17 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useGetIdentity } from "ra-core";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSupabaseClient } from "../providers/supabase/supabase";
-import { CallOutcomeDialog, type OutcomeTarget } from "./CallOutcomeDialog";
+import { LogCallDialog } from "../leadFixes/LogCallDialog";
 import { useCallReports } from "./useCallReports";
 import { loadPendingCall } from "../leadFixes/callGuardStore";
-
-/** Fired by the call-result box after "Reached", and by the lead page's "Log call outcome" button. */
-export const OUTCOME_REQUEST_EVENT = "esy:call-outcome-request";
-export const requestCallOutcome = (t: OutcomeTarget) =>
-  window.dispatchEvent(new CustomEvent(OUTCOME_REQUEST_EVENT, { detail: t }));
 
 type Pending = {
   call_uniqueid: string;
@@ -29,7 +24,6 @@ type Pending = {
 export const PendingOutcomesHost = () => {
   const { on } = useCallReports();
   const { identity } = useGetIdentity();
-  const [manual, setManual] = useState<OutcomeTarget | null>(null);
   const [snoozed, setSnoozed] = useState<string | null>(null);
 
   const { data: pending } = useQuery({
@@ -41,39 +35,56 @@ export const PendingOutcomesHost = () => {
         "my_pending_call_outcomes",
       );
       if (error) return [] as Pending[];
-      return (data ?? []) as Pending[];
+      const list = (data ?? []) as Pending[];
+      if (!list.length || identity?.id == null) return list;
+      // "Next steps agreed" is saved as a call result only (no outcome row), so the database list
+      // still shows that call. Hide the calls the rep already answered that way (same 3 h window
+      // the database uses for Voicemail / No answer / Invalid).
+      const HOUR = 3_600_000;
+      const earliest = Math.min(
+        ...list.map((p) => new Date(p.called_at).getTime()),
+      );
+      const { data: done } = await getSupabaseClient()
+        .from("call_results")
+        .select("contact_id, called_at")
+        .eq("sales_id", identity.id)
+        .eq("result", "next_steps_confirmed")
+        .gte("called_at", new Date(earliest - 3 * HOUR).toISOString());
+      return list.filter(
+        (p) =>
+          !(done ?? []).some(
+            (d) =>
+              Number(d.contact_id) === Number(p.contact_id) &&
+              Math.abs(
+                new Date(d.called_at).getTime() -
+                  new Date(p.called_at).getTime(),
+              ) <=
+                3 * HOUR,
+          ),
+      );
     },
   });
 
-  useEffect(() => {
-    if (!on) return;
-    const h = (e: Event) => setManual((e as CustomEvent<OutcomeTarget>).detail);
-    window.addEventListener(OUTCOME_REQUEST_EVENT, h);
-    return () => window.removeEventListener(OUTCOME_REQUEST_EVENT, h);
-  }, [on]);
-
   if (!on) return null;
-
-  if (manual)
-    return <CallOutcomeDialog target={manual} onDone={() => setManual(null)} />;
 
   const first = pending?.[0];
   // Never stack on top of the required call-result box from the 2 Dec work.
   if (!first || loadPendingCall()) return null;
-  const target: OutcomeTarget = {
+  const target = {
     contactId: first.contact_id,
     contactName: first.contact_name || "this lead",
-    callUniqueid: first.call_uniqueid,
     calledAt: first.called_at,
+    source: "pbx" as const,
+    callUniqueid: first.call_uniqueid,
   };
 
   if (snoozed !== first.call_uniqueid)
     return (
-      <CallOutcomeDialog
+      <LogCallDialog
         key={first.call_uniqueid}
         target={target}
         required
-        onDone={() => setSnoozed(null)}
+        onSaved={() => setSnoozed(null)}
         onLater={() => setSnoozed(first.call_uniqueid)}
       />
     );
@@ -92,27 +103,5 @@ export const PendingOutcomesHost = () => {
         Pick now
       </Button>
     </div>
-  );
-};
-
-/** Lead page button for reps and admins (only when switched on). */
-export const LogOutcomeButton = ({
-  contactId,
-  contactName,
-}: {
-  contactId: number;
-  contactName: string;
-}) => {
-  const { on } = useCallReports();
-  if (!on) return null;
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      data-testid="log-outcome-button"
-      onClick={() => requestCallOutcome({ contactId, contactName })}
-    >
-      <ClipboardCheck className="size-4 mr-1" /> Log call outcome
-    </Button>
   );
 };
