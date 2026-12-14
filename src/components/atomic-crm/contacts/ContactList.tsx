@@ -33,6 +33,7 @@ import { InfinitePagination } from "../misc/InfinitePagination";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileContent } from "../layout/MobileContent";
 import { UnassignedBanner } from "../leadFixes/UnassignedBanner";
+import { NextTouchCard } from "../leadFixes/NextTouchCard";
 
 export const ContactList = () => {
   const { identity } = useGetIdentity();
@@ -66,6 +67,7 @@ const ContactListLayoutDesktop = () => {
       <ContactListFilter />
       <div className="w-full flex flex-col gap-4">
         <UnassignedBanner />
+        <NextTouchCard />
         <Card className="py-0">
           <ContactListContent />
         </Card>
@@ -130,6 +132,7 @@ const ContactListLayoutMobile = () => {
       <MobileContent>
         <div className="mb-3">
           <UnassignedBanner />
+          <NextTouchCard />
         </div>
         <ContactListFilterSummary />
         <ContactListContentMobile />
