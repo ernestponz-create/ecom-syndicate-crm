@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { getSupabaseClient } from "../providers/supabase/supabase";
+import { timezoneForPhone } from "./phoneTimezone";
 import {
   useCallReportSettings,
   useCallReports,
@@ -33,6 +34,8 @@ import {
 import {
   STEP1_OPTIONS,
   STEP2_OPTIONS,
+  defaultNextStepAt,
+  nextStepInLeadTime,
   noteWithSkippedOutcome,
   reuseExistingResult,
   step2Plan,
@@ -104,6 +107,8 @@ export const LogCallDialog = ({
   const [choice, setChoice] = useState<Step2Value | null>(null);
   const [meetingAt, setMeetingAt] = useState("");
   const [callbackAt, setCallbackAt] = useState("");
+  // Next steps agreed: required date and time. Prefilled with tomorrow 10:00 in the user's local time.
+  const [nextStepAt, setNextStepAt] = useState(() => defaultNextStepAt());
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -115,6 +120,10 @@ export const LogCallDialog = ({
   const notify = useNotify();
   const refresh = useRefresh();
   const qc = useQueryClient();
+  const leadNextStep =
+    choice === "next_steps"
+      ? nextStepInLeadTime(nextStepAt, timezoneForPhone(target.phone))
+      : null;
 
   const finish = (msg: string) => {
     notify(msg, { type: "success" });
@@ -125,7 +134,14 @@ export const LogCallDialog = ({
     onSaved();
   };
 
+  /** The agreed next-step time, only for Next steps agreed. Stored on the call_results row (next_step_at). */
+  const nextStepIso = (result: string) =>
+    result === "next_steps_confirmed" && nextStepAt
+      ? new Date(nextStepAt).toISOString()
+      : null;
+
   const insertResult = async (result: string, noteText: string) => {
+    const nextStep = nextStepIso(result);
     const { error } = await getSupabaseClient()
       .from("call_results")
       .insert({
@@ -135,6 +151,7 @@ export const LogCallDialog = ({
         note: noteText.trim() || null,
         called_at: target.calledAt,
         source: target.source === "click" ? "click" : "manual",
+        ...(nextStep ? { next_step_at: nextStep } : {}),
       });
     return error;
   };
@@ -157,7 +174,7 @@ export const LogCallDialog = ({
 
   /** Step 2: the call_results row, then the outcome. */
   const saveStep2 = async () => {
-    const v = validateStep2(choice, meetingAt);
+    const v = validateStep2(choice, meetingAt, nextStepAt);
     if (v || !choice) return setErr(v);
     const plan = step2Plan(choice, outcomesOn);
     setBusy(true);
@@ -170,31 +187,56 @@ export const LogCallDialog = ({
         let action: ReturnType<typeof reuseExistingResult> = {
           action: "insert",
         };
+        let rows: unknown[] | null = null;
         if (pbx && identity?.id != null) {
           // The rep may already have logged "Reached" for this very call: reuse it, never add a second attempt.
           const from = new Date(new Date(target.calledAt).getTime() - 3 * HOUR);
           const to = new Date(new Date(target.calledAt).getTime() + 3 * HOUR);
           const { data } = await getSupabaseClient()
             .from("call_results")
-            .select("id, result")
+            .select("id, result, next_step_at")
             .eq("contact_id", target.contactId)
             .eq("sales_id", identity.id)
             .in("result", ["reached", "next_steps_confirmed"])
             .gte("called_at", from.toISOString())
             .lte("called_at", to.toISOString());
+          rows = data ?? [];
           action = reuseExistingResult(
-            (data ?? []) as ExistingResult[],
+            (rows ?? []) as ExistingResult[],
             plan.result,
           );
         }
-        if (action.action === "insert") {
+        if (action.action === "skip") {
+          // The same call was already answered with Next steps agreed but without a time: add the time now.
+          const nextStep = nextStepIso(plan.result);
+          const row = (
+            (rows ?? []) as (ExistingResult & {
+              next_step_at: string | null;
+            })[]
+          ).find((e) => e.result === "next_steps_confirmed" && !e.next_step_at);
+          if (nextStep && row) {
+            const { error } = await getSupabaseClient()
+              .from("call_results")
+              .update({ next_step_at: nextStep })
+              .eq("id", row.id);
+            if (error)
+              throw new Error(
+                "Could not save the next step time: " + error.message,
+              );
+          }
+        } else if (action.action === "insert") {
           const error = await insertResult(plan.result, noteText);
           if (error)
             throw new Error(`Could not save the call result: ${error.message}`);
         } else if (action.action === "update") {
           const { error } = await getSupabaseClient()
             .from("call_results")
-            .update({ result: plan.result })
+            .update({
+              result: plan.result,
+              ...(nextStepIso(plan.result)
+                ? { next_step_at: nextStepIso(plan.result) }
+                : {}),
+            })
             .eq("id", action.id);
           if (error)
             throw new Error(`Could not save the call result: ${error.message}`);
@@ -226,7 +268,7 @@ export const LogCallDialog = ({
         plan.outcomeSkipped
           ? "Call result saved. Call outcomes are switched off, so the deal, task and meeting were not changed."
           : choice === "next_steps"
-            ? "Call saved. Next steps agreed: the lead is now Hot."
+            ? "Call saved. Next steps agreed: the lead is now Hot. Next step task created."
             : "Call saved",
       );
     } catch (e) {
@@ -349,6 +391,32 @@ export const LogCallDialog = ({
                   value={meetingAt}
                   onChange={(e) => setMeetingAt(e.target.value)}
                 />
+              </div>
+            )}
+            {choice === "next_steps" && (
+              <div className="space-y-1">
+                <Label htmlFor="log-call-next-step">
+                  Next step date and time (required)
+                </Label>
+                <Input
+                  id="log-call-next-step"
+                  type="datetime-local"
+                  required
+                  value={nextStepAt}
+                  onChange={(e) => {
+                    setNextStepAt(e.target.value);
+                    setErr(null);
+                  }}
+                  data-testid="log-call-next-step"
+                />
+                <p
+                  className="text-xs text-muted-foreground"
+                  data-testid="log-call-next-step-hint"
+                >
+                  Your local time
+                  {leadNextStep ? ". For the lead: " + leadNextStep : ""}.
+                  Creates a "Next step" task due at this time.
+                </p>
               </div>
             )}
             {choice === "call_back" && (

@@ -33,6 +33,8 @@ type CallResult = {
   note: string | null;
   called_at: string;
   source: string;
+  /** Next steps agreed: the agreed next-step date and time. */
+  next_step_at?: string | null;
 };
 
 const fmt = (iso: string) =>
@@ -255,6 +257,7 @@ export const ContactCallPanel = () => {
               <span className="text-muted-foreground text-xs">
                 {fmt(r.called_at)} · {repName(r.sales_id)}
                 {r.note ? ` · ${r.note}` : ""}
+                {r.next_step_at ? ` · Next step: ${fmt(r.next_step_at)}` : ""}
               </span>
             </li>
           ))}

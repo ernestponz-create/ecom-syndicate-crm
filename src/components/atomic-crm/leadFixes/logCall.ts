@@ -36,7 +36,7 @@ export const STEP2_OPTIONS = [
   {
     value: "next_steps",
     label: "Next steps agreed",
-    hint: "The lead turns Hot",
+    hint: "The lead turns Hot. Needs the next step date and time",
   },
   {
     value: "not_interested",
@@ -90,13 +90,55 @@ export const step2Plan = (
 export const validateStep2 = (
   choice: Step2Value | null,
   meetingAt: string,
+  nextStepAt = "",
 ): string | null => {
   if (!choice) return "Pick how the call ended";
   if (choice === "booked" && !meetingAt)
     return "Booked needs the meeting date and time";
   if (choice === "booked" && isNaN(new Date(meetingAt).getTime()))
     return "The meeting time is not a valid date";
+  if (choice === "next_steps" && !nextStepAt)
+    return "Next steps agreed needs the next step date and time";
+  if (choice === "next_steps" && isNaN(new Date(nextStepAt).getTime()))
+    return "The next step time is not a valid date";
   return null;
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** A Date as the "YYYY-MM-DDTHH:MM" value a datetime-local input uses, in the browser's (the user's) time zone. */
+export const toLocalInputValue = (d: Date): string =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** Sensible default for the next step: tomorrow at 10:00 in the user's local time (the rep can change it). */
+export const defaultNextStepAt = (now = new Date()): string => {
+  const d = new Date(now.getTime());
+  d.setDate(d.getDate() + 1);
+  d.setHours(10, 0, 0, 0);
+  return toLocalInputValue(d);
+};
+
+/** The agreed next-step time shown in the lead's own time zone, or null when the zone is unknown. */
+export const nextStepInLeadTime = (
+  localValue: string,
+  timeZone: string | null | undefined,
+): string | null => {
+  if (!localValue || !timeZone) return null;
+  const d = new Date(localValue);
+  if (isNaN(d.getTime())) return null;
+  try {
+    return d.toLocaleString("en-US", {
+      timeZone,
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    });
+  } catch {
+    return null;
+  }
 };
 
 /** Note text when the outcome could not be applied (call outcomes switched off): keep what the rep chose. */

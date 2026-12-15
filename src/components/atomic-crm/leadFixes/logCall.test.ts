@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   STEP1_OPTIONS,
   STEP2_OPTIONS,
+  defaultNextStepAt,
+  nextStepInLeadTime,
   noteWithSkippedOutcome,
   reuseExistingResult,
   step2Plan,
@@ -62,10 +64,37 @@ describe("validateStep2", () => {
     expect(validateStep2("booked", "nope")).toMatch(/valid/);
     expect(validateStep2("booked", "2026-12-20T10:00")).toBeNull();
   });
-  it("others need nothing more", () => {
+  it("call back and not interested need nothing more", () => {
     expect(validateStep2("call_back", "")).toBeNull();
-    expect(validateStep2("next_steps", "")).toBeNull();
     expect(validateStep2("not_interested", "")).toBeNull();
+  });
+  it("next steps agreed needs a valid date and time", () => {
+    expect(validateStep2("next_steps", "")).toMatch(/date and time/);
+    expect(validateStep2("next_steps", "", "")).toMatch(
+      /Next steps agreed needs the next step date and time/,
+    );
+    expect(validateStep2("next_steps", "", "nope")).toMatch(/valid/);
+    expect(validateStep2("next_steps", "", "2026-12-16T10:00")).toBeNull();
+  });
+  it("the next step time does not affect booked", () => {
+    expect(validateStep2("booked", "", "2026-12-16T10:00")).toMatch(/meeting/);
+  });
+});
+
+describe("next step defaults", () => {
+  it("defaults to tomorrow 10:00 local", () => {
+    expect(defaultNextStepAt(new Date(2026, 11, 14, 19, 30))).toBe(
+      "2026-12-15T10:00",
+    );
+    expect(defaultNextStepAt(new Date(2026, 11, 31, 8, 0))).toBe(
+      "2027-01-01T10:00",
+    );
+  });
+  it("shows the lead's local time when the zone is known", () => {
+    expect(nextStepInLeadTime("2026-12-16T10:00", null)).toBeNull();
+    expect(nextStepInLeadTime("", "America/Chicago")).toBeNull();
+    const t = nextStepInLeadTime("2026-12-16T10:00", "America/Chicago");
+    expect(t).toMatch(/Dec 16/);
   });
 });
 
