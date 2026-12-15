@@ -1,4 +1,5 @@
 import { LeadMetrics } from "./LeadMetrics";
+import { DueCallsCard } from "./DueCallsCard";
 import { PushNotificationsCard } from "./PushNotificationsCard";
 import MobileHeader from "../layout/MobileHeader";
 import { MobileContent } from "../layout/MobileContent";
@@ -31,6 +32,7 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => {
 export const MobileDashboard = () => (
   <Wrapper>
     <div className="mt-1">
+      <DueCallsCard />
       <LeadMetrics />
       <PushNotificationsCard />
     </div>
