@@ -97,7 +97,7 @@ type Claim = {
   id: number;
   sales_id: number | null;
   actor_sales_id: number | null;
-  outcome: "claimed" | "assigned" | "lost_race" | "expired";
+  outcome: "claimed" | "assigned" | "lost_race" | "expired" | "block_cleared";
   at: string;
 };
 type Pbx = {
@@ -344,6 +344,14 @@ function buildEvents(c: Contact, d: LeadData) {
         " tried to claim it, but " +
         owner +
         " already had it";
+    else if (cl.outcome === "block_cleared")
+      title =
+        (actor ?? "An admin") +
+        " assigned the lead to " +
+        owner +
+        ": block cleared, " +
+        owner +
+        " can claim it again";
     else if (cl.outcome === "expired") {
       title =
         "Returned to Unassigned: " +
