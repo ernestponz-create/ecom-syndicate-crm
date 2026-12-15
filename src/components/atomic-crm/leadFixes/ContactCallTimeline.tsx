@@ -309,7 +309,7 @@ export const ContactCallTimeline = () => {
               logged +
               " " +
               (logged === 1 ? "call" : "calls") +
-              " logged before it was flagged."
+              " logged."
             : ""}
         </div>
         <div className="text-xs text-red-800 dark:text-red-200">
