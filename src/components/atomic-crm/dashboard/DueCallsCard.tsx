@@ -1,4 +1,4 @@
-// MOCKUP (not live, waiting for Gavriel's approval): Dashboard "Calls due" card.
+// Dashboard "Calls due" card (approved by Gavriel, 2026-12-15).
 // Big number = leads whose next call-cadence attempt is due now (window open or overdue), with Overdue,
 // Due today and Callable right now sub-numbers. Reps see their own leads; admins see the team total plus a
 // per-rep breakdown (including Unassigned). Clicking a number or a rep row lists those leads.
@@ -19,12 +19,18 @@ import { getSupabaseClient } from "../providers/supabase/supabase";
 import { getPrimaryPhoneNumber } from "../misc/formatPhoneToE164";
 import type { TimelineCall } from "../leadFixes/callTimeline";
 import { BOOKED_TAG_NAMES } from "../leadFixes/bookedLead";
-import { listDueCalls, type DueCall, type DueLead } from "../leadFixes/dueCalls";
+import {
+  listDueCalls,
+  type DueCall,
+  type DueLead,
+  type DueOutcome,
+} from "../leadFixes/dueCalls";
 
 type Loaded = {
   leads: DueLead[];
   calls: [string, TimelineCall[]][];
   booked: string[];
+  outcomes: [string, DueOutcome[]][];
   repNames: Record<string, string>;
 };
 
@@ -51,6 +57,7 @@ const loadDueCalls = async (
 
   const calls = new Map<string, TimelineCall[]>();
   const booked = new Set<string>();
+  const outcomes = new Map<string, DueOutcome[]>();
   if (ids.length) {
     const { data: cr, error: e1 } = await sb
       .from("call_results")
@@ -72,12 +79,24 @@ const loadDueCalls = async (
     for (const m of mt ?? [])
       if (m.status !== "canceled" && m.status !== "rescheduled")
         booked.add(String(m.contact_id));
-    const { data: bo } = await sb
+    // All outcomes: booked check, "Not interested" and scheduled "Call back" times.
+    const { data: bo, error: e3 } = await sb
       .from("call_outcomes")
-      .select("contact_id")
+      .select("contact_id, outcome, callback_at, created_at")
       .in("contact_id", ids)
-      .eq("outcome", "booked");
-    for (const o of bo ?? []) booked.add(String(o.contact_id));
+      .order("created_at", { ascending: true })
+      .limit(20000);
+    if (e3) throw e3;
+    for (const o of bo ?? []) {
+      const k = String(o.contact_id);
+      if (o.outcome === "booked") booked.add(k);
+      if (!outcomes.has(k)) outcomes.set(k, []);
+      outcomes.get(k)!.push({
+        outcome: o.outcome,
+        callback_at: o.callback_at,
+        created_at: o.created_at,
+      });
+    }
   }
   const { data: bookedTags } = await sb
     .from("tags")
@@ -97,7 +116,10 @@ const loadDueCalls = async (
       .filter((x) => x && x !== "-")
       .join(" ");
 
-  return { leads, calls: [...calls.entries()], booked: [...booked], repNames };
+  return { leads, calls: [...calls.entries()], booked: [...booked],
+    outcomes: [...outcomes.entries()],
+    repNames,
+  };
 };
 
 const useNow = () => {
@@ -143,7 +165,13 @@ export const DueCallsCard = () => {
   const due = useMemo(
     () =>
       data
-        ? listDueCalls(data.leads, new Map(data.calls), new Set(data.booked), now)
+        ? listDueCalls(
+          data.leads,
+          new Map(data.calls),
+          new Set(data.booked),
+          now,
+          new Map(data.outcomes),
+        )
         : [],
     [data, now],
   );
@@ -202,9 +230,6 @@ export const DueCallsCard = () => {
         <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
           <PhoneCall className="size-4" />
           Calls due
-          <span className="ml-2 rounded border border-dashed border-amber-400 px-1.5 text-[10px] font-semibold uppercase text-amber-700">
-            Mockup
-          </span>
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5">

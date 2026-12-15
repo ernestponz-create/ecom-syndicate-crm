@@ -1,4 +1,4 @@
-// Dashboard "Calls due" card (MOCKUP, not live): counts leads whose next call-cadence attempt is due now.
+// Dashboard "Calls due" card: counts leads whose next call-cadence attempt is due now.
 // Pure functions so they can be tested. The cadence, due days and overdue flags come from buildTimeline (the lead
 // page call timeline), and the exclusions and "callable right now" checks match the Next touch card (nextTouch.ts).
 // Days are counted on the America/New_York calendar.
@@ -27,6 +27,71 @@ export type DueCall = {
   dueDay: number;
 };
 
+/** A logged call outcome (call_outcomes): booked / call_back / not_interested / wrong_number. */
+export type DueOutcome = {
+  outcome?: string | null;
+  callback_at?: string | null;
+  created_at?: string | null;
+};
+
+/**
+ * Gavriel, 2026-12-15: leave out leads marked "Not interested", judged by the latest outcome/result. The lead
+ * counts as not interested when its latest "Not interested" outcome is newer than any later sign of interest:
+ * a later "Next steps agreed" (next_steps_confirmed), "Call back" or "Booked".
+ */
+export const isNotInterested = (
+  calls: TimelineCall[],
+  outcomes: DueOutcome[],
+): boolean => {
+  const t = (iso?: string | null) => (iso ? Date.parse(iso) : NaN);
+  const ni = outcomes
+    .filter((o) => o.outcome === "not_interested")
+    .map((o) => t(o.created_at))
+    .filter((x) => !Number.isNaN(x));
+  if (!ni.length) return false;
+  const lastNi = Math.max(...ni);
+  const interest = [
+    ...calls
+      .filter((c) => c.result === "next_steps_confirmed")
+      .map((c) => t(c.called_at)),
+    ...outcomes
+      .filter((o) => o.outcome === "call_back" || o.outcome === "booked")
+      .map((o) => t(o.created_at)),
+  ].filter((x) => !Number.isNaN(x) && x > lastNi);
+  return interest.length === 0;
+};
+
+/**
+ * Gavriel, 2026-12-15: a lead with a scheduled "Call back" time counts as due only once that time has arrived.
+ * Returns the scheduled time of the latest "Call back" outcome when it has a time and no call was logged after
+ * that time (once the rep calls back, the normal cadence applies again); otherwise null.
+ */
+export const pendingCallbackAt = (
+  calls: TimelineCall[],
+  outcomes: DueOutcome[],
+): number | null => {
+  const cbs = outcomes
+    .filter((o) => o.outcome === "call_back")
+    .sort(
+      (a, b) => Date.parse(a.created_at ?? "") - Date.parse(b.created_at ?? ""),
+    );
+  const last = cbs[cbs.length - 1];
+  if (!last?.callback_at) return null;
+  const at = Date.parse(last.callback_at);
+  if (Number.isNaN(at)) return null;
+  const scheduledAt = Date.parse(last.created_at ?? "");
+  // A newer outcome (booked / not interested) replaces the call back.
+  const newer = outcomes.some(
+    (o) =>
+      o !== last &&
+      Date.parse(o.created_at ?? "") > scheduledAt &&
+      o.outcome !== "call_back",
+  );
+  if (newer) return null;
+  const calledAfter = calls.some((c) => Date.parse(c.called_at) >= at);
+  return calledAfter ? null : at;
+};
+
 export type DueExclusion =
   | "not_form_lead"
   | "dnc"
@@ -35,7 +100,9 @@ export type DueExclusion =
   | "booked"
   | "finished"
   | "no_fill_time"
-  | "not_due_yet";
+  | "not_due_yet"
+  | "not_interested"
+  | "callback_later";
 
 export type DueEval = { due: DueCall | null; excluded?: DueExclusion };
 
@@ -45,12 +112,15 @@ export const evaluateDueCall = (
   callsIn: TimelineCall[],
   booked: boolean,
   now: Date = new Date(),
+  outcomes: DueOutcome[] = [],
 ): DueEval => {
   if (!isFormLead(lead)) return { due: null, excluded: "not_form_lead" };
   if (lead.status === "dnc") return { due: null, excluded: "dnc" };
   if (!lead.phone) return { due: null, excluded: "no_phone" };
   if (lead.phone_invalid) return { due: null, excluded: "invalid_phone" };
   if (booked) return { due: null, excluded: "booked" };
+  if (isNotInterested(callsIn ?? [], outcomes))
+    return { due: null, excluded: "not_interested" };
 
   const calls = [...callsIn].sort(
     (a, b) => new Date(a.called_at).getTime() - new Date(b.called_at).getTime(),
@@ -79,7 +149,12 @@ export const evaluateDueCall = (
     dueDay = m ? day0 + Number(m[1]) : day0 + PLAN_FROM[next.n - 1];
     dueReached = today >= dueDay;
   }
-  if (!dueReached) return { due: null, excluded: "not_due_yet" };
+  const cb = pendingCallbackAt(calls, outcomes);
+  let callbackDue = false;
+  if (cb != null) {
+    if (now.getTime() < cb) return { due: null, excluded: "callback_later" };
+    callbackDue = true; // the scheduled call-back time has arrived: due, even if the cadence window is later
+  } else if (!dueReached) return { due: null, excluded: "not_due_yet" };
 
   // Callable right now (same three checks as Next touch).
   let notCallableReason: string | undefined;
@@ -100,7 +175,19 @@ export const evaluateDueCall = (
   else if (week >= 3) notCallableReason = "3 calls already this week";
 
   let reason: string;
-  if (next.n === 1) {
+  const overdue = callbackDue ? false : next.overdue;
+  if (callbackDue) {
+    reason =
+      "Call back · scheduled " +
+      new Date(cb as number).toLocaleString("en-US", {
+        timeZone: "America/New_York",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }) +
+      " ET";
+  } else if (next.n === 1) {
     reason = next.overdue
       ? "New lead · call now"
       : "New lead · call within 5 min";
@@ -116,7 +203,7 @@ export const evaluateDueCall = (
     due: {
       lead,
       attempt: next.n,
-      overdue: next.overdue,
+      overdue,
       callableNow: !notCallableReason,
       notCallableReason,
       reason,
@@ -131,6 +218,7 @@ export const listDueCalls = (
   callsByContact: Map<string, TimelineCall[]>,
   bookedIds: Set<string>,
   now: Date = new Date(),
+  outcomesByContact: Map<string, DueOutcome[]> = new Map(),
 ): DueCall[] => {
   const out: (DueCall & { fill: number })[] = [];
   for (const lead of leads) {
@@ -139,6 +227,7 @@ export const listDueCalls = (
       callsByContact.get(String(lead.id)) ?? [],
       bookedIds.has(String(lead.id)),
       now,
+      outcomesByContact.get(String(lead.id)) ?? [],
     );
     if (r.due)
       out.push({
