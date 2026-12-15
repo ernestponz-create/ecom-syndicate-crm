@@ -186,7 +186,7 @@ const CallCheckContent = () => {
 
   return (
     <div className="flex flex-col gap-4" data-testid="call-check-page">
-      {/* MOCKUP: phone-number lookup timeline, admins only (call data is admin-only). */}
+      {/* Phone-number lookup timeline, admins only (call data is admin-only). */}
       {identity?.administrator && <CallCheckLookup />}
       <p className="text-sm text-muted-foreground">
         Call results and call notes checked against the phone system's call log

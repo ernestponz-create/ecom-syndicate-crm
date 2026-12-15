@@ -1,4 +1,4 @@
-// MOCKUP (not live, needs Gavriel's approval). Call check: look up a lead by phone number and show
+// Call check (approved by Gavriel 2026-12-15, "Yes, build it"): look up a lead by phone number and show
 // everything that happened to it, oldest first, with times in ET (and the lead's local time).
 // Gavriel, 2026-12-15: "update call check page i should be able to input a number and it give me a
 // timeline of what happened with that lead time posted time clian first call by who etc".
@@ -915,9 +915,6 @@ export const CallCheckLookup = () => {
         <h2 className="text-lg font-semibold">
           Look up a lead by phone number
         </h2>
-        <Badge variant="outline" className="border-amber-500 text-amber-700">
-          MOCKUP · not live
-        </Badge>
         <span className="text-xs text-muted-foreground">Admins only</span>
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={submit}>
