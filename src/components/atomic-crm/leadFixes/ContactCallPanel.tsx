@@ -148,12 +148,14 @@ export const ContactCallPanel = () => {
           )}
         </div>
       )}
-      {record.sales_id != null && record.call_deadline_at && (
-        <CallWithinBadge
-          deadline={record.call_deadline_at}
-          timezone={record.call_window_tz}
-        />
-      )}
+      {record.sales_id != null &&
+        !record.phone_invalid &&
+        record.call_deadline_at && (
+          <CallWithinBadge
+            deadline={record.call_deadline_at}
+            timezone={record.call_window_tz}
+          />
+        )}
       {record.sales_id != null && claims && claims.length > 0 && (
         <div
           className="text-xs text-muted-foreground"

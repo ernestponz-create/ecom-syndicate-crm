@@ -287,6 +287,38 @@ export const ContactCallTimeline = () => {
     meetings: meetings ?? [],
     outcomes: outcomes ?? [],
   });
+  // Invalid number: the lead is out of the call cadence altogether (Gavriel approved 2026-12-15).
+  // No attempts are due, overdue or upcoming; clearing the flag or editing the number puts it back.
+  if (record.phone_invalid) {
+    const logged = (calls ?? []).length;
+    return (
+      <div
+        className="flex flex-col gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100"
+        data-testid="call-timeline"
+        data-state="invalid"
+      >
+        <div className="flex items-center gap-1.5 text-[14.5px] font-semibold">
+          <PhoneOff className="size-4 shrink-0" />
+          Call timeline: number invalid
+        </div>
+        <div className="text-xs" data-testid="timeline-invalid-note">
+          This number is flagged invalid, so the lead is out of the call
+          cadence. No call attempts are due, overdue or upcoming.
+          {logged > 0
+            ? " " +
+              logged +
+              " " +
+              (logged === 1 ? "call" : "calls") +
+              " logged before it was flagged."
+            : ""}
+        </div>
+        <div className="text-xs text-red-800 dark:text-red-200">
+          Clear the invalid flag or edit the phone number to put the lead back
+          in the cadence.
+        </div>
+      </div>
+    );
+  }
   const tl = buildTimeline(formFilledAt, calls ?? [], new Date(), bookedInfo);
 
   return (

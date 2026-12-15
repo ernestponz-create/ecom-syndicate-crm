@@ -295,7 +295,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
 const ContactListClaim = ({ contact }: { contact: Contact }) => {
   const blocked = useClaimBlocks();
   if (contact.sales_id != null) {
-    return contact.call_deadline_at ? (
+    return contact.call_deadline_at && !contact.phone_invalid ? (
       <div className="shrink-0 pr-2">
         <CallWithinBadge
           deadline={contact.call_deadline_at}
