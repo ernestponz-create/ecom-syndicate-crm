@@ -303,7 +303,11 @@ function buildEvents(c: Contact, d: LeadData) {
   };
 
   const events: Ev[] = [];
-  const postedAt = c.submitted_at ?? c.first_seen;
+  // Gavriel, 2026-12-15: "leave out the when it hit the form fill and just show when it hit the crm
+  // in the gui but store the information as is". The screen uses the CRM arrival time (first_seen);
+  // the form time (submitted_at) stays stored and unchanged, it is just not shown here.
+  const reachedCrmAt = c.first_seen ?? c.submitted_at;
+  const reachedFallback = !c.first_seen && !!c.submitted_at;
   const tags = (c.tags ?? []).map(String);
   const sourceText = c.lead_source
     ? (SOURCE_LABEL[c.lead_source] ?? c.lead_source)
@@ -312,36 +316,17 @@ function buildEvents(c: Contact, d: LeadData) {
       : tags.includes("6") || tags.includes("7")
         ? "Website form"
         : "Not recorded (no form source on the lead)";
-  if (postedAt)
-    events.push({
-      key: "posted",
-      at: postedAt,
-      kind: "posted",
-      title: c.submitted_at
-        ? "Lead posted (form submitted)"
-        : "Lead posted / added to CRM",
-      lines: [
-        "Source: " + sourceText,
-        ...(c.submitted_at
-          ? []
-          : [
-              "No separate form time is stored, so the time the lead was added to the CRM is used.",
-            ]),
-      ],
-    });
-  if (
-    c.submitted_at &&
-    c.first_seen &&
-    Math.abs(ms(c.first_seen) - ms(c.submitted_at)) > 60_000
-  )
+  if (reachedCrmAt)
     events.push({
       key: "arrived",
-      at: c.first_seen,
+      at: reachedCrmAt,
       kind: "arrived",
       title: "Lead reached the CRM",
       lines: [
-        fmtSpan(ms(c.first_seen) - ms(c.submitted_at)) +
-          " after the form was submitted.",
+        "Source: " + sourceText,
+        ...(reachedFallback
+          ? ["No CRM arrival time is stored, so the form time is used instead."]
+          : []),
       ],
     });
 
@@ -575,7 +560,16 @@ function buildEvents(c: Contact, d: LeadData) {
   const firstClaim =
     d.claims.find((x) => x.outcome === "claimed" || x.outcome === "assigned") ??
     null;
-  return { events, postedAt, firstOut, firstClaim, extOwner, salesName, calls };
+  return {
+    events,
+    reachedCrmAt,
+    reachedFallback,
+    firstOut,
+    firstClaim,
+    extOwner,
+    salesName,
+    calls,
+  };
 }
 
 function outcomeText(
@@ -636,7 +630,15 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
       </p>
     );
 
-  const { events, postedAt, firstOut, firstClaim, extOwner, salesName } = built;
+  const {
+    events,
+    reachedCrmAt,
+    reachedFallback,
+    firstOut,
+    firstClaim,
+    extOwner,
+    salesName,
+  } = built;
   const localOf = (iso: string) =>
     tz && tz !== ET
       ? fmtIn(iso, tz, false) + " " + zoneShort(iso, tz) + " lead time"
@@ -744,9 +746,13 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
 
       <div className="grid gap-3 sm:grid-cols-2" data-testid="lookup-speed">
         {speed(
-          "Posted → first call",
-          postedAt ?? null,
-          postedAt ? "Posted " + fmtEt(postedAt) : "Posted time not recorded",
+          "Reached CRM → first call",
+          reachedCrmAt ?? null,
+          reachedCrmAt
+            ? (reachedFallback
+                ? "Form time (no CRM arrival time stored) "
+                : "Reached CRM ") + fmtEt(reachedCrmAt)
+            : "CRM arrival time not recorded",
           "speed-posted",
         )}
         {speed(
@@ -797,7 +803,7 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
                 ? UserX
                 : ICONS[e.kind];
           const dot =
-            e.kind === "posted"
+            e.kind === "arrived"
               ? "bg-sky-600 text-white"
               : e.kind === "claim"
                 ? e.tone === "bad"
