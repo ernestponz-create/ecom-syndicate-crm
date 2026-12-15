@@ -31,7 +31,9 @@ export const NoteInputs = ({
   assigneeRecord,
   selectReference,
   reference,
+  onStatusPicked,
 }: {
+  onStatusPicked?: (status: string) => void;
   defaultStatus?: string;
   showStatus?: boolean;
   showAssignee?: boolean;
@@ -179,6 +181,12 @@ export const NoteInputs = ({
               optionText={optionRenderer}
               defaultValue={resolvedDefaultStatus}
               helperText={false}
+              onChange={
+                onStatusPicked
+                  ? (value: any) =>
+                      onStatusPicked(String(value?.target?.value ?? value))
+                  : undefined
+              }
             />
           )}
           <DateTimeInput

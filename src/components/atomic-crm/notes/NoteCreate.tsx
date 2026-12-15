@@ -35,10 +35,40 @@ export const NoteCreate = ({
   const resource = useResourceContext();
   const record = useRecordContext();
   const { identity } = useGetIdentity();
+  const [updateContact] = useUpdate();
+  const notify = useNotify();
 
   if (!record || !identity) return null;
 
   const defaultStatus = reference === "contacts" ? record.status : undefined;
+
+  // Picking DNC in the note's Status dropdown saves the lead as DNC right
+  // away (no note needed). Other statuses are still saved with the note.
+  const handleStatusPicked =
+    reference === "contacts"
+      ? (status: string) => {
+          if (status !== "dnc" || record.status === "dnc") return;
+          updateContact(
+            "contacts",
+            {
+              id: record.id,
+              data: { status: "dnc" },
+              previousData: record,
+            },
+            {
+              mutationMode: "optimistic",
+              onError: (error: any) => {
+                notify(
+                  typeof error === "string"
+                    ? error
+                    : error?.message || "ra.notification.http_error",
+                  { type: "error" },
+                );
+              },
+            },
+          );
+        }
+      : undefined;
 
   return (
     <CreateBase resource={resource} redirect={false}>
@@ -47,6 +77,7 @@ export const NoteCreate = ({
           <NoteInputs
             defaultStatus={defaultStatus}
             showStatus={showStatus}
+            onStatusPicked={handleStatusPicked}
             showAssignee={reference === "contacts"}
             assigneeRecord={record as Contact}
           />
