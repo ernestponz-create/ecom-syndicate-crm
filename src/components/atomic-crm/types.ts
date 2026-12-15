@@ -224,7 +224,7 @@ export type ActivityLeadClaimed = {
     id: number;
     contact_id: number;
     contact_name: string;
-    outcome: "claimed" | "assigned" | "lost_race" | "expired";
+    outcome: "claimed" | "assigned" | "lost_race" | "expired" | "block_cleared";
     owner_id?: number | null;
     actor_id?: number | null;
   };

@@ -43,6 +43,12 @@ export function ActivityLogLeadClaimed({
               {owner || "a colleague"} already had it
             </>
           )}
+          {leadClaim.outcome === "block_cleared" && (
+            <>
+              {actor || "An admin"} assigned {lead} to {owner || "a rep"}, so{" "}
+              {owner || "the rep"} can claim it again
+            </>
+          )}
           {leadClaim.outcome === "expired" && (
             <>
               {owner || "A rep"} did not log a contact attempt on {lead} within

@@ -58,7 +58,7 @@ type ClaimRow = {
   contact_name: string;
   owner_name: string;
   actor_name: string;
-  outcome: "claimed" | "assigned" | "lost_race" | "expired";
+  outcome: "claimed" | "assigned" | "lost_race" | "expired" | "block_cleared";
   lead_age_seconds: number | null;
   at: string;
 };
@@ -130,6 +130,12 @@ const LeadClaims = () => {
                   {c.outcome === "lost_race" && (
                     <Badge variant="destructive">
                       {c.actor_name} too late: {c.owner_name} already had it
+                    </Badge>
+                  )}
+                  {c.outcome === "block_cleared" && (
+                    <Badge variant="secondary">
+                      {c.actor_name || "An admin"} assigned to {c.owner_name}:
+                      block cleared, {c.owner_name} can claim this lead again
                     </Badge>
                   )}
                   {c.outcome === "expired" && (
