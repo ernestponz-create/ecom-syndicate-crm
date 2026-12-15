@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { MobileContent } from "../layout/MobileContent";
 import MobileHeader from "../layout/MobileHeader";
+import { CallCheckLookup } from "./CallCheckLookup";
 
 type CheckRow = {
   id: number;
@@ -191,6 +192,8 @@ const CallCheckContent = () => {
 
   return (
     <div className="flex flex-col gap-4" data-testid="call-check-page">
+      {/* Phone-number lookup timeline, admins only (call data is admin-only). */}
+      {identity?.administrator && <CallCheckLookup />}
       <p className="text-sm text-muted-foreground">
         Call results and call notes checked against the phone system's call log
         (by extension, number and a 3-hour window). Phone log checked up to{" "}
