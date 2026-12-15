@@ -148,8 +148,11 @@ export const buildTimeline = (
   callsIn: TimelineCall[],
   now: Date = new Date(),
   bookedIn: BookedOption = null,
+  /** Purchased-list lead: day 0 is when the lead was posted into the CRM (first_seen), not a form fill. */
+  posted = false,
 ): Timeline => {
   const fill = new Date(formFilledAt);
+  const startWord = posted ? "the lead was posted" : "form fill";
   const day0 = etDayNumber(fill);
   const today = etDayNumber(now);
   const calls = [...callsIn].sort(
@@ -185,7 +188,9 @@ export const buildTimeline = (
     let hint: string | undefined;
     let dueAt: number | null = null; // ms: earliest time it is due
     if (n === 1) {
-      hint = "within 5 min of form fill";
+      hint = posted
+        ? "within 5 min of the lead being posted"
+        : "within 5 min of form fill";
       dueAt = fill.getTime() + 5 * MIN;
     } else if (n === 2) {
       hint = "4+ hrs after attempt 1";
@@ -240,7 +245,7 @@ export const buildTimeline = (
   }
   rows.forEach((r) => delete (r as TimelineRow & { _dueAt?: number })._dueAt);
 
-  addTiming(rows, fill, day0, now, today);
+  addTiming(rows, fill, day0, now, today, startWord);
 
   let firstCall: FirstCallCheck | null = null;
   if (calls[0]) {
@@ -252,14 +257,14 @@ export const buildTimeline = (
           minutes,
           within,
           tone: "ok",
-          text: "Called " + fmtGap(gap) + " after form fill",
+          text: "Called " + fmtGap(gap) + " after " + startWord,
           detail: "within 5-min window",
         }
       : {
           minutes,
           within,
           tone: gap <= HOUR ? "late" : "very_late",
-          text: "Called " + fmtGap(gap) + " after form fill",
+          text: "Called " + fmtGap(gap) + " after " + startWord,
           detail: "outside 5-min window",
         };
   } else if (now.getTime() - fill.getTime() > 5 * MIN) {
@@ -268,7 +273,7 @@ export const buildTimeline = (
       within: false,
       tone: "very_late",
       text:
-        "Form filled " +
+        (posted ? "Lead posted " : "Form filled ") +
         fmtGap(now.getTime() - fill.getTime()) +
         " ago, no call logged",
       detail: "outside 5-min window",
@@ -333,6 +338,7 @@ const addTiming = (
   day0: number,
   now: Date,
   today: number,
+  startWord = "form fill",
 ) => {
   let prevDay = day0; // day the previous attempt sits on (call day, or planned day if missed)
   let prevAt: number | null = null; // time of the previous logged attempt
@@ -357,7 +363,7 @@ const addTiming = (
         row.timing =
           gap <= 5 * MIN
             ? ON_TIME
-            : late("Late", "Called " + fmtGap(gap) + " after form fill");
+            : late("Late", "Called " + fmtGap(gap) + " after " + startWord);
       } else if (gapPrev != null && gapPrev < 4 * HOUR) {
         row.timing = late(
           "Too soon",

@@ -5,7 +5,7 @@
 
 import { buildTimeline, etDayNumber, type TimelineCall } from "./callTimeline";
 import { getLeadLocalTime } from "./phoneTimezone";
-import { isFormLead, type NextTouchLead } from "./nextTouch";
+import { isPurchasedListLead, type NextTouchLead } from "./nextTouch";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -93,7 +93,6 @@ export const pendingCallbackAt = (
 };
 
 export type DueExclusion =
-  | "not_form_lead"
   | "dnc"
   | "no_phone"
   | "invalid_phone"
@@ -114,7 +113,6 @@ export const evaluateDueCall = (
   now: Date = new Date(),
   outcomes: DueOutcome[] = [],
 ): DueEval => {
-  if (!isFormLead(lead)) return { due: null, excluded: "not_form_lead" };
   if (lead.status === "dnc") return { due: null, excluded: "dnc" };
   if (!lead.phone) return { due: null, excluded: "no_phone" };
   if (lead.phone_invalid) return { due: null, excluded: "invalid_phone" };
@@ -129,7 +127,7 @@ export const evaluateDueCall = (
 
   const fill = (lead.submitted_at ?? lead.first_seen) as string;
   if (!fill) return { due: null, excluded: "no_fill_time" };
-  const tl = buildTimeline(fill, calls, now);
+  const tl = buildTimeline(fill, calls, now, null, isPurchasedListLead(lead));
   const next = tl.rows.find((r) => r.isNext);
   if (!next) return { due: null, excluded: "finished" };
 
@@ -192,7 +190,8 @@ export const evaluateDueCall = (
       ? "New lead · call now"
       : "New lead · call within 5 min";
   } else if (next.overdue) {
-    reason = "Attempt " + next.n + " · overdue (was due " + next.dateLabel + ")";
+    reason =
+      "Attempt " + next.n + " · overdue (was due " + next.dateLabel + ")";
   } else if (dueDay === today) {
     reason = "Attempt " + next.n + " · due today";
   } else {
@@ -232,7 +231,9 @@ export const listDueCalls = (
     if (r.due)
       out.push({
         ...r.due,
-        fill: new Date((lead.submitted_at ?? lead.first_seen) as string).getTime(),
+        fill: new Date(
+          (lead.submitted_at ?? lead.first_seen) as string,
+        ).getTime(),
       });
   }
   out.sort(

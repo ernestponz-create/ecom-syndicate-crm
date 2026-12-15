@@ -207,7 +207,7 @@ const fmtMeeting = (iso: string) =>
     minute: "2-digit",
   }) + " ET";
 
-/** Lead page: the call timeline for form-filled leads (replaces the text "Calling rules" box). Built from the lead's logged call results. */
+/** Lead page: the call timeline (form leads from the form fill, purchased-list leads from the post time; replaces the text "Calling rules" box). Built from the lead's logged call results. */
 export const ContactCallTimeline = () => {
   const record = useRecordContext<Contact>();
   // The lead page record (contacts_summary) has lead_source and first_seen but not submitted_at (the form-fill time).
@@ -226,7 +226,10 @@ export const ContactCallTimeline = () => {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const show = isFormFilledLead(record?.lead_source, submittedAt);
+  // Form leads are timed from the form fill; purchased-list leads (no lead source, no form time) from when the lead
+  // was posted into the CRM (first_seen). Both get the same 6-attempt cadence (Gavriel approved 2026-12-15).
+  const formLead = isFormFilledLead(record?.lead_source, submittedAt);
+  const show = true;
   const { data: calls, isPending: callsPending } = useGetList<TimelineCall>(
     "call_results",
     {
@@ -319,7 +322,13 @@ export const ContactCallTimeline = () => {
       </div>
     );
   }
-  const tl = buildTimeline(formFilledAt, calls ?? [], new Date(), bookedInfo);
+  const tl = buildTimeline(
+    formFilledAt,
+    calls ?? [],
+    new Date(),
+    bookedInfo,
+    !formLead,
+  );
 
   return (
     <div
@@ -328,7 +337,9 @@ export const ContactCallTimeline = () => {
     >
       <div className="flex items-center gap-1.5 text-[14.5px] font-semibold">
         <PhoneCall className="size-4 shrink-0" />
-        Call timeline: leads who filled in a form
+        {formLead
+          ? "Call timeline: leads who filled in a form"
+          : "Call timeline"}
       </div>
       <ol className="mt-1 flex flex-col">
         {tl.rows.map((row) => (

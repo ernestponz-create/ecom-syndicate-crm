@@ -34,9 +34,15 @@ export type NextTouchPick = {
   dueDay: number;
 };
 
-/** Same test as the lead page call timeline: a lead that came from a form (lead source, or a saved form-fill time). */
+/** A lead that came from a form (lead source, or a saved form-fill time). Purchased-list leads have neither. */
 export const isFormLead = (l: NextTouchLead) =>
   !!l.lead_source || !!l.submitted_at;
+
+/**
+ * Gavriel, 2026-12-15: purchased-list leads are in the call cadence too, counted from the time the lead was posted
+ * into the CRM (first_seen). Form leads keep submitted_at ?? first_seen.
+ */
+export const isPurchasedListLead = (l: NextTouchLead) => !isFormLead(l);
 
 const PLAN_FROM = [0, 0, 1, 7, 9, 13];
 
@@ -66,7 +72,6 @@ export const pickNextTouch = (
       (lead.tags ?? []).some((t) => String(t) === String(bookedTagId))
     )
       continue;
-    if (!isFormLead(lead)) continue;
 
     const calls = [...(callsByContact.get(String(lead.id)) ?? [])].sort(
       (a, b) =>
@@ -76,7 +81,7 @@ export const pickNextTouch = (
 
     const fill = (lead.submitted_at ?? lead.first_seen) as string;
     if (!fill) continue;
-    const tl = buildTimeline(fill, calls, now);
+    const tl = buildTimeline(fill, calls, now, null, isPurchasedListLead(lead));
     const next = tl.rows.find((r) => r.isNext);
     if (!next) continue;
 
@@ -84,7 +89,7 @@ export const pickNextTouch = (
     let dueDay: number;
     let dueReached: boolean;
     if (next.n === 1) {
-      // A new lead is due straight away (call within 5 minutes of the form fill).
+      // A new lead is due straight away (call within 5 minutes of the form fill, or of a purchased-list lead being posted).
       dueDay = day0;
       dueReached = true;
     } else if (next.n === 2) {
