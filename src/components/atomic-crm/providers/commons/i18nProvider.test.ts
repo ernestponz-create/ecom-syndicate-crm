@@ -6,10 +6,10 @@ afterEach(() => {
 });
 
 describe("i18nProvider", () => {
-  it("registers en and fr locales", () => {
+  it("registers en and he locales", () => {
     expect(i18nProvider.getLocales?.()).toEqual([
       { locale: "en", name: "English" },
-      { locale: "fr", name: "Français" },
+      { locale: "he", name: "עברית" },
     ]);
   });
 
@@ -45,13 +45,8 @@ describe("i18nProvider", () => {
     );
   });
 
-  it("uses browser french locale when available", () => {
-    vi.stubGlobal("navigator", {
-      language: "fr-FR",
-      languages: ["fr-FR", "en-US"],
-    });
-
-    expect(getInitialLocale()).toBe("fr");
+  it("defaults to english until the user picks Hebrew in the top bar", () => {
+    expect(getInitialLocale()).toBe("en");
   });
 
   it("falls back to english when browser locale is unsupported", () => {

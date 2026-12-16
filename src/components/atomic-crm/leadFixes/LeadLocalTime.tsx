@@ -3,6 +3,8 @@ import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CALL_HOURS, getLeadLocalTime } from "./phoneTimezone";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const useMinuteTick = () => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -38,12 +40,12 @@ export const LeadLocalTime = ({
         )}
         data-testid="lead-local-time"
         data-callable="unknown"
-        title="Time zone unknown from this number. Check before calling."
+        title={tx("Time zone unknown from this number. Check before calling.")}
       >
         <Clock className="size-3" />
         {compact
-          ? "Time unknown"
-          : "Lead's local time unknown: check before calling"}
+          ? tx("Time unknown")
+          : tx("Lead's local time unknown: check before calling")}
       </span>
     );
   }
@@ -51,10 +53,10 @@ export const LeadLocalTime = ({
   const ok = info.withinCallHours === true;
   const tooEarly = !ok && (info.hour ?? 0) < CALL_HOURS.start;
   const status = ok
-    ? "OK to call"
+    ? tx("OK to call")
     : tooEarly
-      ? `Too early: calls from ${fmtHour(CALL_HOURS.start)}`
-      : `Too late: calls until ${fmtHour(CALL_HOURS.end)}`;
+      ? tx("Too early: calls from %{0}", { 0: fmtHour(CALL_HOURS.start) })
+      : tx("Too late: calls until %{0}", { 0: fmtHour(CALL_HOURS.end) });
 
   return (
     <span
@@ -67,18 +69,22 @@ export const LeadLocalTime = ({
       )}
       data-testid="lead-local-time"
       data-callable={ok ? "yes" : "no"}
-      title={`${info.timeZone}. Calls allowed ${fmtHour(CALL_HOURS.start)} to ${fmtHour(CALL_HOURS.end)} in the lead's time.`}
+      title={tx("%{0}. Calls allowed %{1} to %{2} in the lead's time.", {
+        "0": info.timeZone,
+        "1": fmtHour(CALL_HOURS.start),
+        "2": fmtHour(CALL_HOURS.end),
+      })}
     >
       <Clock className="size-3" />
       {compact ? (
         <>
           {info.timeLabel} {info.zoneLabel}
-          {!ok && " · not now"}
+          {!ok && tx(" · not now")}
         </>
       ) : (
         <>
-          {info.timeLabel} their time ({info.place}, {info.zoneLabel}) ·{" "}
-          {status}
+          {info.timeLabel} {tx("their time (")}
+          {info.place}, {info.zoneLabel}) · {status}
         </>
       )}
     </span>

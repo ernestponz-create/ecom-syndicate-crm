@@ -11,6 +11,8 @@ import type { TimelineCall } from "./callTimeline";
 import { pickNextTouch, type NextTouchLead } from "./nextTouch";
 import { BOOKED_TAG_NAMES } from "./bookedLead";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 type Loaded = {
   leads: NextTouchLead[];
   calls: [string, TimelineCall[]][];
@@ -152,10 +154,10 @@ export const NextTouchCard = () => {
         </span>
         <div className="flex flex-col gap-0.5">
           <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-            Next touch
+            {tx("Next touch")}
           </div>
           <div className="text-base font-semibold text-emerald-900 dark:text-emerald-100">
-            All done with your call cadences!
+            {tx("All done with your call cadences!")}
           </div>
         </div>
       </div>
@@ -182,7 +184,7 @@ export const NextTouchCard = () => {
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
           <PhoneCall className="size-3.5" />
-          Next touch
+          {tx("Next touch")}
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="text-lg font-semibold">{name}</span>
@@ -201,7 +203,7 @@ export const NextTouchCard = () => {
           <LeadLocalTime phone={l.phone} compact />
           {admin && rep && (
             <span className="text-xs text-muted-foreground">
-              Assigned to {rep}
+              {tx("Assigned to")} {rep}
             </span>
           )}
         </div>
@@ -223,7 +225,7 @@ export const NextTouchCard = () => {
         className="inline-flex h-9 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
       >
         <ExternalLink className="size-4" />
-        Open lead
+        {tx("Open lead")}
       </Link>
     </div>
   );

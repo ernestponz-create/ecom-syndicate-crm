@@ -4,6 +4,8 @@ import { RelativeDate } from "../misc/RelativeDate";
 import { useGetSalesName } from "../sales/useGetSalesName";
 import type { ActivityLeadClaimed } from "../types";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 /** "Carly claimed X" / "Gavriel assigned X to Carly" / "Ido tried to claim X, Carly already had it". */
 export function ActivityLogLeadClaimed({
   activity,
@@ -29,30 +31,32 @@ export function ActivityLogLeadClaimed({
         <span className="text-muted-foreground text-sm flex-grow">
           {leadClaim.outcome === "claimed" && (
             <>
-              {actor || "A rep"} claimed {lead}
+              {actor || tx("A rep")} {tx("claimed")} {lead}
             </>
           )}
           {leadClaim.outcome === "assigned" && (
             <>
-              {actor || "Someone"} assigned {lead} to {owner || "a rep"}
+              {actor || tx("Someone")} {tx("assigned")} {lead} {tx("to")}{" "}
+              {owner || tx("a rep")}
             </>
           )}
           {leadClaim.outcome === "lost_race" && (
             <>
-              {actor || "A rep"} tried to claim {lead}, but{" "}
-              {owner || "a colleague"} already had it
+              {actor || tx("A rep")} {tx("tried to claim")} {lead}
+              {tx(", but")} {owner || tx("a colleague")} {tx("already had it")}
             </>
           )}
           {leadClaim.outcome === "block_cleared" && (
             <>
-              {actor || "An admin"} assigned {lead} to {owner || "a rep"}, so{" "}
-              {owner || "the rep"} can claim it again
+              {actor || tx("An admin")} {tx("assigned")} {lead} {tx("to")}{" "}
+              {owner || tx("a rep")}
+              {tx(", so")} {owner || tx("the rep")} {tx("can claim it again")}
             </>
           )}
           {leadClaim.outcome === "expired" && (
             <>
-              {owner || "A rep"} did not log a contact attempt on {lead} within
-              60 minutes, so the lead is unassigned again
+              {owner || tx("A rep")} {tx("did not log a contact attempt on")}{" "}
+              {lead} {tx("within 60 minutes, so the lead is unassigned again")}
             </>
           )}{" "}
           <RelativeDate date={activity.date} />

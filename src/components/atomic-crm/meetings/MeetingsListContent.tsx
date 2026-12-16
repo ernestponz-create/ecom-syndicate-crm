@@ -13,6 +13,8 @@ import {
   type Meeting,
 } from "./meetingsLogic";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const MeetingCard = ({ meeting, now }: { meeting: Meeting; now: number }) => {
   const canceled = meeting.status === "canceled";
   const past =
@@ -39,23 +41,24 @@ const MeetingCard = ({ meeting, now }: { meeting: Meeting; now: number }) => {
             to={`/contacts/${meeting.contact_id}/show`}
             className="text-base font-semibold hover:underline break-words"
           >
-            {meeting.contact_name || `Contact #${meeting.contact_id}`}
+            {meeting.contact_name ||
+              tx("Contact #%{0}", { "0": meeting.contact_id })}
           </Link>
           {canceled ? (
             <span className="shrink-0 rounded-full bg-red-100 text-red-800 px-2 py-0.5 text-xs font-medium">
-              Canceled
+              {tx("Canceled")}
             </span>
           ) : live ? (
             <span className="shrink-0 rounded-full bg-green-100 text-green-800 px-2 py-0.5 text-xs font-medium">
-              Happening now
+              {tx("Happening now")}
             </span>
           ) : past ? (
             <span className="shrink-0 rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-xs font-medium">
-              Past
+              {tx("Past")}
             </span>
           ) : (
             <span className="shrink-0 rounded-full bg-blue-100 text-blue-800 px-2 py-0.5 text-xs font-medium">
-              Upcoming
+              {tx("Upcoming")}
             </span>
           )}
         </div>
@@ -69,7 +72,7 @@ const MeetingCard = ({ meeting, now }: { meeting: Meeting; now: number }) => {
                   {clientTime.text} {clientTime.zone}
                 </span>{" "}
                 <span className="text-muted-foreground">
-                  (client&apos;s time)
+                  {tx("(client's time)")}
                 </span>
               </span>
             ) : null}
@@ -78,7 +81,7 @@ const MeetingCard = ({ meeting, now }: { meeting: Meeting; now: number }) => {
                 className={clientTime ? "text-muted-foreground" : "font-medium"}
               >
                 {teamTime.text} {teamTime.zone}
-                {" (Israel time)"}
+                {tx(" (Israel time)")}
               </span>
             ) : null}
           </div>
@@ -87,9 +90,9 @@ const MeetingCard = ({ meeting, now }: { meeting: Meeting; now: number }) => {
         <div className="flex items-center gap-2 text-sm">
           <UserRound className="size-4 shrink-0 text-muted-foreground" />
           <span>
-            <span className="text-muted-foreground">Assigned to </span>
+            <span className="text-muted-foreground">{tx("Assigned to")} </span>
             <span className="font-medium">
-              {meeting.sales_name || "Unassigned"}
+              {meeting.sales_name || tx("Unassigned")}
             </span>
           </span>
         </div>
@@ -103,21 +106,23 @@ const MeetingCard = ({ meeting, now }: { meeting: Meeting; now: number }) => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-medium text-primary underline underline-offset-2 break-all"
             >
-              Open meeting link
+              {tx("Open meeting link")}
               <ExternalLink className="size-3.5 shrink-0" />
             </a>
           ) : (
-            <span className="text-muted-foreground">No meeting link</span>
+            <span className="text-muted-foreground">
+              {tx("No meeting link")}
+            </span>
           )}
         </div>
         {url ? (
-          <div className="text-xs text-muted-foreground break-all -mt-2 pl-6">
+          <div className="text-xs text-muted-foreground break-all -mt-2 ps-6">
             {url}
           </div>
         ) : null}
         {canceled && meeting.canceled_reason ? (
           <div className="text-xs text-muted-foreground">
-            Reason: {meeting.canceled_reason}
+            {tx("Reason:")} {meeting.canceled_reason}
           </div>
         ) : null}
       </CardContent>
@@ -164,12 +169,14 @@ export const MeetingsListContent = () => {
   );
 
   if (isPending) {
-    return <p className="text-sm text-muted-foreground">Loading meetings…</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{tx("Loading meetings…")}</p>
+    );
   }
   if (error) {
     return (
       <p className="text-sm text-destructive">
-        Could not load meetings. Try the refresh button.
+        {tx("Could not load meetings. Try the refresh button.")}
       </p>
     );
   }
@@ -179,15 +186,15 @@ export const MeetingsListContent = () => {
   if (total === 0) {
     return (
       <p className="text-sm text-muted-foreground">
-        No meetings yet. Booked Calendly calls will show up here.
+        {tx("No meetings yet. Booked Calendly calls will show up here.")}
       </p>
     );
   }
   return (
     <div className="flex flex-col gap-6" data-testid="meetings-list">
-      <Section title="Upcoming" meetings={groups.upcoming} now={now} />
-      <Section title="Past" meetings={groups.past} now={now} />
-      <Section title="Canceled" meetings={groups.canceled} now={now} />
+      <Section title={tx("Upcoming")} meetings={groups.upcoming} now={now} />
+      <Section title={tx("Past")} meetings={groups.past} now={now} />
+      <Section title={tx("Canceled")} meetings={groups.canceled} now={now} />
     </div>
   );
 };

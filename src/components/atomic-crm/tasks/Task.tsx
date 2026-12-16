@@ -25,6 +25,8 @@ import { TaskEdit } from "./TaskEdit";
 import { TaskEditSheet } from "./TaskEditSheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const Task = ({
   task,
   showContact,
@@ -112,7 +114,7 @@ export const Task = ({
                         (taskType) => taskType.value === task.type,
                       );
                       return matchedTaskType
-                        ? matchedTaskType.label
+                        ? tx(matchedTaskType.label)
                         : task.type;
                     })()}
                   </span>
@@ -122,8 +124,7 @@ export const Task = ({
               {task.text}
             </div>
             <div className="text-sm text-muted-foreground">
-              {translate("resources.tasks.fields.due_short")}
-              &nbsp;
+              {translate("resources.tasks.fields.due_short")}&nbsp;
               <DateField source="due_date" record={task} showDate showTime />
               {showContact && (
                 <ReferenceField<TData, Contact>

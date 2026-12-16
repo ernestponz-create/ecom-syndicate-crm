@@ -114,7 +114,7 @@ export const NoteMobile = ({
         <div className="inline-flex h-full items-center text-sm text-muted-foreground">
           {isCurrentUser ? translate("resources.notes.me") : salesName}{" "}
           {showStatus && note.status && (
-            <StatusBadge className="ml-2" status={note.status} />
+            <StatusBadge className="ms-2" status={note.status} />
           )}
         </div>
         <div className="flex-1" />

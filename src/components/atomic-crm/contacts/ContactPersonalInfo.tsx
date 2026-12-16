@@ -13,6 +13,8 @@ import {
 import type { Contact } from "../types";
 import { PhoneLink } from "../misc/PhoneLink";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const ContactPersonalInfo = () => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
@@ -28,7 +30,7 @@ export const ContactPersonalInfo = () => {
       </ArrayField>
 
       {record.has_newsletter && (
-        <p className="pl-6 py-1 text-sm text-muted-foreground">
+        <p className="ps-6 py-1 text-sm text-muted-foreground">
           {translate("resources.contacts.fields.has_newsletter")}
         </p>
       )}
@@ -44,7 +46,7 @@ export const ContactPersonalInfo = () => {
               rel="noopener noreferrer"
               title={record.linkedin_url}
             >
-              LinkedIn
+              {tx("LinkedIn")}
             </a>
           }
         />

@@ -24,6 +24,7 @@ import { contactOptionText } from "../misc/ContactOption";
 import { validateNoteOrAttachmentRequired } from "./noteModel";
 import { ContactAssigneeSelector } from "../contacts/ContactAssigneeSelector";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
 export const NoteInputs = ({
   defaultStatus,
   showStatus,
@@ -175,7 +176,7 @@ export const NoteInputs = ({
               label="resources.notes.fields.status"
               choices={noteStatuses.map((status) => ({
                 id: status.value,
-                name: status.label,
+                name: tx(status.label),
                 value: status.value,
               }))}
               optionText={optionRenderer}

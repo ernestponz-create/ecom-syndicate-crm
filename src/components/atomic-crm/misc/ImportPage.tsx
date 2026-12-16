@@ -24,6 +24,8 @@ import {
 } from "./useImportFromJson";
 import sampleFile from "./import-sample.json?url";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const ImportPage = () => {
   const translate = useTranslate();
   const [importState, importFile, reset] = useImportFromJson();
@@ -86,7 +88,7 @@ const ImportFromJsonIdle = ({
           download="import-sample.json"
           href={sampleFile}
         >
-          sample.json
+          {tx("sample.json")}
         </a>
       </p>
     </div>
@@ -278,10 +280,10 @@ const ImportStats = ({
       <TableHeader>
         <TableRow>
           <TableHead className="w-25"></TableHead>
-          <TableHead className="text-right">
+          <TableHead className="text-end">
             {translate("crm.import.status.imported")}
           </TableHead>
-          <TableHead className="text-right">
+          <TableHead className="text-end">
             {translate("crm.import.status.failed")}
           </TableHead>
         </TableRow>
@@ -290,12 +292,12 @@ const ImportStats = ({
         {data.map((record) => (
           <TableRow key={record.entity}>
             <TableCell className="font-medium">{record.entity}</TableCell>
-            <TableCell className="text-right text-success">
+            <TableCell className="text-end text-success">
               {record.imported}
             </TableCell>
             <TableCell
               className={cn(
-                "text-right",
+                "text-end",
                 record.failed > 0 && "text-destructive",
               )}
             >

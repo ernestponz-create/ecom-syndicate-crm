@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { getSupabaseClient } from "../providers/supabase/supabase";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 // Public VAPID key (safe to ship). The private key lives only in the
 // push-new-lead Edge Function secrets.
 const VAPID_PUBLIC_KEY =
@@ -119,10 +121,12 @@ export const PushNotificationsCard = () => {
       }
       await saveSubscription(sub);
       setState("on");
-      setMessage("Notifications are on for this device.");
+      setMessage(tx("Notifications are on for this device."));
     } catch (e) {
       setMessage(
-        `Could not turn on notifications: ${e instanceof Error ? e.message : String(e)}`,
+        tx("Could not turn on notifications: %{0}", {
+          "0": e instanceof Error ? e.message : String(e),
+        }),
       );
     } finally {
       setBusy(false);
@@ -143,10 +147,12 @@ export const PushNotificationsCard = () => {
         await sub.unsubscribe();
       }
       setState("off");
-      setMessage("Notifications are off for this device.");
+      setMessage(tx("Notifications are off for this device."));
     } catch (e) {
       setMessage(
-        `Could not turn off notifications: ${e instanceof Error ? e.message : String(e)}`,
+        tx("Could not turn off notifications: %{0}", {
+          "0": e instanceof Error ? e.message : String(e),
+        }),
       );
     } finally {
       setBusy(false);
@@ -156,12 +162,12 @@ export const PushNotificationsCard = () => {
   if (!import.meta.env.VITE_SUPABASE_URL) return null;
 
   const status: Record<PushState, string> = {
-    checking: "Checking…",
-    on: "On",
-    off: "Off",
-    blocked: "Blocked",
-    "not-installed": "Not available yet",
-    unsupported: "Not supported",
+    checking: tx("Checking…"),
+    on: tx("On"),
+    off: tx("Off"),
+    blocked: tx("Blocked"),
+    "not-installed": tx("Not available yet"),
+    unsupported: tx("Not supported"),
   };
 
   return (
@@ -173,14 +179,14 @@ export const PushNotificationsCard = () => {
           ) : (
             <BellOff className="size-4" />
           )}
-          New lead notifications: {status[state]}
+          {tx("New lead notifications:")} {status[state]}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-4 flex flex-col gap-2 text-sm">
         {state === "off" && (
           <Button onClick={turnOn} disabled={busy} className="w-fit">
             <Bell className="size-4" />
-            Turn on notifications
+            {tx("Turn on notifications")}
           </Button>
         )}
         {state === "on" && (
@@ -191,27 +197,28 @@ export const PushNotificationsCard = () => {
             className="w-fit"
           >
             <BellOff className="size-4" />
-            Turn off on this device
+            {tx("Turn off on this device")}
           </Button>
         )}
         {state === "not-installed" && (
           <p className="text-muted-foreground">
-            On iPhone, notifications only work from the Home Screen app. Tap the
-            Share button, then “Add to Home Screen”, then open the CRM from the
-            new icon and come back here.
+            {tx(
+              "On iPhone, notifications only work from the Home Screen app. Tap the Share button, then “Add to Home Screen”, then open the CRM from the new icon and come back here.",
+            )}
           </p>
         )}
         {state === "blocked" && (
           <p className="text-muted-foreground">
-            Notifications are blocked for this app. On iPhone go to Settings →
-            Notifications → Ecom CRM and turn on Allow Notifications, then
-            reopen the app.
+            {tx(
+              "Notifications are blocked for this app. On iPhone go to Settings → Notifications → Ecom CRM and turn on Allow Notifications, then reopen the app.",
+            )}
           </p>
         )}
         {state === "unsupported" && (
           <p className="text-muted-foreground">
-            This browser can't receive push notifications. On iPhone, update to
-            iOS 16.4 or newer and open the CRM from the Home Screen icon.
+            {tx(
+              "This browser can't receive push notifications. On iPhone, update to iOS 16.4 or newer and open the CRM from the Home Screen icon.",
+            )}
           </p>
         )}
         {message && <p className="text-muted-foreground">{message}</p>}

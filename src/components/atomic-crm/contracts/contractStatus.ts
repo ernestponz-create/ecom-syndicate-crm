@@ -1,3 +1,4 @@
+import { tx } from "@/components/atomic-crm/i18n/tx";
 export type ContractStatus =
   | "sending"
   | "sent"
@@ -46,23 +47,25 @@ export const contractStatusText = (
   const lead = leadFirstName || "the lead";
   switch (c.status) {
     case "sending":
-      return "Sending…";
+      return tx("Sending…");
     case "sent":
       return c.signing_order === "lead_first"
-        ? `Sent. Waiting for ${lead} to sign, then Gavriel`
-        : `Sent. Waiting for Gavriel to sign, then ${lead}`;
+        ? tx("Sent. Waiting for %{0} to sign, then Gavriel", { "0": lead })
+        : tx("Sent. Waiting for Gavriel to sign, then %{0}", { "0": lead });
     case "provider_signed":
-      return `Gavriel signed. Waiting for ${lead} to sign`;
+      return tx("Gavriel signed. Waiting for %{0} to sign", { "0": lead });
     case "lead_signed":
-      return `${lead} signed. Waiting for Gavriel to sign`;
+      return tx("%{0} signed. Waiting for Gavriel to sign", { "0": lead });
     case "completed":
-      return "Signed by both. Contract complete";
+      return tx("Signed by both. Contract complete");
     case "declined":
-      return `Declined${c.decline_reason ? `: ${c.decline_reason}` : ""}`;
+      return tx("Declined%{0}", {
+        "0": c.decline_reason ? `: ${c.decline_reason}` : "",
+      });
     case "expired":
-      return "Expired before everyone signed";
+      return tx("Expired before everyone signed");
     case "failed":
-      return "Could not be sent";
+      return tx("Could not be sent");
     default:
       return c.status;
   }

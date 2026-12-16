@@ -39,6 +39,8 @@ import type { CrmDataProvider } from "../providers/types";
 import { getSalesErrorNotification } from "../sales/salesErrorNotification";
 import type { Sale, SalesFormData } from "../types";
 
+import { tx, setUiLocale } from "@/components/atomic-crm/i18n/tx";
+
 export const ProfilePage = () => {
   const [isEditMode, setEditMode] = useState(false);
   const { identity, refetch: refetchIdentity } = useGetIdentity();
@@ -245,8 +247,10 @@ const ProfileForm = ({
               </h2>
               <p className="text-sm text-muted-foreground">
                 {translate("crm.profile.inbound.description", {
-                  _: "You can start sending emails to your server's inbound email address, e.g. by adding it to the Cc: field. Atomic CRM will process the emails and add notes to the corresponding contacts.",
-                  field: "Cc:",
+                  _: tx(
+                    "You can start sending emails to your server's inbound email address, e.g. by adding it to the Cc: field. Atomic CRM will process the emails and add notes to the corresponding contacts.",
+                  ),
+                  field: tx("Cc:"),
                 })}
               </p>
               <CopyPaste value={import.meta.env.VITE_INBOUND_EMAIL} />
@@ -291,7 +295,13 @@ const LanguageSelector = () => {
       <p className="text-xs text-muted-foreground">
         {translate("crm.language")}
       </p>
-      <Select value={locale} onValueChange={setLocale}>
+      <Select
+        value={locale}
+        onValueChange={(v) => {
+          setLocale(v);
+          setUiLocale(v === "he" ? "he" : "en");
+        }}
+      >
         <SelectTrigger className="w-full">
           <SelectValue />
         </SelectTrigger>
@@ -391,9 +401,9 @@ const CopyPaste = ({ value }: { value: string }) => {
           >
             <span className="overflow-hidden text-ellipsis">{value}</span>
             {copied ? (
-              <Check className="h-4 w-4 ml-2" />
+              <Check className="h-4 w-4 ms-2" />
             ) : (
-              <Copy className="h-4 w-4 ml-2" />
+              <Copy className="h-4 w-4 ms-2" />
             )}
           </Button>
         </TooltipTrigger>

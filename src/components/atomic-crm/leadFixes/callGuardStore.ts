@@ -5,6 +5,8 @@
  */
 import type { Identifier } from "ra-core";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export type CallRequest = {
   contactId: Identifier;
   contactName: string;
@@ -51,18 +53,26 @@ export const clearPendingCall = () => {
 };
 
 export const CALL_RESULTS = [
-  { value: "reached", label: "Reached", hint: "Spoke with the lead" },
+  { value: "reached", label: tx("Reached"), hint: tx("Spoke with the lead") },
   {
     value: "voicemail",
-    label: "Voicemail",
-    hint: "Left a message or went to voicemail",
+    label: tx("Voicemail"),
+    hint: tx("Left a message or went to voicemail"),
   },
-  { value: "no_answer", label: "No answer", hint: "Rang out, busy or hung up" },
-  { value: "invalid", label: "Invalid", hint: "Wrong or disconnected number" },
+  {
+    value: "no_answer",
+    label: tx("No answer"),
+    hint: tx("Rang out, busy or hung up"),
+  },
+  {
+    value: "invalid",
+    label: tx("Invalid"),
+    hint: tx("Wrong or disconnected number"),
+  },
   {
     value: "next_steps_confirmed",
-    label: "Next steps confirmed",
-    hint: "The lead agreed on next steps: the lead turns Hot",
+    label: tx("Next steps confirmed"),
+    hint: tx("The lead agreed on next steps: the lead turns Hot"),
   },
 ] as const;
 

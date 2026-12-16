@@ -41,6 +41,8 @@ import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel"
 import { CallHistoryTab } from "../callReports/CallHistoryTab";
 import { useCallReports } from "../callReports/useCallReports";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const ContactShow = (props: ShowBaseProps = {}) => {
   const isMobile = useIsMobile();
 
@@ -134,7 +136,9 @@ const ContactShowContentMobile = () => {
           </div>
           {isAdmin && (
             <div className="mt-3">
-              <h3 className="mb-2 text-sm font-semibold">Call history</h3>
+              <h3 className="mb-2 text-sm font-semibold">
+                {tx("Call history")}
+              </h3>
               <ContactCallHistoryPanel />
             </div>
           )}
@@ -155,7 +159,9 @@ const ContactShowContentMobile = () => {
             <TabsTrigger value="details">
               {translate("crm.common.details")}
             </TabsTrigger>
-            {callHistory && <TabsTrigger value="calls">Calls</TabsTrigger>}
+            {callHistory && (
+              <TabsTrigger value="calls">{tx("Calls")}</TabsTrigger>
+            )}
           </TabsList>
 
           {callHistory && (
@@ -204,7 +210,7 @@ const ContactShowContentMobile = () => {
           <TabsContent value="details" className="mt-4">
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-semibold">Sales agent</h3>
+                <h3 className="text-lg font-semibold">{tx("Sales agent")}</h3>
                 <Separator />
                 <div className="mt-3">
                   <ContactAssigneeSelector />
@@ -286,7 +292,7 @@ const ContactShowContent = () => {
           <CardContent>
             <div className="flex items-center">
               <Avatar width={56} height={56} />
-              <div className="ml-4 flex-1">
+              <div className="ms-4 flex-1">
                 <div className="flex flex-wrap items-center gap-3">
                   <h5 className="text-2xl font-semibold tracking-tight">
                     <RecordRepresentation />
@@ -303,9 +309,9 @@ const ContactShowContent = () => {
             {callHistory ? (
               <Tabs defaultValue="notes" className="mt-4">
                 <TabsList>
-                  <TabsTrigger value="notes">Notes</TabsTrigger>
+                  <TabsTrigger value="notes">{tx("Notes")}</TabsTrigger>
                   <TabsTrigger value="calls" data-testid="call-history-tab">
-                    Call history
+                    {tx("Call history")}
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="notes">{notes}</TabsContent>

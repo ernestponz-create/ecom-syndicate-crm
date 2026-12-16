@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { getSupabaseClient } from "../providers/supabase/supabase";
 
+import { tx, formatDateTime } from "@/components/atomic-crm/i18n/tx";
+
 type ClaimResult = {
   ok: boolean;
   reason?:
@@ -28,7 +30,7 @@ type ClaimResult = {
 
 const fmt = (iso?: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("en-US", {
+    ? formatDateTime(new Date(iso), {
         month: "short",
         day: "numeric",
         hour: "numeric",
@@ -86,27 +88,34 @@ export const ClaimLeadButton = ({
       if (res.ok) {
         queryClient.invalidateQueries();
         close();
-        notify(`${contactName} is now yours. Call them now.`, {
+        notify(tx("%{0} is now yours. Call them now.", { "0": contactName }), {
           type: "success",
         });
         refresh();
       } else if (res.reason === "already_yours") {
         queryClient.invalidateQueries();
         close();
-        notify("This lead is already yours.");
+        notify(tx("This lead is already yours."));
       } else if (res.reason === "blocked") {
         close();
         notify(
-          "You already had this lead and did not log a contact attempt in time, so you cannot claim it again.",
+          tx(
+            "You already had this lead and did not log a contact attempt in time, so you cannot claim it again.",
+          ),
         );
         refresh();
       } else {
         setLost(res);
       }
     } catch (e) {
-      notify(`Could not assign the lead: ${(e as Error)?.message ?? e}`, {
-        type: "error",
-      });
+      notify(
+        tx("Could not assign the lead: %{0}", {
+          "0": (e as Error)?.message ?? e,
+        }),
+        {
+          type: "error",
+        },
+      );
     } finally {
       setBusy(false);
     }
@@ -139,31 +148,40 @@ export const ClaimLeadButton = ({
               <>
                 <DialogHeader>
                   <DialogTitle>
-                    Too late: {lost.owner_name || "a colleague"} just took this
-                    lead
+                    {tx("Too late:")} {lost.owner_name || tx("a colleague")}{" "}
+                    {tx("just took this lead")}
                   </DialogTitle>
                   <DialogDescription>
                     {lost.reason === "not_found"
-                      ? "This lead no longer exists."
-                      : `${contactName} was assigned to ${lost.owner_name || "a colleague"}${
-                          lost.claimed_at ? ` at ${fmt(lost.claimed_at)}` : ""
-                        }. It is not yours, so don't call it. Pick another unassigned lead.`}
+                      ? tx("This lead no longer exists.")
+                      : tx(
+                          "%{0} was assigned to %{1}%{2}. It is not yours, so don't call it. Pick another unassigned lead.",
+                          {
+                            "0": contactName,
+                            "1": lost.owner_name || "a colleague",
+                            "2": lost.claimed_at
+                              ? ` at ${fmt(lost.claimed_at)}`
+                              : "",
+                          },
+                        )}
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                   <Button onClick={close} data-testid="claim-lost-ok">
-                    OK
+                    {tx("OK")}
                   </Button>
                 </DialogFooter>
               </>
             ) : (
               <>
                 <DialogHeader>
-                  <DialogTitle>Assign {contactName} to you?</DialogTitle>
+                  <DialogTitle>
+                    {tx("Assign")} {contactName} {tx("to you?")}
+                  </DialogTitle>
                   <DialogDescription>
-                    You become the owner and must call them. The lead disappears
-                    from the other reps' Unassigned list and alerts. If someone
-                    else claims it first, you will be told.
+                    {tx(
+                      "You become the owner and must call them. The lead disappears from the other reps' Unassigned list and alerts. If someone else claims it first, you will be told.",
+                    )}
                   </DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2">
@@ -172,14 +190,14 @@ export const ClaimLeadButton = ({
                     onClick={close}
                     data-testid="claim-cancel"
                   >
-                    Cancel
+                    {tx("Cancel")}
                   </Button>
                   <Button
                     onClick={claim}
                     disabled={busy}
                     data-testid="claim-confirm"
                   >
-                    Yes, assign to me
+                    {tx("Yes, assign to me")}
                   </Button>
                 </DialogFooter>
               </>

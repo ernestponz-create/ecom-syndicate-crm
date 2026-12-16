@@ -50,7 +50,7 @@ export const LatestNotes = () => {
   return (
     <div>
       <div className="flex items-center mb-4">
-        <div className="ml-8 mr-8 flex">
+        <div className="ms-8 me-8 flex">
           <FileText className="text-muted-foreground w-6 h-6" />
         </div>
         <h2 className="text-xl font-semibold text-muted-foreground">

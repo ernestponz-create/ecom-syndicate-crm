@@ -6,6 +6,7 @@
 import { formatPhoneToE164 } from "../misc/formatPhoneToE164";
 import { TZ_NAMES, TZ_PREFIXES } from "./phoneTimezoneData";
 
+import { dateLocale } from "@/components/atomic-crm/i18n/tx";
 /** Calls are allowed from 8:00 AM up to 8:00 PM in the lead's time. */
 export const CALL_HOURS = { start: 8, end: 20 } as const;
 
@@ -76,7 +77,16 @@ export const getLeadLocalTime = (
     minute: "2-digit",
     timeZoneName: "short",
   }).formatToParts(now);
-  const timeLabel = parts
+  // Hebrew: he-IL time (e.g. 16:54); the zone label stays the English one (e.g. CST).
+  const timeParts =
+    dateLocale() === "en-US"
+      ? parts
+      : new Intl.DateTimeFormat(dateLocale(), {
+          timeZone,
+          hour: "numeric",
+          minute: "2-digit",
+        }).formatToParts(now);
+  const timeLabel = timeParts
     .filter((p) => p.type !== "timeZoneName")
     .map((p) => p.value)
     .join("")

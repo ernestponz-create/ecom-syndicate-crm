@@ -3,6 +3,8 @@ import { FileSignature } from "lucide-react";
 import { RelativeDate } from "../misc/RelativeDate";
 import type { ActivityContractEvent } from "../types";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 /** "Contract sent to X", "Gavriel signed X's contract", "X signed the contract" ... */
 export function ActivityLogContract({
   activity,
@@ -24,27 +26,39 @@ export function ActivityLogContract({
         <span className="text-muted-foreground text-sm flex-grow">
           {contract.event === "sent" && (
             <>
-              Contract sent for {lead} ({contract.detail})
+              {tx("Contract sent for")} {lead} ({contract.detail})
             </>
           )}
           {contract.event === "provider_signed" && (
-            <>Gavriel signed the contract for {lead}</>
+            <>
+              {tx("Gavriel signed the contract for")} {lead}
+            </>
           )}
-          {contract.event === "lead_signed" && <>{lead} signed the contract</>}
+          {contract.event === "lead_signed" && (
+            <>
+              {lead} {tx("signed the contract")}
+            </>
+          )}
           {contract.event === "completed" && (
-            <>Contract for {lead} is fully signed</>
+            <>
+              {tx("Contract for")} {lead} {tx("is fully signed")}
+            </>
           )}
           {contract.event === "declined" && (
             <>
-              Contract for {lead} was declined. {contract.detail}
+              {tx("Contract for")} {lead} {tx("was declined.")}{" "}
+              {contract.detail}
             </>
           )}
           {contract.event === "expired" && (
-            <>Contract for {lead} expired before everyone signed</>
+            <>
+              {tx("Contract for")} {lead} {tx("expired before everyone signed")}
+            </>
           )}
           {contract.event === "failed" && (
             <>
-              Contract for {lead} could not be sent. {contract.detail}
+              {tx("Contract for")} {lead} {tx("could not be sent.")}{" "}
+              {contract.detail}
             </>
           )}{" "}
           <RelativeDate date={activity.date} />

@@ -6,6 +6,9 @@ import { raSupabaseEnglishMessages } from "ra-supabase-language-english";
 import { raSupabaseFrenchMessages } from "ra-supabase-language-french";
 import { englishCrmMessages } from "./englishCrmMessages";
 import { frenchCrmMessages } from "./frenchCrmMessages";
+import { hebrewCrmMessages, hebrewRaMessages } from "../../i18n/hebrewMessages";
+import { heText } from "../../i18n/heText";
+import { getUiLocale } from "../../i18n/tx";
 
 const raSupabaseEnglishMessagesOverride = {
   "ra-supabase": {
@@ -39,21 +42,23 @@ const frenchCatalog = mergeTranslations(
   frenchCrmMessages,
 );
 
-export const getInitialLocale = (): "en" | "fr" => {
-  if (typeof navigator === "undefined") {
-    return "en";
-  }
+// Hebrew (Gavriel, 2026-12-16): react-admin and CRM keys, plus our English UI texts as keys so
+// react-admin labels given as plain English text are translated too.
+const hebrewCatalog = mergeTranslations(
+  englishCatalog,
+  hebrewRaMessages,
+  hebrewCrmMessages,
+  heText,
+);
 
-  const browserLocale = navigator.languages?.[0] ?? navigator.language;
-  if (browserLocale?.toLowerCase().startsWith("fr")) {
-    return "fr";
-  }
-
-  return "en";
-};
+/** English by default; Hebrew when the user picked it with the top-bar language switch. */
+export const getInitialLocale = (): "en" | "he" => getUiLocale();
 
 export const i18nProvider = polyglotI18nProvider(
   (locale) => {
+    if (locale === "he") {
+      return hebrewCatalog;
+    }
     if (locale === "fr") {
       return frenchCatalog;
     }
@@ -62,7 +67,7 @@ export const i18nProvider = polyglotI18nProvider(
   getInitialLocale(),
   [
     { locale: "en", name: "English" },
-    { locale: "fr", name: "Français" },
+    { locale: "he", name: "עברית" },
   ],
   { allowMissing: true },
 );

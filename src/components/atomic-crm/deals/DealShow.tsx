@@ -65,7 +65,7 @@ const DealShowContent = () => {
             <div className="flex items-center gap-4">
               <h2 className="text-2xl font-semibold">{record.name}</h2>
             </div>
-            <div className={`flex gap-2 ${record.archived_at ? "" : "pr-12"}`}>
+            <div className={`flex gap-2 ${record.archived_at ? "" : "pe-12"}`}>
               {record.archived_at ? (
                 <>
                   <UnarchiveButton record={record} />
@@ -81,7 +81,7 @@ const DealShowContent = () => {
           </div>
 
           <div className="flex gap-8 m-4">
-            <div className="flex flex-col mr-10">
+            <div className="flex flex-col me-10">
               <span className="text-xs text-muted-foreground tracking-wide">
                 {translate("resources.deals.fields.expected_closing_date")}
               </span>
@@ -100,7 +100,7 @@ const DealShowContent = () => {
               </div>
             </div>
 
-            <div className="flex flex-col mr-10">
+            <div className="flex flex-col me-10">
               <span className="text-xs text-muted-foreground tracking-wide">
                 {translate("resources.deals.fields.amount")}
               </span>
@@ -110,7 +110,7 @@ const DealShowContent = () => {
             </div>
 
             {record.category && (
-              <div className="flex flex-col mr-10">
+              <div className="flex flex-col me-10">
                 <span className="text-xs text-muted-foreground tracking-wide">
                   {translate("resources.deals.fields.category")}
                 </span>
@@ -121,7 +121,7 @@ const DealShowContent = () => {
               </div>
             )}
 
-            <div className="flex flex-col mr-10">
+            <div className="flex flex-col me-10">
               <span className="text-xs text-muted-foreground tracking-wide">
                 {translate("resources.deals.fields.stage")}
               </span>
@@ -133,7 +133,7 @@ const DealShowContent = () => {
 
           {!!record.contact_ids?.length && (
             <div className="m-4">
-              <div className="flex flex-col min-h-12 mr-10">
+              <div className="flex flex-col min-h-12 me-10">
                 <span className="text-xs text-muted-foreground tracking-wide">
                   {translate("resources.deals.fields.contact_ids")}
                 </span>

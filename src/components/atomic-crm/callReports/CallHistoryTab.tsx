@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import { getSupabaseClient } from "../providers/supabase/supabase";
 import { fmtDuration } from "./callReportsFlag";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
+
 export type TimelineRow = {
   at: string;
   kind: "call" | "call_result" | "outcome" | "note" | "status";
@@ -30,7 +32,7 @@ export type TimelineRow = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+  new Date(iso).toLocaleString(dateLocale(), {
     timeZone: "America/New_York",
     month: "short",
     day: "numeric",
@@ -75,19 +77,19 @@ export const CallHistoryTab = ({ contactId }: { contactId: number }) => {
   if (isPending)
     return (
       <p className="text-sm text-muted-foreground py-4">
-        Loading call history…
+        {tx("Loading call history…")}
       </p>
     );
   if (error)
     return (
       <p className="text-sm text-destructive py-4">
-        Could not load the call history: {(error as Error).message}
+        {tx("Could not load the call history:")} {(error as Error).message}
       </p>
     );
   if (!data?.length)
     return (
       <p className="text-sm text-muted-foreground py-4">
-        No calls or notes yet.
+        {tx("No calls or notes yet.")}
       </p>
     );
 
@@ -97,23 +99,29 @@ export const CallHistoryTab = ({ contactId }: { contactId: number }) => {
   return (
     <div data-testid="call-history" className="space-y-3 py-2">
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-        <Badge variant="outline">{calls.length} calls</Badge>
         <Badge variant="outline">
-          {calls.filter((r) => / answered$/.test(r.title)).length} answered
+          {calls.length} {tx("calls")}
         </Badge>
-        <Badge variant="outline">talk {fmtDuration(talk)}</Badge>
+        <Badge variant="outline">
+          {calls.filter((r) => / answered$/.test(r.title)).length}{" "}
+          {tx("answered")}
+        </Badge>
+        <Badge variant="outline">
+          {tx("talk")} {fmtDuration(talk)}
+        </Badge>
         <span>
-          Admins only. Recordings stream from the phone system and are kept 90
-          days.
+          {tx(
+            "Admins only. Recordings stream from the phone system and are kept 90 days.",
+          )}
         </span>
       </div>
-      <ol className="relative border-l pl-4 space-y-3">
+      <ol className="relative border-s ps-4 space-y-3">
         {data.map((r, i) => {
           const Icon = icon(r);
           return (
             <li key={`${r.kind}-${r.at}-${i}`} className="relative">
               <span
-                className={`absolute -left-[26px] top-0.5 flex size-5 items-center justify-center rounded-full ${tone(r)}`}
+                className={`absolute -start-[26px] top-0.5 flex size-5 items-center justify-center rounded-full ${tone(r)}`}
               >
                 <Icon className="size-3" />
               </span>
@@ -121,7 +129,7 @@ export const CallHistoryTab = ({ contactId }: { contactId: number }) => {
                 <span className="font-medium">{r.title}</span>
                 {r.kind === "call" && (
                   <span className="text-muted-foreground">
-                    talk {fmtDuration(r.talk_seconds)} · ring{" "}
+                    {tx("talk")} {fmtDuration(r.talk_seconds)} {tx("· ring")}{" "}
                     {fmtDuration(r.ring_seconds)}
                   </span>
                 )}
@@ -193,7 +201,7 @@ export const PlayButton = ({ uniqueid }: { uniqueid: string }) => {
           className="text-xs underline text-muted-foreground"
           data-testid="download-recording"
         >
-          Download
+          {tx("Download")}
         </a>
       </span>
     );
@@ -212,7 +220,7 @@ export const PlayButton = ({ uniqueid }: { uniqueid: string }) => {
         ) : (
           <Play className="size-3" />
         )}
-        Play
+        {tx("Play")}
       </Button>
       {state === "error" && (
         <span className="text-xs text-amber-700">{msg}</span>

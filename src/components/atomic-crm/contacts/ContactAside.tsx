@@ -22,6 +22,8 @@ import { ContractPanel } from "../contracts/ContractPanel";
 import { ContactEmailPanel } from "../emails/ContactEmailPanel";
 import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
   const record = useRecordContext<Contact>();
   const translate = useTranslate();
@@ -32,7 +34,7 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
   return (
     <div className="hidden sm:block w-92 min-w-92 text-sm">
-      <div className="mb-4 -ml-1">
+      <div className="mb-4 -ms-1">
         {link === "edit" ? (
           <EditButton label="resources.contacts.action.edit" />
         ) : (
@@ -40,34 +42,34 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
         )}
       </div>
 
-      <AsideSection title="Calling">
+      <AsideSection title={tx("Calling")}>
         <ContactCallPanel />
         <ContactCallTimeline />
       </AsideSection>
 
       {isAdmin && (
-        <AsideSection title="Call history">
+        <AsideSection title={tx("Call history")}>
           <ContactCallHistoryPanel />
         </AsideSection>
       )}
 
-      <AsideSection title="Email">
+      <AsideSection title={tx("Email")}>
         <ContactEmailPanel />
       </AsideSection>
 
-      <AsideSection title="Contract">
+      <AsideSection title={tx("Contract")}>
         <ContractPanel />
       </AsideSection>
 
-      <AsideSection title="Lead details">
+      <AsideSection title={tx("Lead details")}>
         <ContactLeadInfo />
       </AsideSection>
 
-      <AsideSection title="Sales agent">
+      <AsideSection title={tx("Sales agent")}>
         <ContactAssigneeSelector />
       </AsideSection>
 
-      <AsideSection title="Temperature">
+      <AsideSection title={tx("Temperature")}>
         <ContactStatusSelector />
       </AsideSection>
 

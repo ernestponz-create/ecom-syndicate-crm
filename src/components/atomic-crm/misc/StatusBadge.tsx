@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 
 import { useConfigurationContext } from "../root/ConfigurationContext";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
 type Tone = { bg: string; fg: string };
 
 // "Ledger" pills: soft tinted background, strong text colour, always with a text label.
@@ -59,7 +60,7 @@ export const StatusBadge = ({
           className="inline-block size-[7px] rounded-full bg-current"
         />
       )}
-      {statusObject.label}
+      {tx(statusObject.label)}
     </span>
   );
 };

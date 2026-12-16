@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { UserPlus } from "lucide-react";
 import { useUnassignedCount } from "./UnassignedFilterButton";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 /** Top of the contacts list: how many leads nobody owns yet, one click to see them. */
 export const UnassignedBanner = () => {
   const n = useUnassignedCount();
@@ -19,12 +21,13 @@ export const UnassignedBanner = () => {
     >
       <UserPlus className="size-4 shrink-0" />
       <span className="flex-1">
-        <strong>{n}</strong> unassigned lead{n === 1 ? "" : "s"} waiting. The
-        first rep to press "Assign to me" gets the lead.
+        <strong>{n}</strong> {tx("unassigned lead")}
+        {n === 1 ? "" : "s"}{" "}
+        {tx('waiting. The first rep to press "Assign to me" gets the lead.')}
       </span>
       {active ? (
         <Button size="sm" variant="outline" onClick={() => setFilters({}, {})}>
-          Show all leads
+          {tx("Show all leads")}
         </Button>
       ) : (
         <Button
@@ -32,7 +35,7 @@ export const UnassignedBanner = () => {
           onClick={() => setFilters({ "sales_id@is": "null" }, {})}
           data-testid="show-unassigned"
         >
-          Show unassigned
+          {tx("Show unassigned")}
         </Button>
       )}
     </div>

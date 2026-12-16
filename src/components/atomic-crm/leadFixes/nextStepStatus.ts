@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Identifier } from "ra-core";
 import { getSupabaseClient } from "../providers/supabase/supabase";
 
+import { dateLocale } from "@/components/atomic-crm/i18n/tx";
 export type NextStepStatus = {
   has_next_steps: boolean;
   confirmed_at: string | null;
@@ -30,7 +31,7 @@ export const useNextStepStatus = (contactId: Identifier | undefined) =>
 
 /** "Dec 16, 10:00 AM ET" */
 export const fmtNextStep = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+  new Date(iso).toLocaleString(dateLocale(), {
     timeZone: "America/New_York",
     month: "short",
     day: "numeric",

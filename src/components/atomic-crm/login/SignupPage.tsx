@@ -167,7 +167,7 @@ export const SignupPage = () => {
               >
                 {isSignUpPending ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    <Loader2 className="w-4 h-4 animate-spin me-2" />
                     {translate("crm.auth.signup.creating", {
                       _: "Creating...",
                     })}

@@ -3,6 +3,8 @@ import { Mars, NonBinary, Venus } from "lucide-react";
 import { stripAdTracking } from "./adTracking";
 import type { Company, Contact, ContactGender } from "../types";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const defaultEmailJsonb = [{ email: null, type: null }];
 export const defaultPhoneJsonb = [{ number: null, type: null }];
 
@@ -47,9 +49,9 @@ export const cleanupContactForEdit = (data: Contact) => {
 type TranslateFn = (key: string, options?: { [key: string]: any }) => string;
 
 export const contactGenderDefaultLabels: Record<string, string> = {
-  male: "He/Him",
-  female: "She/Her",
-  nonbinary: "They/Them",
+  male: tx("He/Him"),
+  female: tx("She/Her"),
+  nonbinary: tx("They/Them"),
 };
 
 const personalInfoTypeMap: Record<string, string> = {

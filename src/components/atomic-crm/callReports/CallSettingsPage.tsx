@@ -18,6 +18,8 @@ import { getSupabaseClient } from "../providers/supabase/supabase";
 import type { Sale } from "../types";
 import { useCallReports } from "./useCallReports";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
+
 type Assignment = {
   id: number;
   extension: string;
@@ -30,7 +32,7 @@ type Assignment = {
 
 const day = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleDateString("en-US", {
+    ? new Date(iso).toLocaleDateString(dateLocale(), {
         timeZone: "America/New_York",
         month: "short",
         day: "numeric",
@@ -79,7 +81,9 @@ export const CallSettingsPage = () => {
 
   const add = async () => {
     if (!/^\d{2,6}$/.test(ext) || !who)
-      return notify("Extension and person are required", { type: "warning" });
+      return notify(tx("Extension and person are required"), {
+        type: "warning",
+      });
     setBusy(true);
     const db = getSupabaseClient();
     const start = new Date(`${from}T00:00:00`).toISOString();
@@ -103,9 +107,15 @@ export const CallSettingsPage = () => {
     });
     setBusy(false);
     if (error) return notify(error.message, { type: "error" });
-    notify(`Extension ${ext} now belongs to ${name(Number(who))}`, {
-      type: "success",
-    });
+    notify(
+      tx("Extension %{0} now belongs to %{1}", {
+        "0": ext,
+        "1": name(Number(who)),
+      }),
+      {
+        type: "success",
+      },
+    );
     setExt("");
     setWho("");
     setLabel("");
@@ -123,25 +133,28 @@ export const CallSettingsPage = () => {
 
   return (
     <div className="space-y-4 py-2 max-w-3xl" data-testid="call-settings">
-      <h1 className="text-2xl font-semibold">Phone extensions</h1>
+      <h1 className="text-2xl font-semibold">{tx("Phone extensions")}</h1>
       <p className="text-sm text-muted-foreground">
-        Admins only. Calls are credited to whoever held the extension on the day
-        of the call. Call reports are{" "}
-        {settings?.enabled ? "ON" : "OFF (not live)"}.
+        {tx(
+          "Admins only. Calls are credited to whoever held the extension on the day of the call. Call reports are",
+        )}{" "}
+        {settings?.enabled ? tx("ON") : tx("OFF (not live)")}.
       </p>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Who uses which extension</CardTitle>
+          <CardTitle className="text-base">
+            {tx("Who uses which extension")}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Extension</TableHead>
-                <TableHead>Person</TableHead>
-                <TableHead>Label</TableHead>
-                <TableHead>From</TableHead>
-                <TableHead>To</TableHead>
+                <TableHead>{tx("Extension")}</TableHead>
+                <TableHead>{tx("Person")}</TableHead>
+                <TableHead>{tx("Label")}</TableHead>
+                <TableHead>{tx("From")}</TableHead>
+                <TableHead>{tx("To")}</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -156,10 +169,10 @@ export const CallSettingsPage = () => {
                   <TableCell>{a.label}</TableCell>
                   <TableCell>{day(a.valid_from)}</TableCell>
                   <TableCell>{day(a.valid_to)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     {!a.valid_to && (
                       <Button size="sm" variant="ghost" onClick={() => end(a)}>
-                        End today
+                        {tx("End today")}
                       </Button>
                     )}
                   </TableCell>
@@ -172,12 +185,12 @@ export const CallSettingsPage = () => {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Give an extension to someone
+            {tx("Give an extension to someone")}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
           <div className="space-y-1">
-            <Label htmlFor="ea-ext">Extension</Label>
+            <Label htmlFor="ea-ext">{tx("Extension")}</Label>
             <Input
               id="ea-ext"
               value={ext}
@@ -186,14 +199,14 @@ export const CallSettingsPage = () => {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ea-who">Person</Label>
+            <Label htmlFor="ea-who">{tx("Person")}</Label>
             <select
               id="ea-who"
               className="h-9 w-full rounded-md border bg-background px-2 text-sm"
               value={who}
               onChange={(e) => setWho(e.target.value)}
             >
-              <option value="">Choose…</option>
+              <option value="">{tx("Choose…")}</option>
               {(sales ?? [])
                 .filter((s) => !s.disabled)
                 .map((s) => (
@@ -204,16 +217,16 @@ export const CallSettingsPage = () => {
             </select>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ea-label">Label</Label>
+            <Label htmlFor="ea-label">{tx("Label")}</Label>
             <Input
               id="ea-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="Sales 4"
+              placeholder={tx("Sales 4")}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ea-from">From</Label>
+            <Label htmlFor="ea-from">{tx("From")}</Label>
             <Input
               id="ea-from"
               type="date"
@@ -222,7 +235,7 @@ export const CallSettingsPage = () => {
             />
           </div>
           <Button onClick={add} disabled={busy}>
-            Save
+            {tx("Save")}
           </Button>
         </CardContent>
       </Card>

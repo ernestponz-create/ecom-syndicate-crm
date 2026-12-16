@@ -19,6 +19,8 @@ import {
 } from "../root/ConfigurationContext";
 import { defaultConfiguration } from "../root/defaultConfiguration";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const SECTIONS = [
   {
     id: "branding",
@@ -69,11 +71,14 @@ export const validateItemsInUse = (
     const duplicatesList = [...duplicates];
     return (
       messages?.duplicate?.(displayName, duplicatesList) ??
-      `Duplicate ${displayName}: ${duplicatesList.join(", ")}`
+      tx("Duplicate %{0}: %{1}", {
+        "0": displayName,
+        "1": duplicatesList.join(", "),
+      })
     );
   }
   // Check that no in-use value was removed (skip if deals haven't loaded)
-  if (!deals) return messages?.validating ?? "Validating…";
+  if (!deals) return messages?.validating ?? tx("Validating…");
   const values = new Set(slugs);
   const inUse = [
     ...new Set(
@@ -87,7 +92,10 @@ export const validateItemsInUse = (
   if (inUse.length > 0) {
     return (
       messages?.inUse?.(displayName, inUse) ??
-      `Cannot remove ${displayName} that are still used by deals: ${inUse.join(", ")}`
+      tx("Cannot remove %{0} that are still used by deals: %{1}", {
+        "0": displayName,
+        "1": inUse.join(", "),
+      })
     );
   }
   return undefined;
@@ -188,7 +196,7 @@ const SettingsFormFields = () => {
                   .getElementById(section.id)
                   ?.scrollIntoView({ behavior: "smooth" });
               }}
-              className="block w-full text-left px-3 py-1 text-sm rounded-md hover:text-foreground hover:bg-muted transition-colors"
+              className="block w-full text-start px-3 py-1 text-sm rounded-md hover:text-foreground hover:bg-muted transition-colors"
             >
               {translate(section.label, { smart_count: 2 })}
             </button>
@@ -298,7 +306,7 @@ const SettingsFormFields = () => {
       </div>
 
       {/* Sticky save button */}
-      <div className="fixed bottom-0 left-0 right-0 border-t bg-background p-4">
+      <div className="fixed bottom-0 start-0 end-0 border-t bg-background p-4">
         <div className="max-w-screen-xl mx-auto flex gap-8 px-4">
           <div className="hidden md:block w-48 shrink-0" />
           <div className="flex-1 min-w-0 max-w-2xl flex justify-between">
@@ -315,7 +323,7 @@ const SettingsFormFields = () => {
                 })
               }
             >
-              <RotateCcw className="h-4 w-4 mr-1" />
+              <RotateCcw className="h-4 w-4 me-1" />
               {translate("crm.settings.reset_defaults")}
             </Button>
             <div className="flex gap-2">
@@ -327,7 +335,7 @@ const SettingsFormFields = () => {
                 {translate("ra.action.cancel")}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                <Save className="h-4 w-4 mr-1" />
+                <Save className="h-4 w-4 me-1" />
                 {isSubmitting
                   ? translate("crm.settings.saving")
                   : translate("ra.action.save")}

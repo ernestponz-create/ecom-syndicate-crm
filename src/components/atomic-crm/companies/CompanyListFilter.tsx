@@ -6,6 +6,8 @@ import { SearchInput } from "@/components/admin/search-input";
 import { FilterCategory } from "../filters/FilterCategory";
 import { AccountManagerFilter } from "../sales/AccountManagerInput";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 // Companies here are mostly "<Name> (individual)" records created from leads, so the generic
 // Size / Sector filters were replaced with pipeline-oriented ones.
 export const CompanyListFilter = () => {
@@ -23,12 +25,12 @@ export const CompanyListFilter = () => {
       >
         <ToggleFilterButton
           className="w-full justify-between"
-          label="With deals"
+          label={tx("With deals")}
           value={{ "nb_deals@gt": 0 }}
         />
         <ToggleFilterButton
           className="w-full justify-between"
-          label="Without deals"
+          label={tx("Without deals")}
           value={{ nb_deals: 0 }}
         />
       </FilterCategory>

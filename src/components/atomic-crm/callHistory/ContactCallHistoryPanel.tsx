@@ -15,6 +15,8 @@ import {
   type PbxCallRow,
 } from "./callHistoryFormat";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const SHOW_FIRST = 5;
 
 /** Lead page, right-hand column: every call from the phone system for this lead, newest first. */
@@ -40,7 +42,9 @@ export const ContactCallHistoryPanel = () => {
 
   if (contactId == null) return null;
   if (isPending)
-    return <p className="text-sm text-muted-foreground">Loading calls…</p>;
+    return (
+      <p className="text-sm text-muted-foreground">{tx("Loading calls…")}</p>
+    );
   if (error)
     return (
       <p
@@ -56,7 +60,7 @@ export const ContactCallHistoryPanel = () => {
         className="text-sm text-muted-foreground"
         data-testid="call-panel-empty"
       >
-        No calls yet
+        {tx("No calls yet")}
       </p>
     );
 
@@ -64,8 +68,10 @@ export const ContactCallHistoryPanel = () => {
   return (
     <div data-testid="call-panel" className="space-y-3">
       <div className="text-xs text-muted-foreground">
-        {data.length === 1 ? "1 call" : `${data.length} calls`} · times are
-        Israel time
+        {data.length === 1
+          ? tx("1 call")
+          : tx("%{0} calls", { "0": data.length })}{" "}
+        {tx("· times are Israel time")}
       </div>
       <ol className="space-y-3">
         {shown.map((c) => {
@@ -108,7 +114,9 @@ export const ContactCallHistoryPanel = () => {
           className="h-7 px-2 text-xs"
           onClick={() => setAll((v) => !v)}
         >
-          {all ? "Show fewer" : `Show all ${data.length} calls`}
+          {all
+            ? tx("Show fewer")
+            : tx("Show all %{0} calls", { "0": data.length })}
         </Button>
       )}
     </div>

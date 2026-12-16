@@ -17,6 +17,8 @@ import {
 import type { Contact, Sale } from "../types";
 import { ClaimLeadButton } from "../leadFixes/ClaimLeadButton";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const NONE_VALUE = "__none__";
 
 const saleName = (sale: Sale) =>
@@ -82,18 +84,18 @@ export const ContactAssigneeSelector = ({
   return (
     <div className="flex flex-col gap-2">
       {showLabel ? (
-        <label className="text-sm font-medium leading-none">{label}</label>
+        <label className="text-sm font-medium leading-none">{tx(label)}</label>
       ) : null}
       <Select
         value={current || NONE_VALUE}
         onValueChange={assign}
         disabled={isSaving}
       >
-        <SelectTrigger className="w-full" aria-label={label}>
-          <SelectValue placeholder="Unassigned" />
+        <SelectTrigger className="w-full" aria-label={tx(label)}>
+          <SelectValue placeholder={tx("Unassigned")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE_VALUE}>Unassigned</SelectItem>
+          <SelectItem value={NONE_VALUE}>{tx("Unassigned")}</SelectItem>
           {(sales ?? []).map((sale) => (
             <SelectItem key={sale.id} value={String(sale.id)}>
               {saleName(sale)}
@@ -119,7 +121,7 @@ export const ContactAssigneeSelector = ({
           disabled={isSaving}
           onClick={() => assign(String(identity.id))}
         >
-          Assign to me
+          {tx("Assign to me")}
         </Button>
       ) : null}
     </div>

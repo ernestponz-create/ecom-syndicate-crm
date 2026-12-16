@@ -24,6 +24,8 @@ import { CallWithinBadge } from "./CallWithinBadge";
 import { useClaimBlocks } from "./useClaimBlocks";
 import { callResultLabel, savePendingCall } from "./callGuardStore";
 
+import { tx, formatDateTime } from "@/components/atomic-crm/i18n/tx";
+
 type CallResult = {
   id: number;
   contact_id: number;
@@ -38,7 +40,7 @@ type CallResult = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+  formatDateTime(new Date(iso), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -131,14 +133,17 @@ export const ContactCallPanel = () => {
           className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
           data-testid="unassigned-panel"
         >
-          <div className="font-medium">Unassigned lead: nobody owns it yet</div>
+          <div className="font-medium">
+            {tx("Unassigned lead: nobody owns it yet")}
+          </div>
           <div className="text-xs">
-            The first rep to press the button gets the lead.
+            {tx("The first rep to press the button gets the lead.")}
           </div>
           {blocked.has(Number(record.id)) ? (
             <div className="text-xs font-medium" data-testid="claim-blocked">
-              You already had this lead and cannot claim it again. An admin can
-              still assign it to you.
+              {tx(
+                "You already had this lead and cannot claim it again. An admin can still assign it to you.",
+              )}
             </div>
           ) : (
             <ClaimLeadButton
@@ -162,19 +167,24 @@ export const ContactCallPanel = () => {
           data-testid="claim-history"
         >
           {claims[0].outcome === "claimed"
-            ? `Claimed by ${claims[0].owner_name}`
-            : `Assigned to ${claims[0].owner_name} by ${claims[0].actor_name || "an admin"}`}
+            ? tx("Claimed by %{0}", { "0": claims[0].owner_name })
+            : tx("Assigned to %{0} by %{1}", {
+                "0": claims[0].owner_name,
+                "1": claims[0].actor_name || "an admin",
+              })}
           {" · "}
           {fmt(claims[0].at)}
           {claims[0].lead_age_seconds != null
-            ? ` · ${Math.max(1, Math.round(claims[0].lead_age_seconds / 60))} min after the lead arrived`
+            ? tx(" · %{0} min after the lead arrived", {
+                "0": Math.max(1, Math.round(claims[0].lead_age_seconds / 60)),
+              })
             : ""}
         </div>
       )}
       {phone ? (
         <LeadLocalTime phone={phone} />
       ) : (
-        <span className="text-muted-foreground">No phone number</span>
+        <span className="text-muted-foreground">{tx("No phone number")}</span>
       )}
 
       {record.phone_invalid && (
@@ -185,14 +195,14 @@ export const ContactCallPanel = () => {
           <AlertTriangle className="size-4 mt-0.5 shrink-0" />
           <div className="flex-1">
             <div className="font-medium">
-              Number flagged invalid: left out of the call list
+              {tx("Number flagged invalid: left out of the call list")}
             </div>
             <div className="text-xs">
               {record.phone_invalid_reason}
               {record.phone_invalid_at
                 ? ` · ${fmt(record.phone_invalid_at)}`
                 : ""}
-              . Editing the number clears it.
+              {tx(". Editing the number clears it.")}
             </div>
             {identity?.administrator && (
               <Button
@@ -221,7 +231,7 @@ export const ContactCallPanel = () => {
                   )
                 }
               >
-                Clear flag (admin)
+                {tx("Clear flag (admin)")}
               </Button>
             )}
           </div>
@@ -246,7 +256,7 @@ export const ContactCallPanel = () => {
         }
       >
         <PhoneCall className="size-4" />
-        Log call
+        {tx("Log call")}
       </Button>
 
       {results && results.length > 0 && (
@@ -259,7 +269,9 @@ export const ContactCallPanel = () => {
               <span className="text-muted-foreground text-xs">
                 {fmt(r.called_at)} · {repName(r.sales_id)}
                 {r.note ? ` · ${r.note}` : ""}
-                {r.next_step_at ? ` · Next step: ${fmt(r.next_step_at)}` : ""}
+                {r.next_step_at
+                  ? tx(" · Next step: %{0}", { "0": fmt(r.next_step_at) })
+                  : ""}
               </span>
             </li>
           ))}

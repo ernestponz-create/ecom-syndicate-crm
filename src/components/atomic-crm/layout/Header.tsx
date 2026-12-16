@@ -19,6 +19,9 @@ import { ImportPage } from "../misc/ImportPage";
 import { ChangelogPage } from "../misc/ChangelogPage";
 import { LeadNotificationsBell } from "../leadFixes/LeadNotificationsBell";
 import { useCallReports } from "../callReports/useCallReports";
+import { LanguageSwitch } from "../i18n/LanguageSwitch";
+
+import { tx } from "@/components/atomic-crm/i18n/tx";
 
 const Header = () => {
   const { darkModeLogo, lightModeLogo, title } = useConfigurationContext();
@@ -82,25 +85,25 @@ const Header = () => {
                     isActive={currentPath === "/contacts"}
                   />
                   <NavigationTab
-                    label="Meetings"
+                    label={tx("Meetings")}
                     to="/meetings"
                     isActive={currentPath === "/meetings"}
                   />
                   <NavigationTab
-                    label="Call check"
+                    label={tx("Call check")}
                     to="/call-check"
                     isActive={currentPath === "/call-check"}
                   />
                   {callReportsAdmin && (
                     <NavigationTab
-                      label="Team report"
+                      label={tx("Team report")}
                       to="/team-report"
                       isActive={currentPath === "/team-report"}
                     />
                   )}
                   {callReportsAdmin && (
                     <NavigationTab
-                      label="Cadence timing"
+                      label={tx("Cadence timing")}
                       to="/cadence-timing"
                       isActive={currentPath === "/cadence-timing"}
                     />
@@ -109,6 +112,7 @@ const Header = () => {
               </div>
               <div className="flex items-center gap-1">
                 <LeadNotificationsBell />
+                <LanguageSwitch />
                 <ThemeModeToggle />
                 <RefreshButton />
                 <UserMenu>
@@ -211,7 +215,7 @@ const EmailTemplatesMenu = () => {
     <DropdownMenuItem asChild onClick={userMenuContext.onClose}>
       <Link to="/email-templates" className="flex items-center gap-2">
         <Mail />
-        Email templates
+        {tx("Email templates")}
       </Link>
     </DropdownMenuItem>
   );
@@ -226,7 +230,7 @@ const PhoneExtensionsMenu = () => {
     <DropdownMenuItem asChild onClick={userMenuContext.onClose}>
       <Link to="/call-settings" className="flex items-center gap-2">
         <Phone />
-        Phone extensions
+        {tx("Phone extensions")}
       </Link>
     </DropdownMenuItem>
   );

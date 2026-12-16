@@ -28,6 +28,8 @@ import { CallWithinBadge } from "../leadFixes/CallWithinBadge";
 import { useClaimBlocks } from "../leadFixes/useClaimBlocks";
 import { StatusBadge } from "../misc/StatusBadge";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const ContactListContent = () => {
   const translate = useTranslate();
   const {
@@ -117,7 +119,7 @@ const ContactItemContent = ({
     : null;
 
   return (
-    <div className="flex flex-row items-center pl-3 pr-5 py-3 hover:bg-muted/60 transition-colors first:rounded-t-xl last:rounded-b-xl">
+    <div className="flex flex-row items-center ps-3 pe-5 py-3 hover:bg-muted/60 transition-colors first:rounded-t-xl last:rounded-b-xl">
       <div
         className="px-4 py-3 flex items-center cursor-pointer"
         onClick={(e) => handleToggleItem(contact.id, e)}
@@ -140,7 +142,7 @@ const ContactItemContent = ({
                 className="rounded-full border border-red-400 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800"
                 data-testid="urgent-follow-up-label"
               >
-                Urgent follow-up
+                {tx("Urgent follow-up")}
               </span>
             )}
           </div>
@@ -167,7 +169,7 @@ const ContactItemContent = ({
           <StatusBadge status={contact.status} />
         </div>
         {contact.last_seen && (
-          <div className="text-right ml-4 w-48 shrink-0">
+          <div className="text-end ms-4 w-48 shrink-0">
             <div
               className="text-sm text-muted-foreground"
               title={contact.last_seen}
@@ -210,7 +212,7 @@ export const ContactListContentMobile = () => {
             key={index}
             className="flex flex-row items-center py-2 hover:bg-muted transition-colors first:rounded-t-xl last:rounded-b-xl"
           >
-            <div className="flex flex-row gap-4 items-center mr-4">
+            <div className="flex flex-row gap-4 items-center me-4">
               <Skeleton className="w-10 h-10 rounded-full" />
             </div>
             <div className="flex-1 min-w-0">
@@ -276,13 +278,13 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
               <div className="font-medium flex flex-wrap items-center gap-2">
                 <RecordRepresentation />
                 {contact.urgent_follow_up && (
-              <span
-                className="rounded-full border border-red-400 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800"
-                data-testid="urgent-follow-up-label"
-              >
-                Urgent follow-up
-              </span>
-            )}
+                  <span
+                    className="rounded-full border border-red-400 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800"
+                    data-testid="urgent-follow-up-label"
+                  >
+                    {tx("Urgent follow-up")}
+                  </span>
+                )}
               </div>
             </div>
             <ContactAssigneeLabel salesId={contact.sales_id} />
@@ -312,7 +314,7 @@ const ContactListClaim = ({ contact }: { contact: Contact }) => {
   const blocked = useClaimBlocks();
   if (contact.sales_id != null) {
     return contact.call_deadline_at && !contact.phone_invalid ? (
-      <div className="shrink-0 pr-2">
+      <div className="shrink-0 pe-2">
         <CallWithinBadge
           deadline={contact.call_deadline_at}
           timezone={contact.call_window_tz}
@@ -323,15 +325,15 @@ const ContactListClaim = ({ contact }: { contact: Contact }) => {
   if (blocked.has(Number(contact.id))) {
     return (
       <div
-        className="shrink-0 pr-2 text-xs text-muted-foreground max-w-[11rem] text-right"
+        className="shrink-0 pe-2 text-xs text-muted-foreground max-w-[11rem] text-end"
         data-testid="claim-blocked"
       >
-        You already had this lead and cannot claim it again
+        {tx("You already had this lead and cannot claim it again")}
       </div>
     );
   }
   return (
-    <div className="shrink-0 pr-2">
+    <div className="shrink-0 pe-2">
       <ClaimLeadButton
         contactId={contact.id}
         contactName={`${contact.first_name} ${contact.last_name && contact.last_name !== "-" ? contact.last_name : ""}`.trim()}
@@ -344,14 +346,14 @@ const ContactListPhone = ({ contact }: { contact: Contact }) => {
   const number = getPrimaryPhoneNumber(contact.phone_jsonb);
   if (!number) return null;
   return (
-    <div className="shrink-0 text-sm pr-2 flex flex-col items-end gap-0.5">
+    <div className="shrink-0 text-sm pe-2 flex flex-col items-end gap-0.5">
       <PhoneLink number={number} className="text-sm" contact={contact} />
       {contact.phone_invalid ? (
         <span
           className="text-xs font-medium text-red-600"
           data-testid="list-invalid-badge"
         >
-          Invalid number
+          {tx("Invalid number")}
         </span>
       ) : (
         <LeadLocalTime phone={number} compact />
@@ -378,7 +380,7 @@ const ContactAssigneeLabel = ({
           Unassigned: first to claim gets it
         </span>
       ) : (
-        `Assigned to ${name || "…"}`
+        tx("Assigned to %{0}", { "0": name || "…" })
       )}
     </div>
   );

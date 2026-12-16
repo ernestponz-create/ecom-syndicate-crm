@@ -4,31 +4,33 @@ import { Badge } from "@/components/ui/badge";
 import type { Contact } from "../types";
 import { getLeadFieldLabel, leadFieldGroups } from "./leadFields";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const fieldGroups = [
-  { key: "lead_source" as const, label: "Lead source" },
+  { key: "lead_source" as const, label: tx("Lead source") },
   ...leadFieldGroups,
 ];
 
 // Ad tracking (UTM) tags saved by lead-intake. Read-only; empty tags are hidden.
 const adTrackingFields = [
-  { key: "utm_source" as const, label: "Source" },
-  { key: "utm_medium" as const, label: "Medium" },
-  { key: "utm_campaign" as const, label: "Campaign" },
-  { key: "utm_content" as const, label: "Ad" },
-  { key: "utm_term" as const, label: "Keyword" },
+  { key: "utm_source" as const, label: tx("Source") },
+  { key: "utm_medium" as const, label: tx("Medium") },
+  { key: "utm_campaign" as const, label: tx("Campaign") },
+  { key: "utm_content" as const, label: tx("Ad") },
+  { key: "utm_term" as const, label: tx("Keyword") },
 ];
 
 const touchFields = [
-  { key: "channel", label: "Channel" },
-  { key: "campaign_name", label: "Campaign" },
-  { key: "adset_name", label: "Ad set" },
-  { key: "ad_name", label: "Ad" },
-  { key: "form_name", label: "Form" },
+  { key: "channel", label: tx("Channel") },
+  { key: "campaign_name", label: tx("Campaign") },
+  { key: "adset_name", label: tx("Ad set") },
+  { key: "ad_name", label: tx("Ad") },
+  { key: "form_name", label: tx("Form") },
   { key: "fbclid", label: "fbclid" },
 ] as const;
 
 const extraFields = [
-  { key: "meta_lead_id" as const, label: "Meta lead ID" },
+  { key: "meta_lead_id" as const, label: tx("Meta lead ID") },
   { key: "fbc" as const, label: "fbc" },
   { key: "fbp" as const, label: "fbp" },
 ];
@@ -60,8 +62,8 @@ const TouchRows = ({
           key={row.key}
           className="flex flex-row items-baseline justify-between gap-2"
         >
-          <span className="text-muted-foreground">{row.label}</span>
-          <span className="text-right break-all">{row.value}</span>
+          <span className="text-muted-foreground">{tx(row.label)}</span>
+          <span className="text-end break-all">{row.value}</span>
         </div>
       ))}
     </div>
@@ -89,15 +91,15 @@ const AdTracking = ({ record }: { record: Contact }) => {
   return (
     <div className="flex flex-col gap-1.5 mt-4 pt-3 border-t">
       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        Ad tracking
+        {tx("Ad tracking")}
       </span>
       {rows.map((row) => (
         <div
           key={row.key}
           className="flex flex-row items-baseline justify-between gap-2"
         >
-          <span className="text-muted-foreground">{row.label}</span>
-          <span className="text-right break-all">{row.value}</span>
+          <span className="text-muted-foreground">{tx(row.label)}</span>
+          <span className="text-end break-all">{row.value}</span>
         </div>
       ))}
       {extras.map((row) => (
@@ -105,12 +107,12 @@ const AdTracking = ({ record }: { record: Contact }) => {
           key={row.key}
           className="flex flex-row items-baseline justify-between gap-2"
         >
-          <span className="text-muted-foreground">{row.label}</span>
-          <span className="text-right break-all">{row.value}</span>
+          <span className="text-muted-foreground">{tx(row.label)}</span>
+          <span className="text-end break-all">{row.value}</span>
         </div>
       ))}
-      <TouchRows label="First touch" touch={record.first_touch} />
-      <TouchRows label="Last touch" touch={record.last_touch} />
+      <TouchRows label={tx("First touch")} touch={record.first_touch} />
+      <TouchRows label={tx("Last touch")} touch={record.last_touch} />
     </div>
   );
 };
@@ -145,7 +147,7 @@ export const ContactLeadInfo = () => {
               key={row.key}
               className="flex flex-row items-center justify-between gap-2"
             >
-              <span className="text-muted-foreground">{row.label}</span>
+              <span className="text-muted-foreground">{tx(row.label)}</span>
               <Badge variant="secondary" className="font-normal">
                 {row.value}
               </Badge>
@@ -154,7 +156,7 @@ export const ContactLeadInfo = () => {
         </div>
       ) : (
         <span className="text-muted-foreground text-sm">
-          No lead details yet.
+          {tx("No lead details yet.")}
         </span>
       )}
       {isAdmin ? <AdTracking record={record} /> : null}

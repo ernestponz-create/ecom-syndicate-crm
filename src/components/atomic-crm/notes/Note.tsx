@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import { Markdown } from "../misc/Markdown";
+import { isRtl } from "@/components/atomic-crm/i18n/tx";
 import { RelativeDate } from "../misc/RelativeDate";
 import { StatusBadge } from "../misc/StatusBadge";
 import type { ContactNote, DealNote } from "../types";
@@ -113,7 +114,7 @@ export const Note = ({
             { name: salesName },
           )}{" "}
           {showStatus && note.status && (
-            <StatusBadge className="ml-2" status={note.status} />
+            <StatusBadge className="ms-2" status={note.status} />
           )}
         </div>
         <span className={`${isHover ? "visible" : "invisible"}`}>
@@ -185,6 +186,7 @@ export const Note = ({
           {note.text && (
             <div
               ref={contentRef}
+              dir={isRtl() ? "auto" : undefined}
               className={cn(
                 "overflow-hidden transition-[max-height] duration-300 ease-in-out",
                 isExpanded ? "max-h-[5000px]" : "max-h-46",

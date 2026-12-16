@@ -8,6 +8,8 @@ import { LogCallDialog } from "../leadFixes/LogCallDialog";
 import { useCallReports } from "./useCallReports";
 import { loadPendingCall } from "../leadFixes/callGuardStore";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 type Pending = {
   call_uniqueid: string;
   contact_id: number;
@@ -96,11 +98,14 @@ export const PendingOutcomesHost = () => {
     >
       <ClipboardCheck className="size-4 text-amber-700" />
       <span>
-        Pick an outcome for your call with <strong>{target.contactName}</strong>
-        {pending && pending.length > 1 ? ` (+${pending.length - 1} more)` : ""}
+        {tx("Pick an outcome for your call with")}{" "}
+        <strong>{target.contactName}</strong>
+        {pending && pending.length > 1
+          ? tx(" (+%{0} more)", { "0": pending.length - 1 })
+          : ""}
       </span>
       <Button size="sm" onClick={() => setSnoozed(null)}>
-        Pick now
+        {tx("Pick now")}
       </Button>
     </div>
   );

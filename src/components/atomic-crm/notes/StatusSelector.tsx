@@ -12,6 +12,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useConfigurationContext } from "../root/ConfigurationContext";
 import { Translate, useTranslate } from "ra-core";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const NONE_VALUE = "__none__";
 
 type StatusSelectorProps = {
@@ -53,7 +55,7 @@ export const StatusSelector = ({
                   className="inline-block w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: selectedOption.color }}
                 />
-                {selectedOption.label}
+                {tx(selectedOption.label)}
               </>
             ) : (
               noneLabel
@@ -73,7 +75,7 @@ export const StatusSelector = ({
           <option value="">{noneLabel}</option>
           {noteStatuses.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {tx(opt.label)}
             </option>
           ))}
         </select>
@@ -101,7 +103,7 @@ export const StatusSelector = ({
       <SelectContent>
         <SelectItem value={NONE_VALUE}>
           <Translate i18nKey="resources.contacts.background.status_none">
-            None
+            {tx("None")}
           </Translate>
         </SelectItem>
         {noteStatuses.map((statusOption) => (
@@ -111,7 +113,7 @@ export const StatusSelector = ({
                 className="inline-block w-2.5 h-2.5 rounded-full"
                 style={{ backgroundColor: statusOption.color }}
               />
-              {statusOption.label}
+              {tx(statusOption.label)}
             </div>
           </SelectItem>
         ))}

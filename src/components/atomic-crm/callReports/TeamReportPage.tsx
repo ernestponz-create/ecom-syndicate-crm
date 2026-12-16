@@ -16,6 +16,8 @@ import { getSupabaseClient } from "../providers/supabase/supabase";
 import { fmtDuration, rangeFor, type RangeKey } from "./callReportsFlag";
 import { useCallReports } from "./useCallReports";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 type PersonRow = {
   sales_id: number;
   name: string;
@@ -33,10 +35,10 @@ type PersonRow = {
 type FunnelRow = { step: string; label: string; leads: number; sort: number };
 
 const RANGES: { key: RangeKey; label: string }[] = [
-  { key: "today", label: "Today" },
-  { key: "7d", label: "7 days" },
-  { key: "30d", label: "30 days" },
-  { key: "custom", label: "Custom" },
+  { key: "today", label: tx("Today") },
+  { key: "7d", label: tx("7 days") },
+  { key: "30d", label: tx("30 days") },
+  { key: "custom", label: tx("Custom") },
 ];
 
 const todayYmd = () =>
@@ -105,7 +107,7 @@ export const TeamReportPage = () => {
   return (
     <div className="space-y-4 py-2" data-testid="team-report">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold mr-4">Team report</h1>
+        <h1 className="text-2xl font-semibold me-4">{tx("Team report")}</h1>
         {RANGES.map((x) => (
           <Button
             key={x.key}
@@ -113,7 +115,7 @@ export const TeamReportPage = () => {
             variant={range === x.key ? "default" : "outline"}
             onClick={() => setRange(x.key)}
           >
-            {x.label}
+            {tx(x.label)}
           </Button>
         ))}
         {range === "custom" && (
@@ -124,7 +126,7 @@ export const TeamReportPage = () => {
               onChange={(e) => setFrom(e.target.value)}
               className="h-8 w-40"
             />
-            to
+            {tx("to")}
             <Input
               type="date"
               value={to}
@@ -139,9 +141,9 @@ export const TeamReportPage = () => {
           onChange={(e) =>
             setPerson(e.target.value ? Number(e.target.value) : null)
           }
-          aria-label="Person"
+          aria-label={tx("Person")}
         >
-          <option value="">Everyone</option>
+          <option value="">{tx("Everyone")}</option>
           {(rows.data ?? []).map((p) => (
             <option key={p.sales_id} value={p.sales_id}>
               {p.name}
@@ -150,28 +152,33 @@ export const TeamReportPage = () => {
         </select>
       </div>
       <p className="text-xs text-muted-foreground">
-        Admins only. Times in New York time. A call counts as answered from{" "}
-        {settings?.min_talk_seconds ?? 10}s of talk time (shorter pick-ups are
-        mostly voicemail greetings). "Booked" = Booked call outcomes.
+        {tx(
+          "Admins only. Times in New York time. A call counts as answered from",
+        )}{" "}
+        {settings?.min_talk_seconds ?? 10}
+        {tx(
+          's of talk time (shorter pick-ups are mostly voicemail greetings). "Booked" = Booked call outcomes.',
+        )}
       </p>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Lead funnel{personName ? `: ${personName}` : ""}
+            {tx("Lead funnel")}
+            {personName ? `: ${personName}` : ""}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-1.5">
           {(funnel.data ?? []).map((f) => (
             <div key={f.step} className="flex items-center gap-3 text-sm">
-              <span className="w-44 shrink-0">{f.label}</span>
+              <span className="w-44 shrink-0">{tx(f.label)}</span>
               <div className="h-5 flex-1 rounded bg-muted">
                 <div
                   className="h-5 rounded bg-primary/70"
                   style={{ width: `${(100 * f.leads) / max}%` }}
                 />
               </div>
-              <span className="w-10 text-right tabular-nums">{f.leads}</span>
+              <span className="w-10 text-end tabular-nums">{f.leads}</span>
             </div>
           ))}
           {funnel.error && (
@@ -184,21 +191,23 @@ export const TeamReportPage = () => {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Per person</CardTitle>
+          <CardTitle className="text-base">{tx("Per person")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Person</TableHead>
-                <TableHead className="text-right">Calls</TableHead>
-                <TableHead className="text-right">Calls / day</TableHead>
-                <TableHead className="text-right">Connect rate</TableHead>
-                <TableHead className="text-right">Talk time</TableHead>
-                <TableHead className="text-right">Avg talk</TableHead>
-                <TableHead className="text-right">Leads worked</TableHead>
-                <TableHead className="text-right">Booked</TableHead>
-                <TableHead className="text-right">Missing outcomes</TableHead>
+                <TableHead>{tx("Person")}</TableHead>
+                <TableHead className="text-end">{tx("Calls")}</TableHead>
+                <TableHead className="text-end">{tx("Calls / day")}</TableHead>
+                <TableHead className="text-end">{tx("Connect rate")}</TableHead>
+                <TableHead className="text-end">{tx("Talk time")}</TableHead>
+                <TableHead className="text-end">{tx("Avg talk")}</TableHead>
+                <TableHead className="text-end">{tx("Leads worked")}</TableHead>
+                <TableHead className="text-end">{tx("Booked")}</TableHead>
+                <TableHead className="text-end">
+                  {tx("Missing outcomes")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -211,58 +220,58 @@ export const TeamReportPage = () => {
                   }
                 >
                   <TableCell className="font-medium">{p.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {p.calls}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {p.calls_per_day}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {p.connect_rate == null ? "–" : `${p.connect_rate}%`}
                     <span className="text-muted-foreground">
                       {" "}
                       ({p.answered})
                     </span>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {fmtDuration(Number(p.talk_seconds))}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {fmtDuration(p.avg_talk_seconds)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {p.leads_worked}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-end tabular-nums">
                     {p.booked}
                   </TableCell>
                   <TableCell
-                    className={`text-right tabular-nums ${p.missing_outcomes ? "text-destructive font-semibold" : ""}`}
+                    className={`text-end tabular-nums ${p.missing_outcomes ? "text-destructive font-semibold" : ""}`}
                   >
                     {p.missing_outcomes}
                   </TableCell>
                 </TableRow>
               ))}
               <TableRow className="font-semibold">
-                <TableCell>Total</TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell>{tx("Total")}</TableCell>
+                <TableCell className="text-end tabular-nums">
                   {totals.calls}
                 </TableCell>
                 <TableCell />
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-end tabular-nums">
                   {totals.calls
                     ? `${Math.round((100 * totals.answered) / totals.calls)}%`
                     : "–"}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-end tabular-nums">
                   {fmtDuration(totals.talk)}
                 </TableCell>
                 <TableCell />
                 <TableCell />
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-end tabular-nums">
                   {totals.booked}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-end tabular-nums">
                   {totals.missing}
                 </TableCell>
               </TableRow>
@@ -274,8 +283,9 @@ export const TeamReportPage = () => {
             </p>
           )}
           <p className="mt-2 text-xs text-muted-foreground">
-            Calls / day counts only days the person made calls. Click a row for
-            that person's funnel.
+            {tx(
+              "Calls / day counts only days the person made calls. Click a row for that person's funnel.",
+            )}
           </p>
         </CardContent>
       </Card>

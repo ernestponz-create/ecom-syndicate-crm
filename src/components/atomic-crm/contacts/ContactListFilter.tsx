@@ -23,6 +23,8 @@ import {
   temperatureValues,
 } from "./leadFields";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 // Distinct quiz-type lead sources found in the data ('quiz', 'quiz-v2', ...).
 const useQuizSources = (): string[] => {
   const { data } = useGetList("contacts", {
@@ -64,7 +66,7 @@ export const ContactListFilter = () => {
             className="w-auto md:w-full justify-between h-10 md:h-8"
             label={
               <span>
-                {status.label} <Status status={status.value} />
+                {tx(status.label)} <Status status={status.value} />
               </span>
             }
             value={{ status: status.value }}
@@ -127,10 +129,14 @@ export const ContactListFilter = () => {
         />
       </FilterCategory>
 
-      <FilterCategory icon={<Flame />} label="Follow-up">
+      <FilterCategory icon={<Flame />} label={tx("Follow-up")}>
         <ToggleFilterButton
           className="w-full justify-between h-10 md:h-8 font-semibold text-red-700"
-          label={<span data-testid="urgent-follow-up-filter">Urgent follow-up</span>}
+          label={
+            <span data-testid="urgent-follow-up-filter">
+              {tx("Urgent follow-up")}
+            </span>
+          }
           value={{ urgent_follow_up: true }}
           size={isMobile ? "lg" : undefined}
         />
@@ -250,7 +256,7 @@ export const ContactListFilterSummary = () => {
           className="w-auto justify-between h-8"
           label={
             <span>
-              {status.label} <Status status={status.value} />
+              {tx(status.label)} <Status status={status.value} />
             </span>
           }
           value={{ status: status.value }}

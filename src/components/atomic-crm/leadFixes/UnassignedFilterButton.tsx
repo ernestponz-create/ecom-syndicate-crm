@@ -1,6 +1,8 @@
 import { useGetList } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const useUnassignedCount = () => {
   const { total } = useGetList(
     "contacts",
@@ -26,7 +28,8 @@ export const UnassignedFilterButton = ({
       className="w-auto md:w-full max-w-full justify-between h-10 md:h-8 font-semibold"
       label={
         <span data-testid="unassigned-filter">
-          Unassigned{n > 0 ? ` (${n})` : ""}
+          {tx("Unassigned")}
+          {n > 0 ? ` (${n})` : ""}
         </span>
       }
       size={size}

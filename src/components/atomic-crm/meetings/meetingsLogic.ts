@@ -1,3 +1,4 @@
+import { dateLocale } from "@/components/atomic-crm/i18n/tx";
 export type Meeting = {
   id: number;
   contact_id: number;
@@ -55,7 +56,7 @@ export function formatMeetingTime(
 ): { text: string; zone: string } | null {
   try {
     const d = new Date(iso);
-    const text = new Intl.DateTimeFormat("en-US", {
+    const text = new Intl.DateTimeFormat(dateLocale(), {
       timeZone,
       weekday: "short",
       month: "short",

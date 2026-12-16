@@ -16,6 +16,8 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 type LeadNotification = {
   id: number;
   contact_id: number;
@@ -29,10 +31,12 @@ const ago = (iso: string) => {
     0,
     Math.round((Date.now() - new Date(iso).getTime()) / 60000),
   );
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
+  if (m < 1) return tx("just now");
+  if (m < 60) return tx("%{0} min ago", { "0": m });
   const h = Math.floor(m / 60);
-  return h < 24 ? `${h} h ago` : `${Math.floor(h / 24)} d ago`;
+  return h < 24
+    ? tx("%{0} h ago", { "0": h })
+    : tx("%{0} d ago", { "0": Math.floor(h / 24) });
 };
 
 /** Speed to lead: the assigned rep's unread "new lead" notices + their calls missing a result. */
@@ -84,24 +88,30 @@ export const LeadNotificationsBell = ({
       if (freshStale.length) {
         notify(
           freshStale.length === 1
-            ? "A lead of yours has had no activity for 14 days"
-            : `${freshStale.length} of your leads have had no activity for 14 days`,
+            ? tx("A lead of yours has had no activity for 14 days")
+            : tx("%{0} of your leads have had no activity for 14 days", {
+                "0": freshStale.length,
+              }),
           { type: "info" },
         );
       }
       if (freshUn.length) {
         notify(
           freshUn.length === 1
-            ? "New unassigned lead: open the bell and claim it"
-            : `${freshUn.length} new unassigned leads: claim one`,
+            ? tx("New unassigned lead: open the bell and claim it")
+            : tx("%{0} new unassigned leads: claim one", {
+                "0": freshUn.length,
+              }),
           { type: "info" },
         );
       }
       if (freshMine.length) {
         notify(
           freshMine.length === 1
-            ? "New lead assigned to you: call them now"
-            : `${freshMine.length} new leads assigned to you: call them now`,
+            ? tx("New lead assigned to you: call them now")
+            : tx("%{0} new leads assigned to you: call them now", {
+                "0": freshMine.length,
+              }),
           { type: "info" },
         );
       }
@@ -115,7 +125,7 @@ export const LeadNotificationsBell = ({
     const c = contacts?.find((x) => x?.id === id);
     return c
       ? `${c.first_name ?? ""} ${c.last_name && c.last_name !== "-" ? c.last_name : ""}`.trim()
-      : "Lead";
+      : tx("Lead");
   };
 
   return (
@@ -125,13 +135,13 @@ export const LeadNotificationsBell = ({
           variant="ghost"
           size="icon"
           className={cn("relative", className)}
-          aria-label={`Notifications (${count})`}
+          aria-label={tx("Notifications (%{0})", { "0": count })}
           data-testid="lead-bell"
         >
           <Bell className="size-5" />
           {count > 0 && (
             <span
-              className="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[0.7rem] leading-5 text-center"
+              className="absolute -top-0.5 -end-0.5 min-w-5 h-5 px-1 rounded-full bg-red-600 text-white text-[0.7rem] leading-5 text-center"
               data-testid="lead-bell-count"
             >
               {count}
@@ -145,7 +155,7 @@ export const LeadNotificationsBell = ({
         data-testid="lead-bell-panel"
       >
         <div className="flex items-center justify-between px-3 py-2 border-b">
-          <span className="font-semibold text-sm">Your new leads</span>
+          <span className="font-semibold text-sm">{tx("Your new leads")}</span>
           {unread && unread.length > 0 && (
             <Button
               variant="link"
@@ -160,7 +170,7 @@ export const LeadNotificationsBell = ({
                 })
               }
             >
-              Mark all read
+              {tx("Mark all read")}
             </Button>
           )}
         </div>
@@ -170,8 +180,9 @@ export const LeadNotificationsBell = ({
             className="flex items-center gap-2 px-3 py-2 border-b text-sm text-red-700 dark:text-red-300 hover:bg-muted"
           >
             <PhoneMissed className="size-4" />
-            {missingResults} call{missingResults === 1 ? "" : "s"} in the phone
-            log with no result: log them
+            {missingResults} {tx("call")}
+            {missingResults === 1 ? "" : "s"}{" "}
+            {tx("in the phone log with no result: log them")}
           </Link>
         )}
         {unread && unread.length > 0 ? (
@@ -193,21 +204,21 @@ export const LeadNotificationsBell = ({
                 >
                   <div className="font-medium">
                     {n.kind === "stale"
-                      ? "No activity for 14 days: "
+                      ? tx("No activity for 14 days: ")
                       : n.kind === "assigned"
-                        ? "Assigned to you: "
+                        ? tx("Assigned to you: ")
                         : n.kind === "unassigned"
-                          ? "Unassigned lead: "
-                          : "New lead: "}
+                          ? tx("Unassigned lead: ")
+                          : tx("New lead: ")}
                     {nameOf(n.contact_id)}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {ago(n.created_at)} ·{" "}
                     {n.kind === "unassigned"
-                      ? "first to press Assign to me gets it"
+                      ? tx("first to press Assign to me gets it")
                       : n.kind === "stale"
-                        ? "call them or log why not"
-                        : "call now"}
+                        ? tx("call them or log why not")
+                        : tx("call now")}
                   </div>
                 </Link>
               </li>
@@ -215,13 +226,13 @@ export const LeadNotificationsBell = ({
           </ul>
         ) : (
           <div className="px-3 py-4 text-sm text-muted-foreground">
-            No new leads waiting.
+            {tx("No new leads waiting.")}
           </div>
         )}
         <div className="px-3 py-2 border-t text-xs text-muted-foreground">
-          Turn on phone alerts on the Dashboard to get these instantly.{" "}
+          {tx("Turn on phone alerts on the Dashboard to get these instantly.")}{" "}
           <Link className="underline" to="/call-check">
-            Call check
+            {tx("Call check")}
           </Link>
         </div>
       </PopoverContent>

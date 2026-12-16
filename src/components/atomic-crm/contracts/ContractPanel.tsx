@@ -31,6 +31,8 @@ import {
   type ContractSettingsRow,
 } from "./contractStatus";
 
+import { tx, formatDateTime } from "@/components/atomic-crm/i18n/tx";
+
 type EventRow = {
   id: number;
   event: string;
@@ -39,27 +41,27 @@ type EventRow = {
 };
 
 const EVENT_LABEL: Record<string, string> = {
-  sent: "Sent",
-  provider_signed: "Gavriel signed",
-  lead_signed: "Lead signed",
-  completed: "Fully signed",
-  declined: "Declined",
-  expired: "Expired",
-  failed: "Could not send",
+  sent: tx("Sent"),
+  provider_signed: tx("Gavriel signed"),
+  lead_signed: tx("Lead signed"),
+  completed: tx("Fully signed"),
+  declined: tx("Declined"),
+  expired: tx("Expired"),
+  failed: tx("Could not send"),
 };
 const STATUS_LABEL: Record<string, string> = {
-  sending: "Sending",
-  sent: "Sent",
-  provider_signed: "Gavriel signed",
-  lead_signed: "Lead signed",
-  completed: "Signed",
-  declined: "Declined",
-  expired: "Expired",
-  failed: "Failed",
+  sending: tx("Sending"),
+  sent: tx("Sent"),
+  provider_signed: tx("Gavriel signed"),
+  lead_signed: tx("Lead signed"),
+  completed: tx("Signed"),
+  declined: tx("Declined"),
+  expired: tx("Expired"),
+  failed: tx("Failed"),
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+  formatDateTime(new Date(iso), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -183,7 +185,9 @@ export const ContractPanel = () => {
       setOpen(false);
       queryClient.invalidateQueries();
       notify(
-        `Contract sent. Gavriel signs first, then ${name || "the lead"} gets it.`,
+        tx("Contract sent. Gavriel signs first, then %{0} gets it.", {
+          "0": name || "the lead",
+        }),
         { type: "success" },
       );
     } finally {
@@ -208,7 +212,7 @@ export const ContractPanel = () => {
           data-testid="send-contract-button"
         >
           <FileSignature className="size-4" />
-          {latest && !active ? "Send contract again" : "Send contract"}
+          {latest && !active ? tx("Send contract again") : tx("Send contract")}
         </Button>
         {disabledWhy && (
           <div
@@ -232,20 +236,25 @@ export const ContractPanel = () => {
       <Dialog open={open} onOpenChange={(v) => !busy && setOpen(v)}>
         <DialogContent data-testid="send-contract-dialog">
           <DialogHeader>
-            <DialogTitle>Send contract to {name || email}?</DialogTitle>
+            <DialogTitle>
+              {tx("Send contract to")} {name || email}?
+            </DialogTitle>
             <DialogDescription>
-              The agreement is filled in with this lead's details (name, email,
-              phone, company and address if we have them) and the plan and fee.
-              Gavriel signs first and gets the email now; {name || "the lead"}{" "}
-              gets their email at <b>{email}</b> as soon as Gavriel has signed.
-              The lead types their address when they sign, if we do not already
-              have it.
+              {tx(
+                "The agreement is filled in with this lead's details (name, email, phone, company and address if we have them) and the plan and fee. Gavriel signs first and gets the email now;",
+              )}{" "}
+              {name || tx("the lead")} {tx("gets their email at")}{" "}
+              <b>{email}</b>{" "}
+              {tx(
+                "as soon as Gavriel has signed. The lead types their address when they sign, if we do not already have it.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-1">
             <div className="flex flex-col gap-2">
               <Label htmlFor="send-contract-effective-date">
-                Effective date <span className="text-destructive">*</span>
+                {tx("Effective date")}{" "}
+                <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="send-contract-effective-date"
@@ -258,7 +267,8 @@ export const ContractPanel = () => {
             </div>
             <div className="flex flex-col gap-2">
               <Label>
-                Payment option <span className="text-destructive">*</span>
+                {tx("Payment option")}{" "}
+                <span className="text-destructive">*</span>
               </Label>
               <RadioGroup
                 value={paymentOption}
@@ -276,8 +286,8 @@ export const ContractPanel = () => {
                     className="mt-0.5"
                   />
                   <span>
-                    <span className="font-medium">Option A</span> — paid in
-                    full: $10,000 upfront on signing
+                    <span className="font-medium">{tx("Option A")}</span>{" "}
+                    {tx("— paid in full: $10,000 upfront on signing")}
                   </span>
                 </label>
                 <label className="flex items-start gap-2 text-sm cursor-pointer">
@@ -288,8 +298,8 @@ export const ContractPanel = () => {
                     className="mt-0.5"
                   />
                   <span>
-                    <span className="font-medium">Option B</span> — $5,000
-                    upfront, then 12 monthly installments
+                    <span className="font-medium">{tx("Option B")}</span>{" "}
+                    {tx("— $5,000 upfront, then 12 monthly installments")}
                   </span>
                 </label>
               </RadioGroup>
@@ -310,7 +320,7 @@ export const ContractPanel = () => {
               disabled={busy}
               onClick={() => setOpen(false)}
             >
-              Cancel
+              {tx("Cancel")}
             </Button>
             <Button
               type="button"
@@ -318,7 +328,7 @@ export const ContractPanel = () => {
               onClick={send}
               data-testid="send-contract-confirm"
             >
-              {busy ? "Sending…" : "Send contract"}
+              {busy ? tx("Sending…") : tx("Send contract")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -354,7 +364,7 @@ const Status = ({
       if (error || !data?.url) {
         notify(
           (error ? (await functionError(error)).message : data?.message) ??
-            "No document yet",
+            tx("No document yet"),
           { type: "warning" },
         );
         return;
@@ -409,7 +419,7 @@ const Status = ({
             onClick={openPdf}
             data-testid="open-signed-pdf"
           >
-            Open signed PDF
+            {tx("Open signed PDF")}
           </Button>
         )}
         {admin && latest.submission_url && (
@@ -419,7 +429,7 @@ const Status = ({
             target="_blank"
             rel="noreferrer"
           >
-            Open in DocuSeal <ExternalLink className="size-3" />
+            {tx("Open in DocuSeal")} <ExternalLink className="size-3" />
           </a>
         )}
       </div>

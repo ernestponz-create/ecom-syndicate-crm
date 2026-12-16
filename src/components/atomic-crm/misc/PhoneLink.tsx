@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { formatPhoneToE164 } from "./formatPhoneToE164";
 import { requestCall } from "../leadFixes/callGuardStore";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 /** Lead the number belongs to. When set, a click goes through the calling-hours check
  * and the required call result (leadFixes/CallGuardHost). */
 export type PhoneLinkContact = {
@@ -91,7 +93,9 @@ const PhoneLinkImpl = (inProps: PhoneLinkProps) => {
       href={formatted.href}
       title={
         invalid
-          ? `Flagged invalid: ${contact?.phone_invalid_reason ?? ""}`
+          ? tx("Flagged invalid: %{0}", {
+              "0": contact?.phone_invalid_reason ?? "",
+            })
           : formatted.e164
       }
       onClick={onClick}

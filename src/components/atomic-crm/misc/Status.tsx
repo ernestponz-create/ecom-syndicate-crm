@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 
 import { useConfigurationContext } from "../root/ConfigurationContext";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
 export const Status = ({
   status,
   className,
@@ -15,13 +16,13 @@ export const Status = ({
 
   if (!statusObject) return null;
   return (
-    <div className={cn("group relative inline-block mr-2", className)}>
+    <div className={cn("group relative inline-block me-2", className)}>
       <span
         className="inline-block w-2.5 h-2.5 rounded-full"
         style={{ backgroundColor: statusObject.color }}
       />
       <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-800 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
-        {statusObject.label}
+        {tx(statusObject.label)}
       </div>
     </div>
   );

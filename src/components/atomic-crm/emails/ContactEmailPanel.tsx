@@ -80,7 +80,7 @@ export const ContactEmailPanel = () => {
                 .map((r) => (
                   <div
                     key={r.id}
-                    className="mt-1.5 pl-2 border-l-2 border-primary/40"
+                    className="mt-1.5 ps-2 border-s-2 border-primary/40"
                     data-testid="email-reply"
                   >
                     <div className="flex items-center gap-1 text-muted-foreground">

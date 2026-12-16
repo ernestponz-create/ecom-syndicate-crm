@@ -9,6 +9,8 @@ import {
 
 import { CALL_DISPOSITIONS } from "./quickNotes";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const QuickNotesDropdown = ({
   onSelect,
 }: {
@@ -18,7 +20,7 @@ export const QuickNotesDropdown = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="outline">
-          Quick notes
+          {tx("Quick notes")}
           <ChevronDownIcon className="size-4" />
         </Button>
       </DropdownMenuTrigger>

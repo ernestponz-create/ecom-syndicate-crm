@@ -21,6 +21,8 @@ import {
 } from "./callGuardStore";
 import { LogCallDialog } from "./LogCallDialog";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const startCall = (req: CallRequest) => {
   savePendingCall({
     contactId: req.contactId,
@@ -103,34 +105,39 @@ const CallWarningDialog = ({
         <DialogHeader>
           <DialogTitle>
             {request.phoneInvalid
-              ? "This number is flagged invalid"
+              ? tx("This number is flagged invalid")
               : info.timeZone
-                ? "Outside calling hours"
-                : "Lead's local time unknown"}
+                ? tx("Outside calling hours")
+                : tx("Lead's local time unknown")}
           </DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-2 text-sm">
               {request.phoneInvalid && (
                 <p>
                   {request.phoneInvalidReason ||
-                    "This number was marked invalid"}
-                  . It is left out of the call list. Fix the number on the lead,
-                  or call only if you know it works.
+                    tx("This number was marked invalid")}
+                  {tx(
+                    ". It is left out of the call list. Fix the number on the lead, or call only if you know it works.",
+                  )}
                 </p>
               )}
               {hoursProblem && info.timeZone && (
                 <p>
-                  It is <strong>{info.timeLabel}</strong> for{" "}
-                  {request.contactName} ({info.place}, {info.zoneLabel}). Calls
-                  are allowed only between {fmtHour(CALL_HOURS.start)} and{" "}
-                  {fmtHour(CALL_HOURS.end)} in the lead's own time.
+                  {tx("It is")} <strong>{info.timeLabel}</strong> {tx("for")}{" "}
+                  {request.contactName} ({info.place}, {info.zoneLabel}
+                  {tx("). Calls are allowed only between")}{" "}
+                  {fmtHour(CALL_HOURS.start)} {tx("and")}{" "}
+                  {fmtHour(CALL_HOURS.end)} {tx("in the lead's own time.")}
                 </p>
               )}
               {hoursProblem && !info.timeZone && (
                 <p>
-                  We can't tell {request.contactName}'s time zone from this
-                  number. Make sure it is between {fmtHour(CALL_HOURS.start)}{" "}
-                  and {fmtHour(CALL_HOURS.end)} where they are.
+                  {tx("We can't tell")} {request.contactName}
+                  {tx(
+                    "'s time zone from this number. Make sure it is between",
+                  )}{" "}
+                  {fmtHour(CALL_HOURS.start)} {tx("and")}{" "}
+                  {fmtHour(CALL_HOURS.end)} {tx("where they are.")}
                 </p>
               )}
             </div>
@@ -142,10 +149,10 @@ const CallWarningDialog = ({
             onClick={onConfirm}
             data-testid="call-anyway"
           >
-            Call anyway
+            {tx("Call anyway")}
           </Button>
           <Button onClick={onCancel} data-testid="dont-call">
-            Don't call now
+            {tx("Don't call now")}
           </Button>
         </DialogFooter>
       </DialogContent>

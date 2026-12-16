@@ -25,6 +25,8 @@ import { useTags } from "../tags/useTags";
 import { fmtNextStep, useNextStepStatus } from "./nextStepStatus";
 import type { Tag } from "../types";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
+
 /** A lead that came from a form: Meta lead form or website form (quiz, short form). Purchased lists have neither. */
 const isFormFilledLead = (
   leadSource?: string | null,
@@ -36,31 +38,31 @@ const STATUS_STYLE: Record<
   { label: string; dot: string; pill: string; Icon: typeof Check }
 > = {
   voicemail: {
-    label: "Voicemail left",
+    label: tx("Voicemail left"),
     dot: "bg-amber-500 text-white",
     pill: "border-amber-300 bg-amber-100 text-amber-900",
     Icon: Voicemail,
   },
   no_answer: {
-    label: "No answer",
+    label: tx("No answer"),
     dot: "bg-blue-500 text-white",
     pill: "border-blue-300 bg-blue-100 text-blue-800",
     Icon: PhoneMissed,
   },
   reached: {
-    label: "Reached",
+    label: tx("Reached"),
     dot: "bg-emerald-600 text-white",
     pill: "border-emerald-300 bg-emerald-100 text-emerald-900",
     Icon: Check,
   },
   invalid: {
-    label: "Invalid number",
+    label: tx("Invalid number"),
     dot: "bg-red-600 text-white",
     pill: "border-red-300 bg-red-100 text-red-800",
     Icon: PhoneOff,
   },
   next_steps_confirmed: {
-    label: "Next steps confirmed",
+    label: tx("Next steps confirmed"),
     dot: "bg-emerald-600 text-white",
     pill: "border-emerald-300 bg-emerald-100 text-emerald-900",
     Icon: Handshake,
@@ -118,8 +120,8 @@ const Row = ({ row, last }: { row: TimelineRow; last: boolean }) => {
           className={
             "absolute w-0.5 " +
             (row.isNext
-              ? "left-[18px] top-9 -bottom-3 "
-              : "left-3 top-[26px] bottom-0 ") +
+              ? "start-[18px] top-9 -bottom-3 "
+              : "start-3 top-[26px] bottom-0 ") +
             (done ? "bg-amber-300" : "bg-sky-200")
           }
         />
@@ -139,14 +141,15 @@ const Row = ({ row, last }: { row: TimelineRow; last: boolean }) => {
             (notNeeded ? "text-slate-500" : "text-sky-950")
           }
         >
-          Attempt {row.n}
+          {tx("Attempt")} {row.n}
         </div>
         <div className="-mt-0.5 text-xs text-sky-800">
-          {row.dayLabel} · {row.dateLabel}
+          {tx("Day %{0}", { 0: row.dayLabel.replace(/^Day /, "") })} ·{" "}
+          {row.dateLabel}
           {done && row.timeLabel ? (
             <span className="block">{row.timeLabel}</span>
           ) : notNeeded ? (
-            <span className="block">Not needed, call booked</span>
+            <span className="block">{tx("Not needed, call booked")}</span>
           ) : row.hint ? (
             <span className="block">{row.hint}</span>
           ) : null}
@@ -161,7 +164,7 @@ const Row = ({ row, last }: { row: TimelineRow; last: boolean }) => {
             data-tone={row.timing.tone}
           >
             {row.timing.tone === "on_time" ? "✓ " : "⚠ "}
-            {row.timing.label}
+            {tx(row.timing.label)}
             {row.timing.detail && (
               <>
                 <br />
@@ -183,14 +186,14 @@ const Row = ({ row, last }: { row: TimelineRow; last: boolean }) => {
         )}
       </div>
       {st ? (
-        <Pill className={st.pill}>{st.label}</Pill>
+        <Pill className={st.pill}>{tx(st.label)}</Pill>
       ) : notNeeded ? (
         <Pill className="border-slate-200 bg-slate-100 text-slate-500">
-          Not needed
+          {tx("Not needed")}
         </Pill>
       ) : (
         <Pill className="border-slate-300 bg-slate-100 text-slate-600">
-          Upcoming
+          {tx("Upcoming")}
         </Pill>
       )}
     </li>
@@ -199,7 +202,7 @@ const Row = ({ row, last }: { row: TimelineRow; last: boolean }) => {
 
 /** "Tue, Dec 15, 12:30 PM ET" */
 const fmtMeeting = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+  new Date(iso).toLocaleString(dateLocale(), {
     timeZone: "America/New_York",
     weekday: "short",
     month: "short",
@@ -214,7 +217,8 @@ export const UrgentFollowUpFlag = ({ at }: { at: string | null }) => (
     data-testid="urgent-follow-up"
   >
     <PhoneMissed className="size-3.5 shrink-0" />
-    Urgent follow-up{at ? ": next step was " + fmtNextStep(at) : ""}
+    {tx("Urgent follow-up")}
+    {at ? tx(": next step was %{0}", { 0: fmtNextStep(at) }) : ""}
   </div>
 );
 
@@ -318,11 +322,12 @@ export const ContactCallTimeline = () => {
         )}
         <div className="flex items-center gap-1.5 text-[14.5px] font-semibold">
           <PhoneOff className="size-4 shrink-0" />
-          Call timeline: number invalid
+          {tx("Call timeline: number invalid")}
         </div>
         <div className="text-xs" data-testid="timeline-invalid-note">
-          This number is flagged invalid, so the lead is out of the call
-          cadence. No call attempts are due, overdue or upcoming.
+          {tx(
+            "This number is flagged invalid, so the lead is out of the call cadence. No call attempts are due, overdue or upcoming.",
+          )}
           {logged > 0
             ? " " +
               logged +
@@ -332,8 +337,9 @@ export const ContactCallTimeline = () => {
             : ""}
         </div>
         <div className="text-xs text-red-800 dark:text-red-200">
-          Clear the invalid flag or edit the phone number to put the lead back
-          in the cadence.
+          {tx(
+            "Clear the invalid flag or edit the phone number to put the lead back in the cadence.",
+          )}
         </div>
       </div>
     );
@@ -352,12 +358,14 @@ export const ContactCallTimeline = () => {
       className="flex flex-col gap-2 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-50"
       data-testid="call-timeline"
     >
-      {nextStep?.urgent_follow_up && <UrgentFollowUpFlag at={nextStep.next_step_at} />}
+      {nextStep?.urgent_follow_up && (
+        <UrgentFollowUpFlag at={nextStep.next_step_at} />
+      )}
       <div className="flex items-center gap-1.5 text-[14.5px] font-semibold">
         <PhoneCall className="size-4 shrink-0" />
         {formLead
-          ? "Call timeline: leads who filled in a form"
-          : "Call timeline"}
+          ? tx("Call timeline: leads who filled in a form")
+          : tx("Call timeline")}
       </div>
       <ol className="mt-1 flex flex-col">
         {tl.rows.map((row) => (
@@ -373,13 +381,17 @@ export const ContactCallTimeline = () => {
             </span>
             <div>
               <div className="text-[13.5px] font-semibold leading-[26px] text-emerald-900">
-                Cadence stopped: next steps confirmed
+                {tx("Cadence stopped: next steps confirmed")}
               </div>
               <div className="-mt-0.5 text-xs text-emerald-800">
                 {(nextStep?.next_step_at ?? tl.nextStepAt)
-                  ? "Next step " + fmtNextStep((nextStep?.next_step_at ?? tl.nextStepAt) as string)
-                  : "No next step time saved"}
-                {" · no more call attempts scheduled"}
+                  ? tx("Next step") +
+                    " " +
+                    fmtNextStep(
+                      (nextStep?.next_step_at ?? tl.nextStepAt) as string,
+                    )
+                  : tx("No next step time saved")}
+                {tx(" · no more call attempts scheduled")}
               </div>
             </div>
           </li>
@@ -393,13 +405,13 @@ export const ContactCallTimeline = () => {
             </span>
             <div>
               <div className="text-[13.5px] font-semibold leading-[26px] text-emerald-900">
-                Call booked
+                {tx("Call booked")}
               </div>
               <div className="-mt-0.5 text-xs text-emerald-800">
                 {tl.meetingAt
-                  ? "Meeting: " + fmtMeeting(tl.meetingAt)
-                  : "Meeting booked"}
-                {" · no more call attempts needed"}
+                  ? tx("Meeting:") + " " + fmtMeeting(tl.meetingAt)
+                  : tx("Meeting booked")}
+                {tx(" · no more call attempts needed")}
               </div>
             </div>
           </li>
@@ -418,10 +430,10 @@ export const ContactCallTimeline = () => {
             </span>
             <div>
               <div className="text-[13.5px] font-medium leading-[26px] text-slate-600">
-                Move to email follow-up
+                {tx("Move to email follow-up")}
               </div>
               <div className="-mt-0.5 text-xs text-sky-800">
-                After attempt 6, stop calling
+                {tx("After attempt 6, stop calling")}
                 {tl.extraCalls > 0
                   ? " · " +
                     tl.extraCalls +
@@ -432,7 +444,7 @@ export const ContactCallTimeline = () => {
               </div>
               {tl.emailNext && (
                 <div className="mt-1 inline-block rounded-md bg-sky-900 px-1.5 py-0.5 text-[11.5px] font-bold leading-snug text-white">
-                  Next step: email follow-up
+                  {tx("Next step: email follow-up")}
                 </div>
               )}
             </div>

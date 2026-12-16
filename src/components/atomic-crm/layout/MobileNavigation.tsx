@@ -21,6 +21,8 @@ import { useState } from "react";
 import { NoteCreateSheet } from "../notes/NoteCreateSheet";
 import { TaskCreateSheet } from "../tasks/TaskCreateSheet";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const MobileNavigation = () => {
   const location = useLocation();
   const translate = useTranslate();
@@ -46,7 +48,7 @@ export const MobileNavigation = () => {
   return (
     <nav
       aria-label={translate("crm.navigation.label")}
-      className="fixed bottom-0 left-0 right-0 z-50 bg-secondary h-14"
+      className="fixed bottom-0 start-0 end-0 z-50 bg-secondary h-14"
       style={{
         // iOS bug: even though viewport is set correctly, the bottom safe area inset is not accounted for
         // So we manually add some padding to avoid the navigation being too close to the home bar
@@ -76,7 +78,7 @@ export const MobileNavigation = () => {
           <NavigationButton
             href="/meetings"
             Icon={CalendarClock}
-            label="Meetings"
+            label={tx("Meetings")}
             isActive={currentPath === "/meetings"}
           />
           <CreateButton />

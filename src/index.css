@@ -6,7 +6,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Instrument Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    "Instrument Sans Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -186,8 +188,12 @@ input[type="time"] {
 }
 
 body {
-  font-family: "Instrument Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "tnum" 1, "cv11" 1;
+  font-family:
+    "Instrument Sans Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
+  font-feature-settings:
+    "tnum" 1,
+    "cv11" 1;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -200,4 +206,26 @@ body {
   html {
     overscroll-behavior-y: none;
   }
+}
+
+/* Hebrew mode (Gavriel, 2026-12-16): the page is dir="rtl". Arrows and chevrons point the other way,
+   and Hebrew text prefers a font with Hebrew letters. Nothing here applies in English. */
+[dir="rtl"] .lucide-chevron-right,
+[dir="rtl"] .lucide-chevron-left,
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-right,
+[dir="rtl"] .lucide-chevrons-right,
+[dir="rtl"] .lucide-chevrons-left {
+  transform: scaleX(-1);
+}
+/* Phone numbers keep their left-to-right order ("+1 727...") inside Hebrew text. */
+[dir="rtl"] a[href^="tel:"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+html[lang="he"] body {
+  font-family:
+    "Instrument Sans Variable", "Inter Variable", "Rubik", "Heebo", "Assistant",
+    "Noto Sans Hebrew", "Arial Hebrew", Arial, ui-sans-serif, system-ui,
+    sans-serif;
 }

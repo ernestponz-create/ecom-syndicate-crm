@@ -22,6 +22,8 @@ import {
 } from "../leadFixes/dueCalls";
 import { loadDueCalls } from "../leadFixes/dueCallsData";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 const useNow = () => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -42,7 +44,9 @@ const leadName = (l: DueLead) =>
 const listUrl = (ids: (number | string)[]) =>
   "/contacts?filter=" +
   encodeURIComponent(
-    JSON.stringify({ "id@in": "(" + (ids.length ? ids.join(",") : "-1") + ")" }),
+    JSON.stringify({
+      "id@in": "(" + (ids.length ? ids.join(",") : "-1") + ")",
+    }),
   );
 
 type Slice = { title: string; items: DueCall[] };
@@ -66,12 +70,12 @@ export const DueCallsCard = () => {
     () =>
       data
         ? listDueCalls(
-          data.leads,
-          new Map(data.calls),
-          new Set(data.booked),
-          now,
-          new Map(data.outcomes),
-        )
+            data.leads,
+            new Map(data.calls),
+            new Set(data.booked),
+            now,
+            new Map(data.outcomes),
+          )
         : [],
     [data, now],
   );
@@ -86,14 +90,16 @@ export const DueCallsCard = () => {
   if (admin && data) {
     const byRep = new Map<string, DueCall[]>();
     for (const d of due) {
-      const k = d.lead.sales_id == null ? "unassigned" : String(d.lead.sales_id);
+      const k =
+        d.lead.sales_id == null ? "unassigned" : String(d.lead.sales_id);
       if (!byRep.has(k)) byRep.set(k, []);
       byRep.get(k)!.push(d);
     }
     const named = Object.entries(data.repNames);
     for (const first of REP_ORDER) {
       const hit = named.find(([, n]) => n.split(" ")[0] === first);
-      if (hit) reps.push({ key: hit[0], name: first, items: byRep.get(hit[0]) ?? [] });
+      if (hit)
+        reps.push({ key: hit[0], name: first, items: byRep.get(hit[0]) ?? [] });
     }
     for (const [k, items] of byRep)
       if (k !== "unassigned" && !reps.some((r) => r.key === k))
@@ -115,7 +121,7 @@ export const DueCallsCard = () => {
       type="button"
       data-testid={testid}
       onClick={() => setSlice({ title: label, items })}
-      className="flex flex-col items-start rounded-lg border px-3 py-2 text-left hover:bg-muted"
+      className="flex flex-col items-start rounded-lg border px-3 py-2 text-start hover:bg-muted"
     >
       <span className={"text-2xl font-semibold tabular-nums " + cls}>
         {items.length}
@@ -129,13 +135,13 @@ export const DueCallsCard = () => {
       <CardHeader className="px-5">
         <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
           <PhoneCall className="size-4" />
-          Calls due
+          {tx("Calls due")}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5">
         {isPending || isError || !data ? (
           <div className="text-sm text-muted-foreground">
-            {isError ? "Could not load calls due." : "Loading…"}
+            {isError ? tx("Could not load calls due.") : tx("Loading…")}
           </div>
         ) : (
           <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-8">
@@ -143,22 +149,34 @@ export const DueCallsCard = () => {
               <button
                 type="button"
                 data-testid="due-calls-total"
-                onClick={() => setSlice({ title: "Calls due", items: due })}
-                className="flex flex-col items-start rounded-lg px-1 text-left hover:bg-muted"
-                title="Show these leads"
+                onClick={() => setSlice({ title: tx("Calls due"), items: due })}
+                className="flex flex-col items-start rounded-lg px-1 text-start hover:bg-muted"
+                title={tx("Show these leads")}
               >
                 <span className="text-5xl font-semibold tracking-tight tabular-nums">
                   {due.length}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {admin ? "leads due now · whole team" : "of your leads due now"}
+                  {admin
+                    ? tx("leads due now · whole team")
+                    : tx("of your leads due now")}
                 </span>
               </button>
               <div className="flex gap-2">
-                {sub("Overdue", overdue, "text-red-700", "due-calls-overdue")}
-                {sub("Due today", dueToday, "text-sky-900", "due-calls-today")}
                 {sub(
-                  "Callable right now",
+                  tx("Overdue"),
+                  overdue,
+                  "text-red-700",
+                  "due-calls-overdue",
+                )}
+                {sub(
+                  tx("Due today"),
+                  dueToday,
+                  "text-sky-900",
+                  "due-calls-today",
+                )}
+                {sub(
+                  tx("Callable right now"),
                   callable,
                   "text-emerald-700",
                   "due-calls-callable",
@@ -167,11 +185,11 @@ export const DueCallsCard = () => {
             </div>
             {admin && (
               <div
-                className="flex-1 md:max-w-sm md:border-l md:pl-6"
+                className="flex-1 md:max-w-sm md:border-s md:ps-6"
                 data-testid="due-calls-by-rep"
               >
                 <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  By rep
+                  {tx("By rep")}
                 </div>
                 <div className="grid grid-cols-2 gap-x-6">
                   {reps.map((r) => (
@@ -180,19 +198,27 @@ export const DueCallsCard = () => {
                       type="button"
                       data-testid={"due-calls-rep-" + r.name}
                       onClick={() =>
-                        setSlice({ title: "Calls due · " + r.name, items: r.items })
+                        setSlice({
+                          title: tx("Calls due · %{0}", { 0: r.name }),
+                          items: r.items,
+                        })
                       }
                       className="flex items-center justify-between rounded px-2 py-1 text-sm hover:bg-muted"
                     >
-                      <span>{r.name}</span>
+                      <span>{tx(r.name)}</span>
                       <span className="flex items-center gap-1.5">
-                        <span className="font-semibold tabular-nums">{r.items.length}</span>
+                        <span className="font-semibold tabular-nums">
+                          {r.items.length}
+                        </span>
                         {r.items.some((d) => d.overdue) && (
                           <span
                             className="rounded-full bg-red-100 px-1.5 text-[11px] font-semibold text-red-700"
-                            title={r.items.filter((d) => d.overdue).length + " overdue"}
+                            title={tx("%{0} overdue", {
+                              0: r.items.filter((d) => d.overdue).length,
+                            })}
                           >
-                            {r.items.filter((d) => d.overdue).length} late
+                            {r.items.filter((d) => d.overdue).length}{" "}
+                            {tx("late")}
                           </span>
                         )}
                       </span>
@@ -213,13 +239,15 @@ export const DueCallsCard = () => {
             </DialogTitle>
           </DialogHeader>
           {slice && slice.items.length === 0 && (
-            <div className="text-sm text-muted-foreground">No leads here.</div>
+            <div className="text-sm text-muted-foreground">
+              {tx("No leads here.")}
+            </div>
           )}
           <ul className="divide-y" data-testid="due-calls-list">
             {slice?.items.map((d) => {
               const rep =
                 d.lead.sales_id == null
-                  ? "Unassigned"
+                  ? tx("Unassigned")
                   : (data?.repNames[String(d.lead.sales_id)] ?? "");
               return (
                 <li
@@ -233,7 +261,9 @@ export const DueCallsCard = () => {
                   >
                     {leadName(d.lead)}
                   </Link>
-                  <span className="text-xs text-muted-foreground">#{d.lead.id}</span>
+                  <span className="text-xs text-muted-foreground">
+                    #{d.lead.id}
+                  </span>
                   <span
                     className={
                       "rounded-md px-2 py-0.5 text-[11.5px] font-bold text-white " +
@@ -245,13 +275,17 @@ export const DueCallsCard = () => {
                   <span
                     className={
                       "text-xs " +
-                      (d.callableNow ? "text-emerald-700" : "text-muted-foreground")
+                      (d.callableNow
+                        ? "text-emerald-700"
+                        : "text-muted-foreground")
                     }
                   >
-                    {d.callableNow ? "Callable now" : d.notCallableReason}
+                    {d.callableNow ? tx("Callable now") : d.notCallableReason}
                   </span>
                   {admin && (
-                    <span className="ml-auto text-xs text-muted-foreground">{rep}</span>
+                    <span className="ms-auto text-xs text-muted-foreground">
+                      {rep}
+                    </span>
                   )}
                 </li>
               );
@@ -264,7 +298,7 @@ export const DueCallsCard = () => {
               className="text-sm font-medium text-primary hover:underline"
               onClick={() => setSlice(null)}
             >
-              Open these leads in the contacts list →
+              {tx("Open these leads in the contacts list →")}
             </Link>
           )}
         </DialogContent>

@@ -11,6 +11,8 @@ import { useConfigurationContext } from "../root/ConfigurationContext";
 import { listDueCalls } from "../leadFixes/dueCalls";
 import { loadDueCalls } from "../leadFixes/dueCallsData";
 
+import { tx, isRtl } from "@/components/atomic-crm/i18n/tx";
+
 const DAYS = 14;
 
 /** Display-only: new leads per day (last 14 days) from first_seen, read with the same
@@ -39,7 +41,7 @@ export const NewLeadsChart = () => {
     <Card className="gap-3 py-5 shadow-xs" data-testid="new-leads-chart">
       <CardHeader className="px-5">
         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          New leads per day
+          {tx("New leads per day")}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5">
@@ -114,13 +116,12 @@ const StatusCount = ({
           }}
         />
       </span>
-      <span className="w-10 text-right text-sm font-semibold tabular-nums">
+      <span className="w-10 text-end text-sm font-semibold tabular-nums">
         {isPending ? "–" : n}
       </span>
     </Link>
   );
 };
-
 
 const idsFilter = (ids: (number | string)[]) =>
   "(" + (ids.length ? ids.join(",") : "-1") + ")";
@@ -200,8 +201,7 @@ const WarmSplit = ({
       <span
         className="block h-full rounded-full"
         style={{
-          width:
-            (all > 0 ? Math.max(n > 0 ? 2 : 0, (n / all) * 100) : 0) + "%",
+          width: (all > 0 ? Math.max(n > 0 ? 2 : 0, (n / all) * 100) : 0) + "%",
           backgroundColor: color,
         }}
       />
@@ -212,13 +212,13 @@ const WarmSplit = ({
     <Link
       to={contactsUrl({ status: "warm", "id@in": idsFilter(ids) })}
       data-testid={testid}
-      className="my-1.5 flex items-center gap-3 pl-5 no-underline text-foreground"
+      className="my-1.5 flex items-center gap-3 ps-5 no-underline text-foreground"
     >
       <span className="w-[10.5rem] text-[13px] text-muted-foreground">
         {text}
       </span>
       {bar(ids.length, "#ecd08a")}
-      <span className="w-10 text-right text-[13px] font-semibold tabular-nums">
+      <span className="w-10 text-end text-[13px] font-semibold tabular-nums">
         {loading ? "–" : ids.length}
       </span>
     </Link>
@@ -243,12 +243,12 @@ const WarmSplit = ({
       >
         <span className="w-24 text-sm font-medium">{label}</span>
         {bar(warmTotal, BAR.warm)}
-        <span className="w-10 text-right text-sm font-semibold tabular-nums">
+        <span className="w-10 text-end text-sm font-semibold tabular-nums">
           {isPending || (!admin && loading) ? "–" : warmTotal}
         </span>
       </Link>
-      {sub("Warm · due to call now", split?.dueNow ?? [], "warm-due-now")}
-      {sub("Warm · not due yet", split?.notDue ?? [], "warm-not-due")}
+      {sub(tx("Warm · due to call now"), split?.dueNow ?? [], "warm-due-now")}
+      {sub(tx("Warm · not due yet"), split?.notDue ?? [], "warm-not-due")}
       <div className="mb-2" />
     </div>
   );
@@ -277,18 +277,18 @@ export const PipelineByStatus = () => {
     <Card className="gap-3 py-5 shadow-xs" data-testid="pipeline-by-status">
       <CardHeader className="px-5">
         <CardTitle className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Leads by temperature
+          {tx("Leads by temperature")}
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5">
         {statuses.map((s: any) =>
           s.value === "warm" ? (
-            <WarmStatusRows key={s.value} label={s.label} all={all} />
+            <WarmStatusRows key={s.value} label={tx(s.label)} all={all} />
           ) : (
             <StatusCount
               key={s.value}
               value={s.value}
-              label={s.label}
+              label={tx(s.label)}
               all={all}
             />
           ),
@@ -302,7 +302,11 @@ export const DashboardGreeting = () => {
   const { identity } = useGetIdentity();
   const hour = new Date().getHours();
   const hello =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    hour < 12
+      ? tx("Good morning")
+      : hour < 18
+        ? tx("Good afternoon")
+        : tx("Good evening");
   const first = identity?.fullName?.split(" ")[0];
   return (
     <div className="mb-5">
@@ -310,7 +314,13 @@ export const DashboardGreeting = () => {
         {first ? `${hello}, ${first}` : hello}
       </h2>
       <div className="mt-1 text-sm text-muted-foreground">
-        {format(new Date(), "EEEE, MMMM d")}
+        {isRtl()
+          ? new Date().toLocaleDateString("he-IL", {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })
+          : format(new Date(), "EEEE, MMMM d")}
       </div>
     </div>
   );

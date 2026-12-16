@@ -1,3 +1,4 @@
+import { tx } from "@/components/atomic-crm/i18n/tx";
 /**
  * Call reports (3 Dec 2026): feature flag. Everything in this folder is hidden unless
  * call_report_settings.enabled is true in the database (default false), so the deployed
@@ -19,10 +20,10 @@ export const flagOn = (s: CallReportSettings | null | undefined) =>
   PREVIEW_FORCED || s?.enabled === true;
 
 export const OUTCOMES = [
-  { value: "booked", label: "Booked" },
-  { value: "not_interested", label: "Not interested" },
-  { value: "call_back", label: "Call back" },
-  { value: "wrong_number", label: "Wrong number" },
+  { value: "booked", label: tx("Booked") },
+  { value: "not_interested", label: tx("Not interested") },
+  { value: "call_back", label: tx("Call back") },
+  { value: "wrong_number", label: tx("Wrong number") },
 ] as const;
 export type OutcomeValue = (typeof OUTCOMES)[number]["value"];
 
@@ -31,11 +32,11 @@ export const validateOutcome = (
   outcome: OutcomeValue | null,
   meetingAt: string,
 ): string | null => {
-  if (!outcome) return "Pick an outcome";
+  if (!outcome) return tx("Pick an outcome");
   if (outcome === "booked" && !meetingAt)
-    return "Booked needs the meeting date and time";
+    return tx("Booked needs the meeting date and time");
   if (outcome === "booked" && isNaN(new Date(meetingAt).getTime()))
-    return "The meeting time is not a valid date";
+    return tx("The meeting time is not a valid date");
   return null;
 };
 

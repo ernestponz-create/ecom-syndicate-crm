@@ -1,3 +1,4 @@
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
 // Call timeline for form-filled leads: turns the lead's logged calls into six attempts on the cadence
 // (Day 0 within 5 min, Day 0 +4 h, Day 1, Day 7, Day 9-10, Day 13-14), then "Move to email follow-up".
 // Pure functions so they can be tested; all days are counted on the America/New_York calendar.
@@ -101,32 +102,47 @@ export const etDayNumber = (d: Date): number => {
 };
 
 const dayNumberLabel = (dayNum: number) =>
-  new Date(dayNum * 86_400_000 + 12 * HOUR).toLocaleDateString("en-US", {
+  new Date(dayNum * 86_400_000 + 12 * HOUR).toLocaleDateString(dateLocale(), {
     timeZone: "UTC",
     weekday: "short",
     month: "short",
     day: "numeric",
   });
 const dayNumberShort = (dayNum: number) =>
-  new Date(dayNum * 86_400_000 + 12 * HOUR).toLocaleDateString("en-US", {
+  new Date(dayNum * 86_400_000 + 12 * HOUR).toLocaleDateString(dateLocale(), {
     timeZone: "UTC",
     month: "short",
     day: "numeric",
   });
 
 export const fmtEtTime = (d: Date) =>
-  dtf({ hour: "numeric", minute: "2-digit" }).format(d) + " ET";
+  new Intl.DateTimeFormat(dateLocale(), {
+    timeZone: TIMELINE_TZ,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(d) + " ET";
+
+/** "Dec 18–19" (English) or "18–19 בדצמ׳" (Hebrew). */
+const dayRangeShort = (lo: number, hi: number) =>
+  dateLocale() === "en-US"
+    ? dayNumberShort(lo) + "–" + dayNumberShort(hi).replace(/^[A-Za-z]+ /, "")
+    : new Date(lo * 86_400_000 + 12 * HOUR).getUTCDate() +
+      "–" +
+      dayNumberShort(hi);
 
 /** "3 min", "1 h 20 min", "2 days 3 h" */
 export const fmtGap = (ms: number): string => {
   const mins = Math.max(0, Math.round(ms / MIN));
-  if (mins < 60) return mins + " min";
+  if (mins < 60) return tx("%{0} min", { 0: mins });
   const h = Math.floor(mins / 60);
-  if (h < 24) return mins % 60 ? h + " h " + (mins % 60) + " min" : h + " h";
+  if (h < 24)
+    return mins % 60
+      ? tx("%{0} h %{1} min", { 0: h, 1: mins % 60 })
+      : tx("%{0} h", { 0: h });
   const d = Math.floor(h / 24);
   return h % 24
-    ? d + (d === 1 ? " day " : " days ") + (h % 24) + " h"
-    : d + (d === 1 ? " day" : " days");
+    ? tx(d === 1 ? "%{0} day %{1} h" : "%{0} days %{1} h", { 0: d, 1: h % 24 })
+    : tx(d === 1 ? "%{0} day" : "%{0} days", { 0: d });
 };
 
 const STATUSES: AttemptStatus[] = [
@@ -165,7 +181,9 @@ export const buildTimeline = (
     (a, b) => new Date(a.called_at).getTime() - new Date(b.called_at).getTime(),
   );
   // "Next steps confirmed" stops the cadence at that call: later calls are not cadence attempts.
-  const stopIdx = allCalls.findIndex((c) => c.result === "next_steps_confirmed");
+  const stopIdx = allCalls.findIndex(
+    (c) => c.result === "next_steps_confirmed",
+  );
   const stoppedNextSteps = stopIdx >= 0;
   const calls = stoppedNextSteps ? allCalls.slice(0, stopIdx + 1) : allCalls;
 
@@ -185,7 +203,7 @@ export const buildTimeline = (
         state: "done",
         status: asStatus(call.result),
         calledAt: call.called_at,
-        dayLabel: "Day " + Math.max(0, dayNum - day0),
+        dayLabel: "Day " + Math.max(0, dayNum - day0), // English on purpose: parsed by dueCalls/nextTouch; translated on screen
         dateLabel: dayNumberLabel(dayNum),
         timeLabel: fmtEtTime(at),
         isNext: false,
@@ -199,11 +217,11 @@ export const buildTimeline = (
     let dueAt: number | null = null; // ms: earliest time it is due
     if (n === 1) {
       hint = posted
-        ? "within 5 min of the lead being posted"
-        : "within 5 min of form fill";
+        ? tx("within 5 min of the lead being posted")
+        : tx("within 5 min of form fill");
       dueAt = fill.getTime() + 5 * MIN;
     } else if (n === 2) {
-      hint = "4+ hrs after attempt 1";
+      hint = tx("4+ hrs after attempt 1");
       const first = calls[0];
       if (first) {
         const ready = new Date(new Date(first.called_at).getTime() + 4 * HOUR);
@@ -215,12 +233,7 @@ export const buildTimeline = (
     }
     hi = Math.max(hi, lo);
     prevDay = lo;
-    const dateLabel =
-      lo === hi
-        ? dayNumberLabel(lo)
-        : dayNumberShort(lo) +
-          "–" +
-          dayNumberShort(hi).replace(/^[A-Za-z]+ /, "");
+    const dateLabel = lo === hi ? dayNumberLabel(lo) : dayRangeShort(lo, hi);
     const dayLabel =
       "Day " + (lo === hi ? lo - day0 : lo - day0 + "–" + (hi - day0));
     const overdue = n === 1 ? now.getTime() > (dueAt as number) : hi < today;
@@ -242,15 +255,19 @@ export const buildTimeline = (
     r.isNext = true;
     if (r.n === 1) {
       r.nextDueText = r.overdue
-        ? "Next due: call now"
-        : "Next due: by " + fmtEtTime(new Date(r._dueAt as number));
+        ? tx("Next due: call now")
+        : tx("Next due: by %{0}", {
+            0: fmtEtTime(new Date(r._dueAt as number)),
+          });
     } else if (r.overdue) {
-      r.nextDueText = "Overdue: was due " + r.dateLabel;
+      r.nextDueText = tx("Overdue: was due %{0}", { 0: r.dateLabel });
     } else if (r.n === 2 && r._dueAt != null) {
-      r.nextDueText =
-        "Next due: " + r.dateLabel + ", after " + fmtEtTime(new Date(r._dueAt));
+      r.nextDueText = tx("Next due: %{0}, after %{1}", {
+        0: r.dateLabel,
+        1: fmtEtTime(new Date(r._dueAt)),
+      });
     } else {
-      r.nextDueText = "Next due: " + r.dateLabel;
+      r.nextDueText = tx("Next due: %{0}", { 0: r.dateLabel });
     }
   }
   rows.forEach((r) => delete (r as TimelineRow & { _dueAt?: number })._dueAt);
@@ -267,26 +284,34 @@ export const buildTimeline = (
           minutes,
           within,
           tone: "ok",
-          text: "Called " + fmtGap(gap) + " after " + startWord,
-          detail: "within 5-min window",
+          text: tx("Called %{0} after %{1}", {
+            0: fmtGap(gap),
+            1: tx(startWord),
+          }),
+          detail: tx("within 5-min window"),
         }
       : {
           minutes,
           within,
           tone: gap <= HOUR ? "late" : "very_late",
-          text: "Called " + fmtGap(gap) + " after " + startWord,
-          detail: "outside 5-min window",
+          text: tx("Called %{0} after %{1}", {
+            0: fmtGap(gap),
+            1: tx(startWord),
+          }),
+          detail: tx("outside 5-min window"),
         };
   } else if (now.getTime() - fill.getTime() > 5 * MIN) {
     firstCall = {
       minutes: null,
       within: false,
       tone: "very_late",
-      text:
-        (posted ? "Lead posted " : "Form filled ") +
-        fmtGap(now.getTime() - fill.getTime()) +
-        " ago, no call logged",
-      detail: "outside 5-min window",
+      text: tx(
+        posted
+          ? "Lead posted %{0} ago, no call logged"
+          : "Form filled %{0} ago, no call logged",
+        { 0: fmtGap(now.getTime() - fill.getTime()) },
+      ),
+      detail: tx("outside 5-min window"),
     };
   }
 
@@ -321,7 +346,9 @@ export const buildTimeline = (
     booked,
     meetingAt: booked ? (bookedIn?.meetingAt ?? null) : null,
     stoppedNextSteps,
-    nextStepAt: stoppedNextSteps ? (allCalls[stopIdx].next_step_at ?? null) : null,
+    nextStepAt: stoppedNextSteps
+      ? (allCalls[stopIdx].next_step_at ?? null)
+      : null,
   };
 };
 
@@ -332,9 +359,7 @@ const late = (label: string, detail: string): TimingBubble => ({
   detail,
 });
 const dueText = (lo: number, hi: number) =>
-  lo === hi
-    ? dayNumberShort(lo)
-    : dayNumberShort(lo) + "–" + dayNumberShort(hi).replace(/^[A-Za-z]+ /, "");
+  lo === hi ? dayNumberShort(lo) : dayRangeShort(lo, hi);
 
 /**
  * On-time bubbles, recomputed from the logged calls on every render (nothing stored).
@@ -383,25 +408,36 @@ const addTiming = (
         row.timing =
           gap <= 5 * MIN
             ? ON_TIME
-            : late("Late", "Called " + fmtGap(gap) + " after " + startWord);
+            : late(
+                "Late",
+                tx("Called %{0} after %{1}", {
+                  0: fmtGap(gap),
+                  1: tx(startWord),
+                }),
+              );
       } else if (gapPrev != null && gapPrev < 4 * HOUR) {
         row.timing = late(
           "Too soon",
-          "Only " +
-            fmtGap(gapPrev) +
-            " after attempt " +
-            (n - 1) +
-            " (needs 4 h)",
+          tx("Only %{0} after attempt %{1} (needs 4 h)", {
+            0: fmtGap(gapPrev),
+            1: n - 1,
+          }),
         );
       } else if (day > hi) {
         row.timing = late(
           "Late",
-          "Due " + dueText(lo, hi) + ", called " + dayNumberShort(day),
+          tx("Due %{0}, called %{1}", {
+            0: dueText(lo, hi),
+            1: dayNumberShort(day),
+          }),
         );
       } else if (day < lo) {
         row.timing = late(
           "Early",
-          "Due " + dueText(lo, hi) + ", called " + dayNumberShort(day),
+          tx("Due %{0}, called %{1}", {
+            0: dueText(lo, hi),
+            1: dayNumberShort(day),
+          }),
         );
       } else {
         row.timing = ON_TIME;
@@ -418,10 +454,10 @@ const addTiming = (
       row.timing = late(
         "Missed / overdue",
         n === 1
-          ? "Due by " +
-              fmtEtTime(new Date(fill.getTime() + 5 * MIN)) +
-              ", no call logged"
-          : "Due " + dueText(lo, hi) + ", no call logged",
+          ? tx("Due by %{0}, no call logged", {
+              0: fmtEtTime(new Date(fill.getTime() + 5 * MIN)),
+            })
+          : tx("Due %{0}, no call logged", { 0: dueText(lo, hi) }),
       );
     }
     prevDay = lo;

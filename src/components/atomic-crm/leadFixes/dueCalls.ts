@@ -7,6 +7,7 @@ import { buildTimeline, etDayNumber, type TimelineCall } from "./callTimeline";
 import { getLeadLocalTime } from "./phoneTimezone";
 import { isPurchasedListLead, type NextTouchLead } from "./nextTouch";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const PLAN_FROM = [0, 0, 1, 7, 9, 13];
@@ -166,18 +167,19 @@ export const evaluateDueCall = (
   if (lt.withinCallHours !== true)
     notCallableReason =
       lt.withinCallHours === false
-        ? "Outside 8 AM-8 PM lead time"
-        : "Lead time zone unknown";
+        ? tx("Outside 8 AM-8 PM lead time")
+        : tx("Lead time zone unknown");
   else if (last != null && now.getTime() - last < 4 * HOUR)
-    notCallableReason = "Called less than 4 h ago";
-  else if (week >= 3) notCallableReason = "3 calls already this week";
+    notCallableReason = tx("Called less than 4 h ago");
+  else if (week >= 3) notCallableReason = tx("3 calls already this week");
 
   let reason: string;
   const overdue = callbackDue ? false : next.overdue;
   if (callbackDue) {
     reason =
-      "Call back · scheduled " +
-      new Date(cb as number).toLocaleString("en-US", {
+      tx("Call back · scheduled") +
+      " " +
+      new Date(cb as number).toLocaleString(dateLocale(), {
         timeZone: "America/New_York",
         month: "short",
         day: "numeric",
@@ -187,15 +189,17 @@ export const evaluateDueCall = (
       " ET";
   } else if (next.n === 1) {
     reason = next.overdue
-      ? "New lead · call now"
-      : "New lead · call within 5 min";
+      ? tx("New lead · call now")
+      : tx("New lead · call within 5 min");
   } else if (next.overdue) {
-    reason =
-      "Attempt " + next.n + " · overdue (was due " + next.dateLabel + ")";
+    reason = tx("Attempt %{0} · overdue (was due %{1})", {
+      0: next.n,
+      1: next.dateLabel,
+    });
   } else if (dueDay === today) {
-    reason = "Attempt " + next.n + " · due today";
+    reason = tx("Attempt %{0} · due today", { 0: next.n });
   } else {
-    reason = "Attempt " + next.n + " · due " + next.dateLabel;
+    reason = tx("Attempt %{0} · due %{1}", { 0: next.n, 1: next.dateLabel });
   }
 
   return {

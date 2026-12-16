@@ -5,6 +5,7 @@
 import { buildTimeline, etDayNumber, type TimelineCall } from "./callTimeline";
 import { getLeadLocalTime } from "./phoneTimezone";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -118,15 +119,17 @@ export const pickNextTouch = (
     let reason: string;
     if (next.n === 1) {
       reason = next.overdue
-        ? "New lead · call now"
-        : "New lead · call within 5 min";
+        ? tx("New lead · call now")
+        : tx("New lead · call within 5 min");
     } else if (next.overdue) {
-      reason =
-        "Attempt " + next.n + " · overdue (was due " + next.dateLabel + ")";
+      reason = tx("Attempt %{0} · overdue (was due %{1})", {
+        0: next.n,
+        1: next.dateLabel,
+      });
     } else if (dueDay === today) {
-      reason = "Attempt " + next.n + " · due today";
+      reason = tx("Attempt %{0} · due today", { 0: next.n });
     } else {
-      reason = "Attempt " + next.n + " · due " + next.dateLabel;
+      reason = tx("Attempt %{0} · due %{1}", { 0: next.n, 1: next.dateLabel });
     }
 
     picks.push({

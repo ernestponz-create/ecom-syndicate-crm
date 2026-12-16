@@ -45,6 +45,8 @@ import {
   type Step2Value,
 } from "./logCall";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
+
 const ICONS1: Record<Step1Value, typeof PhoneCall> = {
   no_answer: PhoneMissed,
   voicemail: Voicemail,
@@ -72,7 +74,7 @@ export type LogCallTarget = {
 };
 
 const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
+  new Date(iso).toLocaleString(dateLocale(), {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -164,11 +166,15 @@ export const LogCallDialog = ({
     const error = await insertResult(value, note);
     setBusy(false);
     if (error)
-      return setErr(`Could not save the call result: ${error.message}`);
+      return setErr(
+        tx("Could not save the call result: %{0}", { "0": error.message }),
+      );
     finish(
       value === "invalid"
-        ? "Call result saved. The number is flagged invalid and left out of the call list."
-        : "Call result saved",
+        ? tx(
+            "Call result saved. The number is flagged invalid and left out of the call list.",
+          )
+        : tx("Call result saved"),
     );
   };
 
@@ -221,7 +227,9 @@ export const LogCallDialog = ({
               .eq("id", row.id);
             if (error)
               throw new Error(
-                "Could not save the next step time: " + error.message,
+                tx("Could not save the next step time: %{0}", {
+                  0: error.message,
+                }),
               );
           }
         } else if (action.action === "insert") {
@@ -266,10 +274,14 @@ export const LogCallDialog = ({
       setBusy(false);
       finish(
         plan.outcomeSkipped
-          ? "Call result saved. Call outcomes are switched off, so the deal, task and meeting were not changed."
+          ? tx(
+              "Call result saved. Call outcomes are switched off, so the deal, task and meeting were not changed.",
+            )
           : choice === "next_steps"
-            ? "Call saved. Next steps agreed: the lead is now Hot. Next step task created."
-            : "Call saved",
+            ? tx(
+                "Call saved. Next steps agreed: the lead is now Hot. Next step task created.",
+              )
+            : tx("Call saved"),
       );
     } catch (e) {
       setBusy(false);
@@ -295,20 +307,32 @@ export const LogCallDialog = ({
         <DialogHeader>
           <DialogTitle>
             {step === 1
-              ? `What happened on the call with ${target.contactName}?`
-              : `How did the call with ${target.contactName} end?`}
+              ? tx("What happened on the call with %{0}?", {
+                  "0": target.contactName,
+                })
+              : tx("How did the call with %{0} end?", {
+                  "0": target.contactName,
+                })}
           </DialogTitle>
           <DialogDescription>
             {pbx
-              ? `Your answered call at ${fmt(target.calledAt)}. Pick how it ended.`
+              ? tx("Your answered call at %{0}. Pick how it ended.", {
+                  "0": fmt(target.calledAt),
+                })
               : step === 1
-                ? `${target.source === "click" ? "You clicked " : "Number: "}${target.phone || "no phone number on this lead"}. Pick a result to continue.`
-                : "You spoke with the lead. Pick how the call ended."}
+                ? tx("%{0}%{1}. Pick a result to continue.", {
+                    "0":
+                      target.source === "click"
+                        ? tx("You clicked ")
+                        : tx("Number: "),
+                    "1": target.phone || tx("no phone number on this lead"),
+                  })
+                : tx("You spoke with the lead. Pick how the call ended.")}
           </DialogDescription>
         </DialogHeader>
 
         <Textarea
-          placeholder="Note (optional)"
+          placeholder={tx("Note (optional)")}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={2}
@@ -327,16 +351,16 @@ export const LogCallDialog = ({
                   data-testid={`log-call-result-${o.value}`}
                   onClick={() => pickStep1(o.value)}
                   className={cn(
-                    "flex flex-col items-start gap-1 rounded-md border p-3 text-left transition-colors hover:bg-muted disabled:opacity-60",
+                    "flex flex-col items-start gap-1 rounded-md border p-3 text-start transition-colors hover:bg-muted disabled:opacity-60",
                     o.value === "reached" && "border-primary/60",
                   )}
                 >
                   <span className="flex items-center gap-2 font-medium">
                     <Icon className="size-4" />
-                    {o.label}
+                    {tx(o.label)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {o.hint}
+                    {tx(o.hint)}
                   </span>
                 </button>
               );
@@ -363,7 +387,7 @@ export const LogCallDialog = ({
                       setErr(null);
                     }}
                     className={cn(
-                      "flex flex-col items-start gap-1 rounded-md border p-3 text-left text-sm transition-colors",
+                      "flex flex-col items-start gap-1 rounded-md border p-3 text-start text-sm transition-colors",
                       choice === o.value
                         ? "border-primary bg-primary/10"
                         : "hover:bg-muted",
@@ -371,10 +395,10 @@ export const LogCallDialog = ({
                   >
                     <span className="flex items-center gap-2 font-medium">
                       <Icon className="size-4" />
-                      {o.label}
+                      {tx(o.label)}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      {o.hint}
+                      {tx(o.hint)}
                     </span>
                   </button>
                 );
@@ -383,7 +407,7 @@ export const LogCallDialog = ({
             {choice === "booked" && (
               <div className="space-y-1">
                 <Label htmlFor="log-call-meeting">
-                  Meeting date and time (required)
+                  {tx("Meeting date and time (required)")}
                 </Label>
                 <Input
                   id="log-call-meeting"
@@ -396,7 +420,7 @@ export const LogCallDialog = ({
             {choice === "next_steps" && (
               <div className="space-y-1">
                 <Label htmlFor="log-call-next-step">
-                  Next step date and time (required)
+                  {tx("Next step date and time (required)")}
                 </Label>
                 <Input
                   id="log-call-next-step"
@@ -413,16 +437,16 @@ export const LogCallDialog = ({
                   className="text-xs text-muted-foreground"
                   data-testid="log-call-next-step-hint"
                 >
-                  Your local time
-                  {leadNextStep ? ". For the lead: " + leadNextStep : ""}.
-                  Creates a "Next step" task due at this time.
+                  {tx("Your local time")}
+                  {leadNextStep ? tx(". For the lead: ") + leadNextStep : ""}
+                  {tx('. Creates a "Next step" task due at this time.')}
                 </p>
               </div>
             )}
             {choice === "call_back" && (
               <div className="space-y-1">
                 <Label htmlFor="log-call-callback">
-                  Call back at (optional, creates a task)
+                  {tx("Call back at (optional, creates a task)")}
                 </Label>
                 <Input
                   id="log-call-callback"
@@ -455,7 +479,7 @@ export const LogCallDialog = ({
                 }}
               >
                 <ArrowLeft className="size-4" />
-                Back
+                {tx("Back")}
               </Button>
             )}
             {onNotPlaced && step === 1 && (
@@ -466,20 +490,22 @@ export const LogCallDialog = ({
                 onClick={() => {
                   if (
                     window.confirm(
-                      "Only use this if the call was not placed. Calls in the phone log without a result are flagged.",
+                      tx(
+                        "Only use this if the call was not placed. Calls in the phone log without a result are flagged.",
+                      ),
                     )
                   )
                     onNotPlaced();
                 }}
               >
-                I didn't place this call
+                {tx("I didn't place this call")}
               </Button>
             )}
           </div>
           <div className="flex items-center gap-2">
             {onLater && (
               <Button variant="ghost" onClick={onLater} disabled={busy}>
-                Later
+                {tx("Later")}
               </Button>
             )}
             {step === 2 && (
@@ -488,7 +514,7 @@ export const LogCallDialog = ({
                 disabled={busy || !choice || settingsLoading}
                 data-testid="log-call-save"
               >
-                {busy ? "Saving…" : "Save"}
+                {busy ? tx("Saving…") : tx("Save")}
               </Button>
             )}
           </div>

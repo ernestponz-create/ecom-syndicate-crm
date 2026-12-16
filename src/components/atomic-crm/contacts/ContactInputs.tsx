@@ -34,7 +34,7 @@ export const ContactInputs = () => {
 
   return (
     <div className="flex flex-col gap-2 p-1 relative md:static">
-      <div className="absolute top-0 right-1 md:static">
+      <div className="absolute top-0 end-1 md:static">
         <Avatar />
       </div>
       <div className="flex gap-10 md:gap-6 flex-col md:flex-row">

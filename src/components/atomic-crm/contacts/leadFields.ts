@@ -1,3 +1,4 @@
+import { tx } from "@/components/atomic-crm/i18n/tx";
 // Normalized lead fields stored on contacts (see migration 20261117140000_lead_fields).
 // The raw quiz / landing page answers are kept verbatim in the contact note.
 export type LeadFieldKey =
@@ -52,10 +53,10 @@ export const leadFieldGroups: {
   label: string;
   choices: LeadFieldChoice[];
 }[] = [
-  { key: "readiness", label: "Readiness", choices: readinessChoices },
-  { key: "situation", label: "Situation", choices: situationChoices },
-  { key: "goal", label: "Main goal", choices: goalChoices },
-  { key: "timeline", label: "Timeline", choices: timelineChoices },
+  { key: "readiness", label: tx("Readiness"), choices: readinessChoices },
+  { key: "situation", label: tx("Situation"), choices: situationChoices },
+  { key: "goal", label: tx("Main goal"), choices: goalChoices },
+  { key: "timeline", label: tx("Timeline"), choices: timelineChoices },
 ];
 
 export const getLeadFieldLabel = (

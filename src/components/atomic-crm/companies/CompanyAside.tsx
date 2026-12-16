@@ -21,6 +21,8 @@ import { sizes } from "./sizes";
 import { PhoneLink } from "../misc/PhoneLink";
 import { useGetSalesName } from "../sales/useGetSalesName";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 interface CompanyAsideProps {
   link?: string;
 }
@@ -93,7 +95,7 @@ export const CompanyInfo = ({ record }: { record: Company }) => {
             rel="noopener noreferrer"
             title={record.linkedin_url}
           >
-            LinkedIn
+            {tx("LinkedIn")}
           </a>
         </div>
       )}

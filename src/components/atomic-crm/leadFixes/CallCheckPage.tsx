@@ -15,6 +15,8 @@ import { MobileContent } from "../layout/MobileContent";
 import MobileHeader from "../layout/MobileHeader";
 import { CallCheckLookup } from "./CallCheckLookup";
 
+import { tx, formatDateTime } from "@/components/atomic-crm/i18n/tx";
+
 type CheckRow = {
   id: number;
   kind: "result_no_call" | "note_no_call" | "call_no_result";
@@ -29,22 +31,28 @@ type CheckRow = {
 
 const KINDS: Record<CheckRow["kind"], { label: string; help: string }> = {
   call_no_result: {
-    label: "Call, no result",
-    help: "The phone log shows a call from this rep's extension to the lead, but no call result was logged.",
+    label: tx("Call, no result"),
+    help: tx(
+      "The phone log shows a call from this rep's extension to the lead, but no call result was logged.",
+    ),
   },
   result_no_call: {
-    label: "Result, no call",
-    help: "A call result was logged, but the phone log has no call from this rep's extension to that number within 3 hours.",
+    label: tx("Result, no call"),
+    help: tx(
+      "A call result was logged, but the phone log has no call from this rep's extension to that number within 3 hours.",
+    ),
   },
   note_no_call: {
-    label: "Call note, no call",
-    help: "A note that reads like a call (no answer, voicemail, ...) with no call from this rep's extension to the lead within 3 hours.",
+    label: tx("Call note, no call"),
+    help: tx(
+      "A note that reads like a call (no answer, voicemail, ...) with no call from this rep's extension to the lead within 3 hours.",
+    ),
   },
 };
 
 const fmt = (iso?: string | null) =>
   iso
-    ? new Date(iso).toLocaleString("en-US", {
+    ? formatDateTime(new Date(iso), {
         month: "short",
         day: "numeric",
         hour: "numeric",
@@ -68,7 +76,7 @@ const age = (s: number | null) =>
   s == null
     ? ""
     : s < 3600
-      ? `${Math.max(1, Math.round(s / 60))} min`
+      ? tx("%{0} min", { "0": Math.max(1, Math.round(s / 60)) })
       : s < 172800
         ? `${Math.round(s / 3600)} h`
         : `${Math.round(s / 86400)} d`;
@@ -86,20 +94,22 @@ const LeadClaims = () => {
   });
   return (
     <div className="flex flex-col gap-2" data-testid="lead-claims">
-      <h2 className="text-lg font-semibold">Lead claims</h2>
+      <h2 className="text-lg font-semibold">{tx("Lead claims")}</h2>
       <p className="text-sm text-muted-foreground">
-        New leads land unassigned; the first rep to press "Assign to me" gets
-        them. <strong data-testid="unassigned-waiting">{waiting ?? 0}</strong>{" "}
-        unassigned lead
-        {waiting === 1 ? "" : "s"} waiting now.
+        {tx(
+          'New leads land unassigned; the first rep to press "Assign to me" gets them.',
+        )}{" "}
+        <strong data-testid="unassigned-waiting">{waiting ?? 0}</strong>{" "}
+        {tx("unassigned lead")}
+        {waiting === 1 ? "" : "s"} {tx("waiting now.")}
       </p>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>When</TableHead>
-            <TableHead>Lead</TableHead>
-            <TableHead>What happened</TableHead>
-            <TableHead>After the lead arrived</TableHead>
+            <TableHead>{tx("When")}</TableHead>
+            <TableHead>{tx("Lead")}</TableHead>
+            <TableHead>{tx("What happened")}</TableHead>
+            <TableHead>{tx("After the lead arrived")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -121,28 +131,34 @@ const LeadClaims = () => {
                 </TableCell>
                 <TableCell>
                   {c.outcome === "claimed" && (
-                    <Badge>Claimed by {c.owner_name}</Badge>
+                    <Badge>
+                      {tx("Claimed by")} {c.owner_name}
+                    </Badge>
                   )}
                   {c.outcome === "assigned" && (
                     <Badge variant="secondary">
-                      {c.actor_name || "Someone"} assigned to {c.owner_name}
+                      {c.actor_name || tx("Someone")} {tx("assigned to")}{" "}
+                      {c.owner_name}
                     </Badge>
                   )}
                   {c.outcome === "lost_race" && (
                     <Badge variant="destructive">
-                      {c.actor_name} too late: {c.owner_name} already had it
+                      {c.actor_name} {tx("too late:")} {c.owner_name}{" "}
+                      {tx("already had it")}
                     </Badge>
                   )}
                   {c.outcome === "block_cleared" && (
                     <Badge variant="secondary">
-                      {c.actor_name || "An admin"} assigned to {c.owner_name}:
-                      block cleared, {c.owner_name} can claim this lead again
+                      {c.actor_name || tx("An admin")} {tx("assigned to")}{" "}
+                      {c.owner_name}
+                      {tx(": block cleared,")} {c.owner_name}{" "}
+                      {tx("can claim this lead again")}
                     </Badge>
                   )}
                   {c.outcome === "expired" && (
                     <Badge variant="destructive">
-                      Returned to Unassigned: {c.owner_name} did not log a
-                      contact attempt in time
+                      {tx("Returned to Unassigned:")} {c.owner_name}{" "}
+                      {tx("did not log a contact attempt in time")}
                     </Badge>
                   )}
                 </TableCell>
@@ -154,7 +170,7 @@ const LeadClaims = () => {
           ) : (
             <TableRow>
               <TableCell colSpan={4} className="text-muted-foreground">
-                No claims yet.
+                {tx("No claims yet.")}
               </TableCell>
             </TableRow>
           )}
@@ -195,13 +211,16 @@ const CallCheckContent = () => {
       {/* Phone-number lookup timeline, admins only (call data is admin-only). */}
       {identity?.administrator && <CallCheckLookup />}
       <p className="text-sm text-muted-foreground">
-        Call results and call notes checked against the phone system's call log
-        (by extension, number and a 3-hour window). Phone log checked up to{" "}
-        <strong>{fmt(sync?.covered_until)}</strong>; newer items are checked on
-        the next sync. Results required since{" "}
+        {tx(
+          "Call results and call notes checked against the phone system's call log (by extension, number and a 3-hour window). Phone log checked up to",
+        )}{" "}
+        <strong>{fmt(sync?.covered_until)}</strong>
+        {tx(
+          "; newer items are checked on the next sync. Results required since",
+        )}{" "}
         {fmt(sync?.results_required_since)}.
         {identity && !identity.administrator
-          ? " You see your own items only."
+          ? tx(" You see your own items only.")
           : ""}
       </p>
 
@@ -211,7 +230,8 @@ const CallCheckContent = () => {
           variant={kind === null ? "default" : "outline"}
           onClick={() => setKind(null)}
         >
-          All ({all?.length ?? 0})
+          {tx("All (")}
+          {all?.length ?? 0})
         </Button>
         {(Object.keys(KINDS) as CheckRow["kind"][]).map((k) => (
           <Button
@@ -221,7 +241,8 @@ const CallCheckContent = () => {
             onClick={() => setKind(k)}
             title={KINDS[k].help}
           >
-            {KINDS[k].label} ({(all ?? []).filter((r) => r.kind === k).length})
+            {tx(KINDS[k].label)} (
+            {(all ?? []).filter((r) => r.kind === k).length})
           </Button>
         ))}
       </div>
@@ -235,8 +256,8 @@ const CallCheckContent = () => {
             <div key={rep} className="rounded-md border px-3 py-2">
               <div className="font-medium">{rep}</div>
               <div className="text-xs text-muted-foreground">
-                {m.call_no_result} call, no result · {m.result_no_call} result,
-                no call · {m.note_no_call} note, no call
+                {m.call_no_result} {tx("call, no result ·")} {m.result_no_call}{" "}
+                {tx("result, no call ·")} {m.note_no_call} {tx("note, no call")}
               </div>
             </div>
           ))}
@@ -246,18 +267,18 @@ const CallCheckContent = () => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>When</TableHead>
-            <TableHead>Rep</TableHead>
-            <TableHead>Lead</TableHead>
-            <TableHead>Number</TableHead>
-            <TableHead>Problem</TableHead>
-            <TableHead>Detail</TableHead>
+            <TableHead>{tx("When")}</TableHead>
+            <TableHead>{tx("Rep")}</TableHead>
+            <TableHead>{tx("Lead")}</TableHead>
+            <TableHead>{tx("Number")}</TableHead>
+            <TableHead>{tx("Problem")}</TableHead>
+            <TableHead>{tx("Detail")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {isPending ? (
             <TableRow>
-              <TableCell colSpan={6}>Loading…</TableCell>
+              <TableCell colSpan={6}>{tx("Loading…")}</TableCell>
             </TableRow>
           ) : rows && rows.length ? (
             rows.map((r) => (
@@ -284,7 +305,7 @@ const CallCheckContent = () => {
                     }
                     title={KINDS[r.kind].help}
                   >
-                    {KINDS[r.kind].label}
+                    {tx(KINDS[r.kind].label)}
                   </Badge>
                 </TableCell>
                 <TableCell className="max-w-96 whitespace-normal text-xs">
@@ -295,8 +316,9 @@ const CallCheckContent = () => {
           ) : (
             <TableRow>
               <TableCell colSpan={6} className="text-muted-foreground">
-                Nothing to check. Every call has a result and every result has a
-                call.
+                {tx(
+                  "Nothing to check. Every call has a result and every result has a call.",
+                )}
               </TableCell>
             </TableRow>
           )}
@@ -309,7 +331,7 @@ const CallCheckContent = () => {
 
 export const CallCheckPage = () => (
   <div className="flex flex-col gap-4 pb-8">
-    <h1 className="text-2xl font-semibold">Call check</h1>
+    <h1 className="text-2xl font-semibold">{tx("Call check")}</h1>
     <CallCheckContent />
   </div>
 );
@@ -318,7 +340,7 @@ CallCheckPage.path = "/call-check";
 export const MobileCallCheckPage = () => (
   <>
     <MobileHeader>
-      <h1 className="text-xl font-semibold">Call check</h1>
+      <h1 className="text-xl font-semibold">{tx("Call check")}</h1>
     </MobileHeader>
     <MobileContent>
       <CallCheckContent />

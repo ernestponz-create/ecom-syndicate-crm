@@ -25,6 +25,8 @@ import { getSupabaseClient } from "../providers/supabase/supabase";
 import { PlayButton } from "../callReports/CallHistoryTab";
 import { timezoneForPhone } from "./phoneTimezone";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
+
 const ET = "America/New_York";
 
 /** Same rule as the database function esy_phone_key: digits only; US numbers drop the leading 1. */
@@ -36,7 +38,7 @@ export const phoneKey = (raw: string): string | null => {
 };
 
 const fmtIn = (iso: string, tz: string, withDate = true) =>
-  new Date(iso).toLocaleString("en-US", {
+  new Date(iso).toLocaleString(dateLocale(), {
     timeZone: tz,
     ...(withDate ? { weekday: "short", month: "short", day: "numeric" } : {}),
     hour: "numeric",
@@ -72,7 +74,7 @@ export const fmtSpan = (ms: number): string => {
 };
 
 const fmtTalk = (sec: number) => {
-  if (!sec) return "no talk time";
+  if (!sec) return tx("no talk time");
   if (sec < 60) return sec + " sec talk";
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -140,29 +142,29 @@ type Meeting = {
 type PanelCall = { call_uniqueid: string; result: string; can_play: boolean };
 
 const RESULT_LABEL: Record<string, string> = {
-  no_answer: "No answer",
-  voicemail: "Voicemail",
-  reached: "Reached",
-  invalid: "Wrong / disconnected number",
-  next_steps_confirmed: "Next steps agreed",
+  no_answer: tx("No answer"),
+  voicemail: tx("Voicemail"),
+  reached: tx("Reached"),
+  invalid: tx("Wrong / disconnected number"),
+  next_steps_confirmed: tx("Next steps agreed"),
 };
 const OUTCOME_LABEL: Record<string, string> = {
-  booked: "Booked",
-  call_back: "Call back",
-  next_steps_agreed: "Next steps agreed",
-  not_interested: "Not interested",
-  wrong_number: "Wrong number",
+  booked: tx("Booked"),
+  call_back: tx("Call back"),
+  next_steps_agreed: tx("Next steps agreed"),
+  not_interested: tx("Not interested"),
+  wrong_number: tx("Wrong number"),
 };
 const STATUS_LABEL: Record<string, string> = {
-  cold: "Cold",
-  warm: "Warm",
-  hot: "Hot",
-  dnc: "DNC",
+  cold: tx("Cold"),
+  warm: tx("Warm"),
+  hot: tx("Hot"),
+  dnc: tx("DNC"),
 };
 const SOURCE_LABEL: Record<string, string> = {
-  "meta-instant-form": "Meta instant form",
-  "meta-volume": "Meta lead form",
-  quiz: "Website quiz / form",
+  "meta-instant-form": tx("Meta instant form"),
+  "meta-volume": tx("Meta lead form"),
+  quiz: tx("Website quiz / form"),
 };
 
 const name = (c: { first_name: string | null; last_name: string | null }) =>
@@ -321,7 +323,7 @@ function buildEvents(c: Contact, d: LeadData) {
       key: "arrived",
       at: reachedCrmAt,
       kind: "arrived",
-      title: "Lead reached the CRM",
+      title: tx("Lead reached the CRM"),
       lines: [
         "Source: " + sourceText,
         ...(reachedFallback
@@ -628,13 +630,13 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
   if (isPending)
     return (
       <p className="text-sm text-muted-foreground">
-        Loading the lead's history…
+        {tx("Loading the lead's history…")}
       </p>
     );
   if (error || !built)
     return (
       <p className="text-sm text-red-700">
-        Could not load this lead's history: {(error as Error)?.message}
+        {tx("Could not load this lead's history:")} {(error as Error)?.message}
       </p>
     );
 
@@ -669,7 +671,9 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
       return (
         <div className="rounded-md border p-3" data-testid={testid}>
           <div className="text-xs text-muted-foreground">{label}</div>
-          <div className="font-medium">No call from the phone system yet</div>
+          <div className="font-medium">
+            {tx("No call from the phone system yet")}
+          </div>
         </div>
       );
     const gap = ms(firstOut.started_at) - ms(from);
@@ -679,7 +683,7 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
         <div className="text-xs text-muted-foreground">{label}</div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-lg font-semibold">
-            {gap < 0 ? "Called before" : fmtSpan(gap)}
+            {gap < 0 ? tx("Called before") : fmtSpan(gap)}
           </span>
           <Badge
             className={
@@ -688,7 +692,7 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
                 : "bg-red-100 text-red-800 hover:bg-red-100"
             }
           >
-            {onTime ? "On time (within 5 min)" : "Late (over 5 min)"}
+            {onTime ? tx("On time (within 5 min)") : tx("Late (over 5 min)")}
           </Badge>
         </div>
         <div className="text-xs text-muted-foreground">{fromText}</div>
@@ -714,28 +718,30 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
             {STATUS_LABEL[contact.status ?? ""] ?? contact.status}
           </Badge>
           {contact.phone_invalid && (
-            <Badge variant="destructive">Phone marked invalid</Badge>
+            <Badge variant="destructive">{tx("Phone marked invalid")}</Badge>
           )}
           <Link
-            className="ml-auto text-sm underline"
+            className="ms-auto text-sm underline"
             to={"/contacts/" + contact.id + "/show"}
           >
-            Open lead page
+            {tx("Open lead page")}
           </Link>
         </div>
         <div className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           <div>
-            <span className="text-muted-foreground">Phone: </span>
+            <span className="text-muted-foreground">{tx("Phone:")} </span>
             {(contact.phone_jsonb ?? [])
               .map((p) => (p.number ?? "").replace(/^p:/, ""))
               .join(", ") || "none"}
           </div>
           <div>
-            <span className="text-muted-foreground">Assigned to: </span>
-            {owner ?? "Unassigned"}
+            <span className="text-muted-foreground">{tx("Assigned to:")} </span>
+            {owner ?? tx("Unassigned")}
           </div>
           <div>
-            <span className="text-muted-foreground">Lead's time zone: </span>
+            <span className="text-muted-foreground">
+              {tx("Lead's time zone:")}{" "}
+            </span>
             {tz
               ? tz.replace("_", " ") +
                 " (now " +
@@ -746,7 +752,9 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
               : "unknown"}
           </div>
           <div>
-            <span className="text-muted-foreground">Calls on record: </span>
+            <span className="text-muted-foreground">
+              {tx("Calls on record:")}{" "}
+            </span>
             {built.calls.length}
           </div>
         </div>
@@ -780,8 +788,8 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
           className="-mt-2 text-xs text-muted-foreground"
           data-testid="first-call-line"
         >
-          First call: {fmtEt(firstOut.started_at)} by{" "}
-          {extOwner(firstOut.extension) ?? "unknown rep"}
+          {tx("First call:")} {fmtEt(firstOut.started_at)} {tx("by")}{" "}
+          {extOwner(firstOut.extension) ?? tx("unknown rep")}
           {firstOut.extension ? " (ext " + firstOut.extension + ")" : ""}.
         </p>
       )}
@@ -791,16 +799,17 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
           className="rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900"
           data-testid="no-claim-history"
         >
-          No claim history is stored for this lead, so when it was claimed or
-          assigned, and by whom, is not known.
+          {tx(
+            "No claim history is stored for this lead, so when it was claimed or assigned, and by whom, is not known.",
+          )}
           {owner
             ? " It is currently assigned to " + owner + "."
-            : " It is currently unassigned."}
+            : tx(" It is currently unassigned.")}
         </p>
       )}
 
       <ol
-        className="relative ml-3 border-l-2 border-slate-200"
+        className="relative ms-3 border-s-2 border-slate-200"
         data-testid="lookup-timeline"
       >
         {events.map((e) => {
@@ -829,13 +838,13 @@ const LeadTimeline = ({ contact }: { contact: Contact }) => {
           return (
             <li
               key={e.key}
-              className="relative mb-4 ml-6"
+              className="relative mb-4 ms-6"
               data-testid="lookup-event"
               data-kind={e.kind}
             >
               <span
                 className={
-                  "absolute -left-[37px] flex size-6 items-center justify-center rounded-full " +
+                  "absolute -start-[37px] flex size-6 items-center justify-center rounded-full " +
                   dot
                 }
               >
@@ -921,9 +930,11 @@ export const CallCheckLookup = () => {
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold">
-          Look up a lead by phone number
+          {tx("Look up a lead by phone number")}
         </h2>
-        <span className="text-xs text-muted-foreground">Admins only</span>
+        <span className="text-xs text-muted-foreground">
+          {tx("Admins only")}
+        </span>
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={submit}>
         <Input
@@ -932,23 +943,23 @@ export const CallCheckLookup = () => {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           inputMode="tel"
-          aria-label="Phone number"
+          aria-label={tx("Phone number")}
           data-testid="lookup-input"
         />
         <Button type="submit" data-testid="lookup-submit">
-          <Search className="size-4" /> Show timeline
+          <Search className="size-4" /> {tx("Show timeline")}
         </Button>
       </form>
       <p className="text-xs text-muted-foreground">
-        Any format works: +1, dashes, spaces, dots or parentheses.
+        {tx("Any format works: +1, dashes, spaces, dots or parentheses.")}
       </p>
 
       {searched && isPending && (
-        <p className="text-sm text-muted-foreground">Searching…</p>
+        <p className="text-sm text-muted-foreground">{tx("Searching…")}</p>
       )}
       {error && (
         <p className="text-sm text-red-700">
-          Search failed: {(error as Error).message}
+          {tx("Search failed:")} {(error as Error).message}
         </p>
       )}
       {searched && matches && matches.length === 0 && (
@@ -956,8 +967,8 @@ export const CallCheckLookup = () => {
           className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
           data-testid="lookup-none"
         >
-          No lead in the CRM has the number {input.trim() || searched}. Check
-          the digits and try again.
+          {tx("No lead in the CRM has the number")} {input.trim() || searched}
+          {tx(". Check the digits and try again.")}
         </p>
       )}
       {matches && matches.length > 1 && (
@@ -966,7 +977,7 @@ export const CallCheckLookup = () => {
           data-testid="lookup-multiple"
         >
           <div className="mb-2 font-medium">
-            {matches.length} leads share this number. Pick one:
+            {matches.length} {tx("leads share this number. Pick one:")}
           </div>
           <div className="flex flex-wrap gap-2">
             {matches.map((m) => (

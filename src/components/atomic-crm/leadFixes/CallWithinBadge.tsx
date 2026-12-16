@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { CALL_HOURS } from "./phoneTimezone";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 type Props = {
   deadline?: string | null;
   timezone?: string | null;
@@ -28,10 +30,10 @@ const minuteInTz = (d: Date, tz: string) =>
 
 const fmtMins = (ms: number) => {
   const mins = Math.max(1, Math.round(ms / 60_000));
-  if (mins < 60) return `${mins} min`;
+  if (mins < 60) return tx("%{0} min", { "0": mins });
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? tx("%{0} h %{1} min", { "0": h, "1": m }) : `${h} h`;
 };
 
 /**
@@ -59,7 +61,7 @@ export const CallWithinBadge = ({ deadline, timezone, className }: Props) => {
         data-testid="call-within"
         data-state="due"
       >
-        Call now — the 60-minute window is up
+        {tx("Call now — the 60-minute window is up")}
       </span>
     );
   }

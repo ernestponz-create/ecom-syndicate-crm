@@ -28,6 +28,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { Contact } from "../types";
 import { contactOptionText } from "../misc/ContactOption";
 
+import { tx } from "@/components/atomic-crm/i18n/tx";
+
 export const ContactMergeButton = () => {
   const translate = useTranslate();
   const [mergeDialogOpen, setMergeDialogOpen] = useState(false);
@@ -225,31 +227,31 @@ const ContactMergeDialog = ({ open, onClose }: ContactMergeDialogProps) => {
                     _: "What will be merged:",
                   })}
                 </p>
-                <ul className="text-sm text-muted-foreground space-y-1 ml-4">
+                <ul className="text-sm text-muted-foreground space-y-1 ms-4">
                   {notesCount != null && notesCount > 0 && (
                     <li>
-                      • {notesCount} note
-                      {notesCount !== 1 ? "s" : ""} will be reassigned
+                      • {notesCount} {tx("note")}
+                      {notesCount !== 1 ? "s" : ""} {tx("will be reassigned")}
                     </li>
                   )}
                   {tasksCount != null && tasksCount > 0 && (
                     <li>
-                      • {tasksCount} task
-                      {tasksCount !== 1 ? "s" : ""} will be reassigned
+                      • {tasksCount} {tx("task")}
+                      {tasksCount !== 1 ? "s" : ""} {tx("will be reassigned")}
                     </li>
                   )}
                   {loserContact.email_jsonb?.length > 0 && (
                     <li>
-                      • {loserContact.email_jsonb.length} email address
-                      {loserContact.email_jsonb.length !== 1 ? "es" : ""} will
-                      be added
+                      • {loserContact.email_jsonb.length} {tx("email address")}
+                      {loserContact.email_jsonb.length !== 1 ? "es" : ""}{" "}
+                      {tx("will be added")}
                     </li>
                   )}
                   {loserContact.phone_jsonb?.length > 0 && (
                     <li>
-                      • {loserContact.phone_jsonb.length} phone number
-                      {loserContact.phone_jsonb.length !== 1 ? "s" : ""} will be
-                      added
+                      • {loserContact.phone_jsonb.length} {tx("phone number")}
+                      {loserContact.phone_jsonb.length !== 1 ? "s" : ""}{" "}
+                      {tx("will be added")}
                     </li>
                   )}
                   {!notesCount &&

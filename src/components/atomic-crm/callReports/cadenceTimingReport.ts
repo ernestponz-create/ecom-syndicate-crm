@@ -14,6 +14,8 @@ import {
 } from "../leadFixes/callTimeline";
 import { checkBookedLead } from "../leadFixes/bookedLead";
 
+import { tx, dateLocale } from "@/components/atomic-crm/i18n/tx";
+
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const PLAN: [number, number][] = [
@@ -114,11 +116,11 @@ export type ReportLead = {
 };
 
 const RESULT_LABEL: Record<string, string> = {
-  reached: "Reached",
-  voicemail: "Voicemail left",
-  no_answer: "No answer",
-  invalid: "Invalid number",
-  next_steps_confirmed: "Next steps confirmed",
+  reached: tx("Reached"),
+  voicemail: tx("Voicemail left"),
+  no_answer: tx("No answer"),
+  invalid: tx("Invalid number"),
+  next_steps_confirmed: tx("Next steps confirmed"),
 };
 
 const etOffsetMs = (t: number) => {
@@ -158,7 +160,7 @@ export const etYmd = (iso: string | Date): string =>
   new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
 export const fmtEt = (iso: string | Date): string =>
-  new Date(iso).toLocaleString("en-US", {
+  new Date(iso).toLocaleString(dateLocale(), {
     timeZone: "America/New_York",
     month: "short",
     day: "numeric",
@@ -174,7 +176,9 @@ export const buildReport = (
     ((f ?? "") + " " + (l ?? "")).trim();
   const salesName = (id: number | null | undefined) => {
     const s = data.sales.find((x) => x.id === id);
-    return s ? fullName(s.first_name, s.last_name) || "Unnamed" : "Unassigned";
+    return s
+      ? fullName(s.first_name, s.last_name) || tx("Unnamed")
+      : tx("Unassigned");
   };
   const out: ReportLead[] = [];
   for (const c of [...data.contacts].sort((a, b) => a.id - b.id)) {
@@ -291,7 +295,8 @@ export const buildReport = (
 
     if (tl.stoppedNextSteps) {
       // Stop at the "Next steps confirmed" attempt: later columns are "Cadence stopped", never future attempts.
-      for (let n = attempts.length + 1; n <= 6; n++) attempts.push({ n, kind: "stopped" });
+      for (let n = attempts.length + 1; n <= 6; n++)
+        attempts.push({ n, kind: "stopped" });
     }
 
     out.push({
