@@ -227,7 +227,17 @@ const WarmSplit = ({
   return (
     <div data-testid="warm-split">
       <Link
-        to={contactsUrl({ status: "warm" })}
+        to={
+          admin
+            ? contactsUrl({ status: "warm" })
+            : contactsUrl({
+                status: "warm",
+                "id@in": idsFilter([
+                  ...(split?.dueNow ?? []),
+                  ...(split?.notDue ?? []),
+                ]),
+              })
+        }
         data-testid="warm-total"
         className="mt-3.5 mb-1 flex items-center gap-3 no-underline text-foreground"
       >
