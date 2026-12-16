@@ -208,17 +208,6 @@ const fmtMeeting = (iso: string) =>
     minute: "2-digit",
   }) + " ET";
 
-/** "Wed, Dec 16, 9:04 AM ET" */
-const dayNumberLabelShort = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
-    timeZone: "America/New_York",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }) + " ET";
-
 export const UrgentFollowUpFlag = ({ at }: { at: string | null }) => (
   <div
     className="flex items-center gap-1.5 rounded-md border border-red-400 bg-red-100 px-2 py-1 text-xs font-bold text-red-800"
@@ -392,28 +381,6 @@ export const ContactCallTimeline = () => {
                   : "No next step time saved"}
                 {" · no more call attempts scheduled"}
               </div>
-              {tl.callsAfterStop.length > 0 && (
-                <div
-                  className="mt-1.5 text-xs text-slate-600"
-                  data-testid="timeline-calls-after-stop"
-                >
-                  <div className="font-medium">
-                    Calls after cadence stopped (not counted as attempts)
-                  </div>
-                  <ul className="mt-0.5 flex flex-col gap-0.5">
-                    {tl.callsAfterStop.map((c) => (
-                      <li key={String(c.id)}>
-                        {dayNumberLabelShort(c.called_at)} ·{" "}
-                        {STATUS_STYLE[
-                          (c.result in STATUS_STYLE
-                            ? c.result
-                            : "no_answer") as AttemptStatus
-                        ].label}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
             </div>
           </li>
         ) : tl.booked ? (

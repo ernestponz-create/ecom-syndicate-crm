@@ -109,8 +109,6 @@ export type ReportLead = {
   attempts: ReportAttempt[];
   /** The cadence stopped at a "Next steps confirmed" call (Gavriel, 2026-12-16). */
   stoppedNextSteps: boolean;
-  /** Calls logged after that call (not graded). */
-  callsAfterStop: number;
 };
 
 const RESULT_LABEL: Record<string, string> = {
@@ -296,7 +294,6 @@ export const buildReport = (
 
     out.push({
       stoppedNextSteps: tl.stoppedNextSteps,
-      callsAfterStop: tl.callsAfterStop.length,
       id: c.id,
       name,
       agent: c.sales_id ? salesName(c.sales_id) : "Unassigned",

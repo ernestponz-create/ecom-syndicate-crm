@@ -197,8 +197,6 @@ const AttemptCell = ({ a }: { a: ReportAttempt }) => {
 const flagText = (l: ReportLead) => {
   const out: string[] = [];
   if (l.stoppedNextSteps) out.push("Cadence stopped: next steps confirmed");
-  if (l.callsAfterStop)
-    out.push(l.callsAfterStop + (l.callsAfterStop === 1 ? " call" : " calls") + " after cadence stopped");
   if (l.booked) out.push("Booked");
   if (l.invalid) out.push("Invalid number");
   if (l.status === "dnc") out.push("DNC");

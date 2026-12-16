@@ -80,8 +80,6 @@ export type Timeline = {
   stoppedNextSteps: boolean;
   /** The agreed next-step time of the stopping call (ISO), when saved. */
   nextStepAt: string | null;
-  /** Calls logged after the stopping "Next steps confirmed" call (shown ungraded, not counted as attempts). */
-  callsAfterStop: TimelineCall[];
 };
 
 export type BookedOption = {
@@ -170,7 +168,6 @@ export const buildTimeline = (
   const stopIdx = allCalls.findIndex((c) => c.result === "next_steps_confirmed");
   const stoppedNextSteps = stopIdx >= 0;
   const calls = stoppedNextSteps ? allCalls.slice(0, stopIdx + 1) : allCalls;
-  const callsAfterStop = stoppedNextSteps ? allCalls.slice(stopIdx + 1) : [];
 
   // Day number (New York calendar) each attempt sits on: the actual call day for logged calls; for the
   // rest, the cadence day, but never earlier than the day after the previous attempt (so a lead that was
@@ -325,7 +322,6 @@ export const buildTimeline = (
     meetingAt: booked ? (bookedIn?.meetingAt ?? null) : null,
     stoppedNextSteps,
     nextStepAt: stoppedNextSteps ? (allCalls[stopIdx].next_step_at ?? null) : null,
-    callsAfterStop,
   };
 };
 
