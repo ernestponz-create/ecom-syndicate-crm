@@ -376,8 +376,8 @@ export const ContactCallTimeline = () => {
                 Cadence stopped: next steps confirmed
               </div>
               <div className="-mt-0.5 text-xs text-emerald-800">
-                {tl.nextStepAt
-                  ? "Next step " + fmtNextStep(tl.nextStepAt)
+                {(nextStep?.next_step_at ?? tl.nextStepAt)
+                  ? "Next step " + fmtNextStep((nextStep?.next_step_at ?? tl.nextStepAt) as string)
                   : "No next step time saved"}
                 {" · no more call attempts scheduled"}
               </div>

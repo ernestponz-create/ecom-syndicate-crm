@@ -196,7 +196,11 @@ const AttemptCell = ({ a }: { a: ReportAttempt }) => {
 
 const flagText = (l: ReportLead) => {
   const out: string[] = [];
-  if (l.stoppedNextSteps) out.push("Cadence stopped: next steps confirmed");
+  if (l.stoppedNextSteps)
+    out.push(
+      "Cadence stopped: next steps confirmed" +
+        (l.nextStepAt ? " · Next step " + fmtEt(l.nextStepAt) : ""),
+    );
   if (l.booked) out.push("Booked");
   if (l.invalid) out.push("Invalid number");
   if (l.status === "dnc") out.push("DNC");
@@ -240,9 +244,29 @@ export const CadenceTimingReportPage = () => {
     },
   });
 
-  const leads = useMemo(
+  const leadsRaw = useMemo(
     () => (data.data ? buildReport(data.data, now) : []),
     [data.data, now],
+  );
+  // Resolved next-step times (linked follow-up task first), from contacts_summary.
+  const nextSteps = useQuery({
+    queryKey: ["contacts_next_step_times"],
+    enabled: showAdmin,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await getSupabaseClient()
+        .from("contacts_summary")
+        .select("id, current_next_step_at")
+        .not("current_next_step_at", "is", null);
+      if (error) throw error;
+      return new Map<number, string>(
+        (data ?? []).map((r: { id: number; current_next_step_at: string }) => [r.id, r.current_next_step_at]),
+      );
+    },
+  });
+  const leads = useMemo(
+    () => leadsRaw.map((l) => (l.stoppedNextSteps ? { ...l, nextStepAt: nextSteps.data?.get(l.id) ?? null } : l)),
+    [leadsRaw, nextSteps.data],
   );
 
   const range = useMemo(

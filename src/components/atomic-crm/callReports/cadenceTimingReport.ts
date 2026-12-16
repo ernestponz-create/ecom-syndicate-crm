@@ -109,6 +109,8 @@ export type ReportLead = {
   attempts: ReportAttempt[];
   /** The cadence stopped at a "Next steps confirmed" call (Gavriel, 2026-12-16). */
   stoppedNextSteps: boolean;
+  /** Resolved current next-step time (task due time preferred), filled in by the report page. */
+  nextStepAt?: string | null;
 };
 
 const RESULT_LABEL: Record<string, string> = {
