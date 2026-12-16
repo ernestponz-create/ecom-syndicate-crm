@@ -137,3 +137,6 @@ create or replace view public.contacts_summary with (security_invoker = on) as
      LEFT JOIN tasks t ON co.id = t.contact_id
      LEFT JOIN companies c ON co.company_id = c.id
   GROUP BY co.id, c.name;
+
+-- The contacts list view runs as the signed-in user, so it must be allowed to call the status function.
+grant execute on function public.esy_next_step_status(bigint) to authenticated;
