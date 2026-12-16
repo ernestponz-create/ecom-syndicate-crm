@@ -126,6 +126,8 @@ export type Contact = {
   call_deadline_at?: string | null;
   call_window_started_at?: string | null;
   call_window_tz?: string | null;
+  /** Next step passed by 60+ min with no reached call in the window (computed in contacts_summary). */
+  urgent_follow_up?: boolean | null;
 } & Pick<RaRecord, "id">;
 
 export type ContactNote = {

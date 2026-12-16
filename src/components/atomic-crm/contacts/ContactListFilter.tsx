@@ -127,6 +127,15 @@ export const ContactListFilter = () => {
         />
       </FilterCategory>
 
+      <FilterCategory icon={<Flame />} label="Follow-up">
+        <ToggleFilterButton
+          className="w-full justify-between h-10 md:h-8 font-semibold text-red-700"
+          label={<span data-testid="urgent-follow-up-filter">Urgent follow-up</span>}
+          value={{ urgent_follow_up: true }}
+          size={isMobile ? "lg" : undefined}
+        />
+      </FilterCategory>
+
       <FilterCategory
         icon={<CheckSquare />}
         label="resources.contacts.filters.tasks"

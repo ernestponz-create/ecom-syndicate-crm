@@ -75,7 +75,8 @@ export type AttemptKind =
   | "upcoming"
   | "notneeded"
   | "invalid"
-  | "dnc";
+  | "dnc"
+  | "stopped";
 
 export type ReportAttempt = {
   n: number;
@@ -106,6 +107,10 @@ export type ReportLead = {
   calls: number;
   extraCalls: number;
   attempts: ReportAttempt[];
+  /** The cadence stopped at a "Next steps confirmed" call (Gavriel, 2026-12-16). */
+  stoppedNextSteps: boolean;
+  /** Calls logged after that call (not graded). */
+  callsAfterStop: number;
 };
 
 const RESULT_LABEL: Record<string, string> = {
@@ -284,7 +289,14 @@ export const buildReport = (
       return a;
     });
 
+    if (tl.stoppedNextSteps) {
+      // Stop at the "Next steps confirmed" attempt: later columns are "Cadence stopped", never future attempts.
+      for (let n = attempts.length + 1; n <= 6; n++) attempts.push({ n, kind: "stopped" });
+    }
+
     out.push({
+      stoppedNextSteps: tl.stoppedNextSteps,
+      callsAfterStop: tl.callsAfterStop.length,
       id: c.id,
       name,
       agent: c.sales_id ? salesName(c.sales_id) : "Unassigned",

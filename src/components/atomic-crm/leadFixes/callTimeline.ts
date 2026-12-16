@@ -10,6 +10,8 @@ export type TimelineCall = {
   id: number | string;
   result: string;
   called_at: string;
+  /** Next steps confirmed: the agreed next-step time, when saved. */
+  next_step_at?: string | null;
 };
 
 export type AttemptStatus =
@@ -74,6 +76,12 @@ export type Timeline = {
   booked: boolean;
   /** Booked meeting start (ISO), when known. */
   meetingAt: string | null;
+  /** True when a "Next steps confirmed" call was logged: the cadence stops at that attempt (Gavriel, 2026-12-16). */
+  stoppedNextSteps: boolean;
+  /** The agreed next-step time of the stopping call (ISO), when saved. */
+  nextStepAt: string | null;
+  /** Calls logged after the stopping "Next steps confirmed" call (shown ungraded, not counted as attempts). */
+  callsAfterStop: TimelineCall[];
 };
 
 export type BookedOption = {
@@ -155,9 +163,14 @@ export const buildTimeline = (
   const startWord = posted ? "the lead was posted" : "form fill";
   const day0 = etDayNumber(fill);
   const today = etDayNumber(now);
-  const calls = [...callsIn].sort(
+  const allCalls = [...callsIn].sort(
     (a, b) => new Date(a.called_at).getTime() - new Date(b.called_at).getTime(),
   );
+  // "Next steps confirmed" stops the cadence at that call: later calls are not cadence attempts.
+  const stopIdx = allCalls.findIndex((c) => c.result === "next_steps_confirmed");
+  const stoppedNextSteps = stopIdx >= 0;
+  const calls = stoppedNextSteps ? allCalls.slice(0, stopIdx + 1) : allCalls;
+  const callsAfterStop = stoppedNextSteps ? allCalls.slice(stopIdx + 1) : [];
 
   // Day number (New York calendar) each attempt sits on: the actual call day for logged calls; for the
   // rest, the cadence day, but never earlier than the day after the previous attempt (so a lead that was
@@ -281,7 +294,7 @@ export const buildTimeline = (
   }
 
   const booked = !!bookedIn?.booked;
-  if (booked) {
+  if (booked && !stoppedNextSteps) {
     // The lead booked a call: stop the cadence. Attempts not made are no longer needed, so they get
     // no "Next due" and no missed/overdue bubble. Logged attempts keep their on-time/late bubble.
     rows.forEach((r) => {
@@ -295,13 +308,24 @@ export const buildTimeline = (
     });
   }
 
+  if (stoppedNextSteps) {
+    rows.splice(Math.min(stopIdx + 1, rows.length));
+    rows.forEach((r) => {
+      r.isNext = false;
+      delete r.nextDueText;
+    });
+  }
+
   return {
     rows,
     firstCall,
-    extraCalls: Math.max(0, calls.length - 6),
-    emailNext: nextIdx < 0 && !booked,
+    extraCalls: stoppedNextSteps ? 0 : Math.max(0, calls.length - 6),
+    emailNext: nextIdx < 0 && !booked && !stoppedNextSteps,
     booked,
     meetingAt: booked ? (bookedIn?.meetingAt ?? null) : null,
+    stoppedNextSteps,
+    nextStepAt: stoppedNextSteps ? (allCalls[stopIdx].next_step_at ?? null) : null,
+    callsAfterStop,
   };
 };
 

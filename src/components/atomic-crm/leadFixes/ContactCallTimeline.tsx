@@ -22,6 +22,7 @@ import {
 } from "./callTimeline";
 import { checkBookedLead } from "./bookedLead";
 import { useTags } from "../tags/useTags";
+import { fmtNextStep, useNextStepStatus } from "./nextStepStatus";
 import type { Tag } from "../types";
 
 /** A lead that came from a form: Meta lead form or website form (quiz, short form). Purchased lists have neither. */
@@ -207,6 +208,27 @@ const fmtMeeting = (iso: string) =>
     minute: "2-digit",
   }) + " ET";
 
+/** "Wed, Dec 16, 9:04 AM ET" */
+const dayNumberLabelShort = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  }) + " ET";
+
+export const UrgentFollowUpFlag = ({ at }: { at: string | null }) => (
+  <div
+    className="flex items-center gap-1.5 rounded-md border border-red-400 bg-red-100 px-2 py-1 text-xs font-bold text-red-800"
+    data-testid="urgent-follow-up"
+  >
+    <PhoneMissed className="size-3.5 shrink-0" />
+    Urgent follow-up{at ? ": next step was " + fmtNextStep(at) : ""}
+  </div>
+);
+
 /** Lead page: the call timeline (form leads from the form fill, purchased-list leads from the post time; replaces the text "Calling rules" box). Built from the lead's logged call results. */
 export const ContactCallTimeline = () => {
   const record = useRecordContext<Contact>();
@@ -274,6 +296,8 @@ export const ContactCallTimeline = () => {
     { enabled: bookedEnabled },
   );
 
+  const { data: nextStepStatus } = useNextStepStatus(record?.id);
+
   if (
     !record ||
     submittedPending ||
@@ -300,6 +324,9 @@ export const ContactCallTimeline = () => {
         data-testid="call-timeline"
         data-state="invalid"
       >
+        {nextStepStatus?.urgent_follow_up && (
+          <UrgentFollowUpFlag at={nextStepStatus.next_step_at} />
+        )}
         <div className="flex items-center gap-1.5 text-[14.5px] font-semibold">
           <PhoneOff className="size-4 shrink-0" />
           Call timeline: number invalid
@@ -329,12 +356,14 @@ export const ContactCallTimeline = () => {
     bookedInfo,
     !formLead,
   );
+  const nextStep = nextStepStatus;
 
   return (
     <div
       className="flex flex-col gap-2 rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-50"
       data-testid="call-timeline"
     >
+      {nextStep?.urgent_follow_up && <UrgentFollowUpFlag at={nextStep.next_step_at} />}
       <div className="flex items-center gap-1.5 text-[14.5px] font-semibold">
         <PhoneCall className="size-4 shrink-0" />
         {formLead
@@ -345,7 +374,49 @@ export const ContactCallTimeline = () => {
         {tl.rows.map((row) => (
           <Row key={row.n} row={row} last={false} />
         ))}
-        {tl.booked ? (
+        {tl.stoppedNextSteps ? (
+          <li
+            className="relative -mx-1.5 grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5 rounded-lg border-[1.5px] border-emerald-600 bg-emerald-50 px-1.5 py-1.5"
+            data-testid="timeline-next-steps-stopped"
+          >
+            <span className="flex size-[26px] items-center justify-center rounded-full bg-emerald-600 text-white">
+              <Handshake className="size-[14px]" strokeWidth={2.4} />
+            </span>
+            <div>
+              <div className="text-[13.5px] font-semibold leading-[26px] text-emerald-900">
+                Cadence stopped: next steps confirmed
+              </div>
+              <div className="-mt-0.5 text-xs text-emerald-800">
+                {tl.nextStepAt
+                  ? "Next step " + fmtNextStep(tl.nextStepAt)
+                  : "No next step time saved"}
+                {" · no more call attempts scheduled"}
+              </div>
+              {tl.callsAfterStop.length > 0 && (
+                <div
+                  className="mt-1.5 text-xs text-slate-600"
+                  data-testid="timeline-calls-after-stop"
+                >
+                  <div className="font-medium">
+                    Calls after cadence stopped (not counted as attempts)
+                  </div>
+                  <ul className="mt-0.5 flex flex-col gap-0.5">
+                    {tl.callsAfterStop.map((c) => (
+                      <li key={String(c.id)}>
+                        {dayNumberLabelShort(c.called_at)} ·{" "}
+                        {STATUS_STYLE[
+                          (c.result in STATUS_STYLE
+                            ? c.result
+                            : "no_answer") as AttemptStatus
+                        ].label}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </li>
+        ) : tl.booked ? (
           <li
             className="relative -mx-1.5 grid grid-cols-[26px_minmax(0,1fr)] gap-x-2.5 rounded-lg border-[1.5px] border-emerald-600 bg-emerald-50 px-1.5 py-1.5"
             data-testid="timeline-booked-step"

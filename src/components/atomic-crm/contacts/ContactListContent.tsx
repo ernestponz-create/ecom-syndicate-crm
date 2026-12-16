@@ -135,6 +135,14 @@ const ContactItemContent = ({
         <div className="flex-1 min-w-0">
           <div className="font-semibold flex flex-wrap items-center gap-2">
             {`${contact.first_name} ${contact.last_name ?? ""}`}
+            {contact.urgent_follow_up && (
+              <span
+                className="rounded-full border border-red-400 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800"
+                data-testid="urgent-follow-up-label"
+              >
+                Urgent follow-up
+              </span>
+            )}
           </div>
           <ContactAssigneeLabel salesId={contact.sales_id} />
           {contact.title ||
@@ -267,6 +275,14 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
             <div className="flex justify-between">
               <div className="font-medium flex flex-wrap items-center gap-2">
                 <RecordRepresentation />
+                {contact.urgent_follow_up && (
+              <span
+                className="rounded-full border border-red-400 bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800"
+                data-testid="urgent-follow-up-label"
+              >
+                Urgent follow-up
+              </span>
+            )}
               </div>
             </div>
             <ContactAssigneeLabel salesId={contact.sales_id} />
