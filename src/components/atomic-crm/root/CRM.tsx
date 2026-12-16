@@ -57,6 +57,7 @@ import { ContactListMobile } from "../contacts/ContactList.tsx";
 import { MeetingsPage, MobileMeetingsPage } from "../meetings/MeetingsPage";
 import { CallCheckPage, MobileCallCheckPage } from "../leadFixes/CallCheckPage";
 import { TeamReportPage } from "../callReports/TeamReportPage";
+import { CadenceTimingReportPage } from "../callReports/CadenceTimingReportPage";
 import { CallSettingsPage } from "../callReports/CallSettingsPage";
 import { EmailTemplatesPage } from "../emails/EmailTemplatesPage";
 import { ContactShow } from "../contacts/ContactShow.tsx";
@@ -266,6 +267,10 @@ const DesktopAdmin = (
         <Route path={MeetingsPage.path} element={<MeetingsPage />} />
         <Route path={CallCheckPage.path} element={<CallCheckPage />} />
         <Route path={TeamReportPage.path} element={<TeamReportPage />} />
+        <Route
+          path={CadenceTimingReportPage.path}
+          element={<CadenceTimingReportPage />}
+        />
         <Route path={CallSettingsPage.path} element={<CallSettingsPage />} />
         <Route
           path={EmailTemplatesPage.path}
