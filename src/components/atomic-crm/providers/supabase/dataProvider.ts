@@ -232,6 +232,7 @@ const getDataProviderWithCustomMethods = () => {
         first_name,
         last_name,
         administrator,
+        assigned_only,
         avatar,
         disabled,
       } = data;
@@ -248,6 +249,7 @@ const getDataProviderWithCustomMethods = () => {
             first_name,
             last_name,
             administrator,
+            assigned_only,
             disabled,
             avatar,
           },

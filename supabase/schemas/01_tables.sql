@@ -111,6 +111,8 @@ create table public.sales (
     last_name text not null default 'Pending'::text,
     email extensions.citext not null,
     administrator boolean not null,
+    -- When true (and not administrator), hide unassigned leads (sales_id IS NULL).
+    assigned_only boolean not null default false,
     user_id uuid not null,
     avatar jsonb,
     disabled boolean not null default false,

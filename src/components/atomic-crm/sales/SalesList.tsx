@@ -31,6 +31,14 @@ const OptionsField = (_props: { label?: string | boolean }) => {
           {translate("resources.sales.fields.administrator")}
         </Badge>
       )}
+      {!record.administrator && record.assigned_only && (
+        <Badge
+          variant="outline"
+          className="border-teal-300 dark:border-teal-700"
+        >
+          {translate("resources.sales.fields.assigned_only")}
+        </Badge>
+      )}
       {record.disabled && (
         <Badge
           variant="outline"

@@ -37,6 +37,11 @@ export const heText: Record<string, string> = {
   "%{0} was assigned to %{1}%{2}. It is not yours, so don't call it. Pick another unassigned lead.":
     "%{0} שויך ל%{1}%{2}. הוא לא שלך, אז לא מתקשרים אליו. בחר/י ליד אחר לא משויך.",
   "%{0}%{1}. Pick a result to continue.": "%{0}%{1}. בחר/י תוצאה כדי להמשיך.",
+  Admin: "מנהל/ת",
+  "Assigned Only": "רק משויכים",
+  "Assigned Only users cannot see or claim leads that nobody owns yet.":
+    "משתמשי «רק משויכים» לא רואים ולא יכולים לקחת לידים שעדיין לא שייכים לאף אחד.",
+  "Standard Sales": "מכירות רגילות",
   "%{0}. Calls allowed %{1} to %{2} in the lead's time.":
     "%{0}. מותר להתקשר בין %{1} ל-%{2} לפי השעה של הליד.",
   "'s time zone from this number. Make sure it is between":
@@ -631,7 +636,6 @@ export const heText: Record<string, string> = {
   Ship: "משלוח",
   Call: "שיחה",
   "Missed / overdue": "פוספס / באיחור",
-  Admin: "מנהל",
   Profile: "פרופיל",
   Users: "משתמשים",
   Settings: "הגדרות",

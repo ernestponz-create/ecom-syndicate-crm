@@ -1,9 +1,12 @@
-import { useGetList } from "ra-core";
+import { useGetIdentity, useGetList } from "ra-core";
 import { ToggleFilterButton } from "@/components/admin/toggle-filter-button";
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 
 import { tx } from "@/components/atomic-crm/i18n/tx";
 
 export const useUnassignedCount = () => {
+  const { identity } = useGetIdentity();
+  const assignedOnly = isAssignedOnlyIdentity(identity);
   const { total } = useGetList(
     "contacts",
     {
@@ -11,9 +14,9 @@ export const useUnassignedCount = () => {
       sort: { field: "id", order: "ASC" },
       filter: { "sales_id@is": null },
     },
-    { refetchInterval: 30_000 },
+    { refetchInterval: 30_000, enabled: !assignedOnly },
   );
-  return total ?? 0;
+  return assignedOnly ? 0 : (total ?? 0);
 };
 
 /** Contacts list filter: leads nobody owns yet. */
@@ -22,7 +25,9 @@ export const UnassignedFilterButton = ({
 }: {
   size?: "default" | "sm" | "lg" | "icon" | null;
 }) => {
+  const { identity } = useGetIdentity();
   const n = useUnassignedCount();
+  if (isAssignedOnlyIdentity(identity)) return null;
   return (
     <ToggleFilterButton
       className="w-auto md:w-full max-w-full justify-between h-10 md:h-8 font-semibold"

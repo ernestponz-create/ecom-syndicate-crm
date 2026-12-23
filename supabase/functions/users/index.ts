@@ -34,6 +34,32 @@ async function updateSaleAdministrator(
   return sales.at(0);
 }
 
+async function updateSaleAssignedOnly(user_id: string, assigned_only: boolean) {
+  const { data: sales, error: salesError } = await supabaseAdmin
+    .from("sales")
+    .update({ assigned_only: assigned_only ?? false })
+    .eq("user_id", user_id)
+    .select("*");
+
+  if (!sales?.length || salesError) {
+    console.error("Error updating user:", salesError);
+    throw salesError ?? new Error("Failed to update sale");
+  }
+  return sales.at(0);
+}
+
+/** Admin and Assigned Only are mutually exclusive; admin wins. */
+function normalizeRoleFlags(
+  administrator: boolean | undefined,
+  assigned_only: boolean | undefined,
+) {
+  const isAdmin = administrator === true;
+  return {
+    administrator: isAdmin,
+    assigned_only: isAdmin ? false : assigned_only === true,
+  };
+}
+
 async function createSale(
   user_id: string,
   data: {
@@ -43,11 +69,14 @@ async function createSale(
     last_name: string;
     disabled: boolean;
     administrator: boolean;
+    assigned_only?: boolean;
   },
 ) {
+  const role = normalizeRoleFlags(data.administrator, data.assigned_only);
+  const { password: _password, ...saleFields } = data;
   const { data: sales, error: salesError } = await supabaseAdmin
     .from("sales")
-    .insert({ ...data, user_id })
+    .insert({ ...saleFields, ...role, user_id })
     .select("*");
 
   if (!sales?.length || salesError) {
@@ -127,8 +156,16 @@ async function updateSaleAvatar(user_id: string, avatar: string) {
 }
 
 async function inviteUser(req: Request, currentUserSale: any) {
-  const { email, password, first_name, last_name, disabled, administrator } =
-    await req.json();
+  const {
+    email,
+    password,
+    first_name,
+    last_name,
+    disabled,
+    administrator,
+    assigned_only,
+  } = await req.json();
+  const role = normalizeRoleFlags(administrator, assigned_only);
 
   if (!currentUserSale.administrator) {
     return createErrorResponse(401, "Not Authorized");
@@ -202,7 +239,8 @@ async function inviteUser(req: Request, currentUserSale: any) {
         first_name,
         last_name,
         disabled,
-        administrator,
+        administrator: role.administrator,
+        assigned_only: role.assigned_only,
       });
 
       return new Response(
@@ -244,7 +282,8 @@ async function inviteUser(req: Request, currentUserSale: any) {
 
   try {
     await updateSaleDisabled(user.id, disabled);
-    const sale = await updateSaleAdministrator(user.id, administrator);
+    await updateSaleAdministrator(user.id, role.administrator);
+    const sale = await updateSaleAssignedOnly(user.id, role.assigned_only);
 
     return new Response(
       JSON.stringify({
@@ -269,6 +308,7 @@ async function patchUser(req: Request, currentUserSale: any) {
     last_name,
     avatar,
     administrator,
+    assigned_only,
     disabled,
   } = await req.json();
   const { data: sale } = await supabaseAdmin
@@ -398,11 +438,21 @@ async function patchUser(req: Request, currentUserSale: any) {
   }
 
   try {
+    // Prefer body values; fall back to the existing row so a partial PATCH
+    // cannot wipe Admin / Assigned Only.
+    const role = normalizeRoleFlags(
+      administrator ?? sale.administrator,
+      assigned_only ?? sale.assigned_only,
+    );
     await updateSaleDisabled(data.user.id, disabled);
-    const sale = await updateSaleAdministrator(data.user.id, administrator);
+    await updateSaleAdministrator(data.user.id, role.administrator);
+    const updatedSale = await updateSaleAssignedOnly(
+      data.user.id,
+      role.assigned_only,
+    );
     return new Response(
       JSON.stringify({
-        data: sale,
+        data: updatedSale,
       }),
       {
         headers: {

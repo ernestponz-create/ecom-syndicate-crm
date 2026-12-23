@@ -6,6 +6,7 @@ import {
   useListContext,
   type Exporter,
 } from "ra-core";
+import { useEffect } from "react";
 import { BulkActionsToolbar } from "@/components/admin/bulk-actions-toolbar";
 import { BulkDeleteButton } from "@/components/admin/bulk-delete-button";
 import { BulkExportButton } from "@/components/admin/bulk-export-button";
@@ -17,6 +18,7 @@ import { SortButton } from "@/components/admin/sort-button";
 import { Card } from "@/components/ui/card";
 
 import type { Company, Contact, Sale, Tag } from "../types";
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 import { BulkTagButton } from "./BulkTagButton";
 import { ContactEmpty } from "./ContactEmpty";
 import { DataImportButton } from "../dataImport/DataImportButton";
@@ -53,7 +55,23 @@ export const ContactList = () => {
   );
 };
 
+/** Drop a saved "unassigned" filter for Assigned Only (they cannot see those leads). */
+const useClearUnassignedFilterIfAssignedOnly = () => {
+  const { identity } = useGetIdentity();
+  const { filterValues, setFilters } = useListContext();
+  useEffect(() => {
+    if (!isAssignedOnlyIdentity(identity as Record<string, unknown>)) return;
+    if (
+      !Object.prototype.hasOwnProperty.call(filterValues ?? {}, "sales_id@is")
+    )
+      return;
+    const { ["sales_id@is"]: _removed, ...rest } = filterValues ?? {};
+    setFilters(rest, {});
+  }, [identity, filterValues, setFilters]);
+};
+
 const ContactListLayoutDesktop = () => {
+  useClearUnassignedFilterIfAssignedOnly();
   const { data, isPending, filterValues } = useListContext();
 
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;
@@ -118,6 +136,7 @@ export const ContactListMobile = () => {
 };
 
 const ContactListLayoutMobile = () => {
+  useClearUnassignedFilterIfAssignedOnly();
   const { isPending, data, error, filterValues } = useListContext();
 
   const hasFilters = filterValues && Object.keys(filterValues).length > 0;

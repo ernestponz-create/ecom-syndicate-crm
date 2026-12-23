@@ -310,6 +310,10 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/providers/commons/shouldLogoutOnError.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/providers/commons/mergeContacts.ts",
           "type": "registry:component"
         },
@@ -438,11 +442,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/misc/isAssignedOnly.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/misc/formatPhoneToE164.ts",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/misc/fetchWithTimeout.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/misc/StatusBadge.tsx",
           "type": "registry:component"
         },
         {
@@ -506,6 +518,18 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/meetings/meetingsLogic.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/meetings/MeetingsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/meetings/MeetingsListContent.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/login/authConfig.ts",
           "type": "registry:component"
         },
@@ -531,6 +555,102 @@
         },
         {
           "path": "src/components/atomic-crm/login/ConfirmationRequired.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/useClaimBlocks.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/phoneTimezoneData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/phoneTimezone.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/nextTouch.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/nextStepStatus.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/logCall.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/dueCallsData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/dueCalls.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/callTimeline.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/callGuardStore.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/bookedLead.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/UnassignedFilterButton.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/UnassignedBanner.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/NextTouchCard.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/LogCallDialog.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/LeadNotificationsBell.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/LeadLocalTime.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/ContactCallTimeline.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/ContactCallPanel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/ClaimLeadButton.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/CallWithinBadge.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/CallGuardHost.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/CallCheckPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/leadFixes/CallCheckLookup.tsx",
           "type": "registry:component"
         },
         {
@@ -578,7 +698,47 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/i18n/tx.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/i18n/hebrewMessages.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/i18n/heText.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/i18n/LanguageSwitch.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/filters/FilterCategory.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/emails/emailMerge.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/emails/emailData.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/emails/EmailTemplatesPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/emails/EmailSuggestion.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/emails/EmailComposeDialog.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/emails/ContactEmailPanel.tsx",
           "type": "registry:component"
         },
         {
@@ -706,11 +866,19 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/dashboard/LeadCharts.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/dashboard/LatestNotes.tsx",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/dashboard/HotContacts.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/dashboard/DueCallsCard.tsx",
           "type": "registry:component"
         },
         {
@@ -734,6 +902,14 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contracts/contractStatus.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contracts/ContractPanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/useContactImport.tsx",
           "type": "registry:component"
         },
@@ -742,11 +918,23 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/contacts/journeyTags.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/contacts/index.tsx",
           "type": "registry:component"
         },
         {
           "path": "src/components/atomic-crm/contacts/contactModel.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/calendlyBooking.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/adTracking.ts",
           "type": "registry:component"
         },
         {
@@ -815,6 +1003,10 @@
         },
         {
           "path": "src/components/atomic-crm/contacts/ContactCreate.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/contacts/ContactCalendlyBooking.tsx",
           "type": "registry:component"
         },
         {
@@ -898,7 +1090,51 @@
           "type": "registry:component"
         },
         {
+          "path": "src/components/atomic-crm/callReports/useCallReports.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/callReportsFlag.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/cadenceTimingReport.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/TeamReportPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/PendingOutcomesHost.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/CallSettingsPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/CallHistoryTab.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callReports/CadenceTimingReportPage.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callHistory/callHistoryFormat.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/callHistory/ContactCallHistoryPanel.tsx",
+          "type": "registry:component"
+        },
+        {
           "path": "src/components/atomic-crm/activity/ActivityLogNote.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/activity/ActivityLogLeadClaimed.tsx",
           "type": "registry:component"
         },
         {
@@ -911,6 +1147,10 @@
         },
         {
           "path": "src/components/atomic-crm/activity/ActivityLogDealCreated.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "src/components/atomic-crm/activity/ActivityLogContract.tsx",
           "type": "registry:component"
         },
         {

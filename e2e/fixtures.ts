@@ -70,18 +70,25 @@ async function createSales({
   email,
   password,
   administrator = false,
+  assigned_only = false,
 }: {
   first_name: string;
   last_name: string;
   email: string;
   password: string;
   administrator?: boolean;
+  assigned_only?: boolean;
 }) {
   const user = await createUser({ email, password });
 
   const { data, error } = await adminSupabase
     .from("sales")
-    .update({ first_name, last_name, administrator })
+    .update({
+      first_name,
+      last_name,
+      administrator,
+      assigned_only: administrator ? false : assigned_only,
+    })
     .eq("user_id", user.id)
     .select()
     .single();

@@ -26,6 +26,8 @@ export type SalesFormData = {
   first_name: string;
   last_name: string;
   administrator: boolean;
+  /** Hide unassigned leads (sales_id IS NULL). Ignored when administrator is true. */
+  assigned_only: boolean;
   disabled: boolean;
 };
 
@@ -33,6 +35,8 @@ export type Sale = {
   first_name: string;
   last_name: string;
   administrator: boolean;
+  /** Hide unassigned leads (sales_id IS NULL). Ignored when administrator is true. */
+  assigned_only?: boolean;
   avatar?: RAFile;
   disabled?: boolean;
   user_id: string;

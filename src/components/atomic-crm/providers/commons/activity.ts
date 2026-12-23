@@ -163,14 +163,16 @@ async function getNewDealsAndNotes(
     },
   );
 
-  const newDeals = deals.map((deal) => ({
-    id: `deal.${deal.id}.created`,
-    type: DEAL_CREATED,
-    company_id: deal.company_id,
-    sales_id: deal.sales_id,
-    deal,
-    date: deal.created_at,
-  }));
+  const newDeals = deals
+    .filter((deal) => deal.company_id != null)
+    .map((deal) => ({
+      id: `deal.${deal.id}.created`,
+      type: DEAL_CREATED,
+      company_id: deal.company_id as Identifier,
+      sales_id: deal.sales_id,
+      deal,
+      date: deal.created_at,
+    }));
 
   const newDealNotes = dealNotes.map((dealNote) => ({
     id: `dealNote.${dealNote.id}.created`,

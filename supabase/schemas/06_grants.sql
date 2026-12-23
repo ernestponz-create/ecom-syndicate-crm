@@ -53,6 +53,10 @@ grant all on function public.is_admin() to anon;
 grant all on function public.is_admin() to authenticated;
 grant all on function public.is_admin() to service_role;
 
+grant execute on function public.is_assigned_only() to anon;
+grant execute on function public.is_assigned_only() to authenticated;
+grant execute on function public.is_assigned_only() to service_role;
+
 grant all on function public.lowercase_email_jsonb() to anon;
 grant all on function public.lowercase_email_jsonb() to authenticated;
 grant all on function public.lowercase_email_jsonb() to service_role;

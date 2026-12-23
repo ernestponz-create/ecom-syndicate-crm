@@ -25,6 +25,7 @@ export const createTestAuthProvider = (): AuthProvider => ({
     fullName: `${DEFAULT_USER.first_name} ${DEFAULT_USER.last_name}`,
     id: DEFAULT_USER.id,
     administrator: DEFAULT_USER.administrator,
+    assigned_only: !!DEFAULT_USER.assigned_only,
   }),
   login: async () => undefined,
   logout: async () => undefined,
@@ -32,6 +33,7 @@ export const createTestAuthProvider = (): AuthProvider => ({
 
 const baseSale: Sale = {
   administrator: true,
+  assigned_only: false,
   avatar: DEFAULT_USER.avatar as Sale["avatar"],
   disabled: false,
   email: DEFAULT_USER.email,

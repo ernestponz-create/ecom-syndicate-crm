@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 import { tx } from "@/components/atomic-crm/i18n/tx";
 
 type LeadNotification = {
@@ -74,13 +75,20 @@ export const LeadNotificationsBell = ({
     ids: Array.from(new Set((unread ?? []).map((n) => n.contact_id))),
   });
 
+  const assignedOnly = isAssignedOnlyIdentity(identity);
+  const visibleUnread = (unread ?? []).filter(
+    (n) => !(assignedOnly && n.kind === "unassigned"),
+  );
+
   // Toast when a new notice arrives while the CRM is open.
   const seen = useRef<Set<number> | null>(null);
   useEffect(() => {
     if (!unread) return;
     if (seen.current) {
-      const fresh = unread.filter((n) => !seen.current!.has(n.id));
-      const freshUn = fresh.filter((n) => n.kind === "unassigned");
+      const fresh = visibleUnread.filter((n) => !seen.current!.has(n.id));
+      const freshUn = assignedOnly
+        ? []
+        : fresh.filter((n) => n.kind === "unassigned");
       const freshStale = fresh.filter((n) => n.kind === "stale");
       const freshMine = fresh.filter(
         (n) => n.kind !== "unassigned" && n.kind !== "stale",
@@ -116,11 +124,11 @@ export const LeadNotificationsBell = ({
         );
       }
     }
-    seen.current = new Set(unread.map((n) => n.id));
-  }, [unread, notify]);
+    seen.current = new Set(visibleUnread.map((n) => n.id));
+  }, [unread, visibleUnread, assignedOnly, notify]);
 
   if (!identity) return null;
-  const count = (unread?.length ?? 0) + (missingResults ?? 0);
+  const count = visibleUnread.length + (missingResults ?? 0);
   const nameOf = (id: number) => {
     const c = contacts?.find((x) => x?.id === id);
     return c
@@ -185,9 +193,9 @@ export const LeadNotificationsBell = ({
             {tx("in the phone log with no result: log them")}
           </Link>
         )}
-        {unread && unread.length > 0 ? (
+        {visibleUnread.length > 0 ? (
           <ul className="max-h-80 overflow-auto">
-            {unread.map((n) => (
+            {visibleUnread.map((n) => (
               <li key={n.id}>
                 <Link
                   to={`/contacts/${n.contact_id}/show`}

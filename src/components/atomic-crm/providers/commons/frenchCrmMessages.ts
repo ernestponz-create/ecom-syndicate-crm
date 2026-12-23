@@ -92,6 +92,11 @@ export const frenchCrmMessages = {
         has_newsletter: "Abonné à la newsletter",
         sales_id: "Responsable de compte",
       },
+      book_meeting: {
+        title: "Réserver une réunion",
+        load_error:
+          "Le calendrier de réservation n'a pas pu être chargé. Réessayez dans un instant.",
+      },
       action: {
         add: "Ajouter un contact",
         add_first: "Ajoutez votre premier contact",
@@ -296,6 +301,8 @@ export const frenchCrmMessages = {
         secondary_email: "E-mail secondaire",
         secondary_emails: "E-mails secondaires",
         administrator: "Admin",
+        role: "Rôle",
+        assigned_only: "Uniquement assignés",
         disabled: "Désactivé",
       },
       create: {

@@ -25,6 +25,7 @@ import { getCompanyAvatar } from "../commons/getCompanyAvatar";
 import { getContactAvatar } from "../commons/getContactAvatar";
 import { mergeContacts } from "../commons/mergeContacts";
 import type { CrmDataProvider } from "../types";
+import { isAssignedOnlyIdentity } from "../../misc/isAssignedOnly";
 import {
   authProvider as defaultAuthProvider,
   USER_STORAGE_KEY,
@@ -36,6 +37,30 @@ import { withSupabaseFilterAdapter } from "./internal/supabaseAdapter";
 const TASK_MARKED_AS_DONE = "TASK_MARKED_AS_DONE";
 const TASK_MARKED_AS_UNDONE = "TASK_MARKED_AS_UNDONE";
 const TASK_DONE_NOT_CHANGED = "TASK_DONE_NOT_CHANGED";
+
+const CONTACT_LIKE_RESOURCES = new Set([
+  "contacts",
+  "contacts_summary",
+  "contacts_app",
+]);
+
+function currentFakeSale(): Sale | null {
+  try {
+    const raw = localStorage.getItem(USER_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Sale) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Demo-mode stand-in for contacts RLS: Assigned Only never sees sales_id IS NULL. */
+function hideUnassignedForAssignedOnly<
+  T extends { sales_id?: Identifier | null },
+>(resource: string, rows: T[]): T[] {
+  if (!CONTACT_LIKE_RESOURCES.has(resource)) return rows;
+  if (!isAssignedOnlyIdentity(currentFakeSale())) return rows;
+  return rows.filter((row) => row.sales_id != null);
+}
 
 const processCompanyLogo = async (params: any) => {
   let logo = params.data.logo;
@@ -181,7 +206,50 @@ export const createDataProvider = ({
         const start = (page - 1) * perPage;
         return { data: all.slice(start, start + perPage), total: all.length };
       }
+      if (
+        CONTACT_LIKE_RESOURCES.has(resource) &&
+        isAssignedOnlyIdentity(currentFakeSale())
+      ) {
+        const filter = params.filter ?? {};
+        // Explicit "unassigned" filter: Assigned Only always sees none.
+        if (
+          filter["sales_id@is"] === null ||
+          filter["sales_id@is"] === "null"
+        ) {
+          return { data: [], total: 0 };
+        }
+        const { page = 1, perPage = 25 } = params.pagination ?? {};
+        const all = await baseDataProvider.getList(resource, {
+          ...params,
+          pagination: { page: 1, perPage: 100_000 },
+        });
+        const filtered = hideUnassignedForAssignedOnly(resource, all.data);
+        const start = (page - 1) * perPage;
+        return {
+          data: filtered.slice(start, start + perPage),
+          total: filtered.length,
+        };
+      }
       return baseDataProvider.getList(resource, params);
+    },
+    async getOne(resource: string, params: any) {
+      const result = await baseDataProvider.getOne(resource, params);
+      if (
+        CONTACT_LIKE_RESOURCES.has(resource) &&
+        isAssignedOnlyIdentity(currentFakeSale()) &&
+        result.data?.sales_id == null
+      ) {
+        return Promise.reject({ status: 404, message: "Not found" });
+      }
+      return result;
+    },
+    async getMany(resource: string, params: any) {
+      const result = await baseDataProvider.getMany(resource, params);
+      if (!CONTACT_LIKE_RESOURCES.has(resource)) return result;
+      return {
+        ...result,
+        data: hideUnassignedForAssignedOnly(resource, result.data),
+      };
     },
     unarchiveDeal: async (deal: Deal) => {
       // get all deals where stage is the same as the deal to unarchive
@@ -340,6 +408,15 @@ export const createDataProvider = ({
           const { data } = params;
           // If administrator role is not set, we simply set it to false
           if (data.administrator == null) {
+            data.administrator = false;
+          }
+          if (data.assigned_only == null) {
+            data.assigned_only = false;
+          }
+          if (data.administrator) {
+            data.assigned_only = false;
+          }
+          if (data.assigned_only) {
             data.administrator = false;
           }
           return params;
@@ -574,9 +651,11 @@ export const createDataProvider = ({
           };
         },
         afterCreate: async (result) => {
-          await updateCompany(result.data.company_id, (company) => ({
-            nb_deals: (company.nb_deals ?? 0) + 1,
-          }));
+          if (result.data.company_id != null) {
+            await updateCompany(result.data.company_id, (company) => ({
+              nb_deals: (company.nb_deals ?? 0) + 1,
+            }));
+          }
 
           return result;
         },
@@ -590,9 +669,11 @@ export const createDataProvider = ({
           };
         },
         afterDelete: async (result) => {
-          await updateCompany(result.data.company_id, (company) => ({
-            nb_deals: (company.nb_deals ?? 1) - 1,
-          }));
+          if (result.data.company_id != null) {
+            await updateCompany(result.data.company_id, (company) => ({
+              nb_deals: (company.nb_deals ?? 1) - 1,
+            }));
+          }
 
           return result;
         },
