@@ -297,6 +297,8 @@ export const englishCrmMessages = {
         secondary_email: "Secondary email",
         secondary_emails: "Secondary emails",
         administrator: "Admin",
+        role: "Role",
+        assigned_only: "Assigned Only",
         disabled: "Disabled",
       },
       create: {

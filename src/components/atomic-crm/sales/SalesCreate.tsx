@@ -54,7 +54,14 @@ export function SalesCreate() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <SimpleForm onSubmit={onSubmit as SubmitHandler<any>}>
+          <SimpleForm
+            onSubmit={onSubmit as SubmitHandler<any>}
+            defaultValues={{
+              administrator: false,
+              assigned_only: false,
+              disabled: false,
+            }}
+          >
             <SalesInputs />
           </SimpleForm>
         </CardContent>

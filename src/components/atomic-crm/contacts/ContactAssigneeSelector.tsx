@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 import type { Contact, Sale } from "../types";
 import { ClaimLeadButton } from "../leadFixes/ClaimLeadButton";
 
@@ -80,6 +81,7 @@ export const ContactAssigneeSelector = ({
   };
 
   const isMine = identity?.id != null && record.sales_id === identity.id;
+  const assignedOnly = isAssignedOnlyIdentity(identity);
 
   return (
     <div className="flex flex-col gap-2">
@@ -95,7 +97,10 @@ export const ContactAssigneeSelector = ({
           <SelectValue placeholder={tx("Unassigned")} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NONE_VALUE}>{tx("Unassigned")}</SelectItem>
+          {/* Assigned Only cannot release a lead back to Unassigned (RLS with check). */}
+          {!assignedOnly ? (
+            <SelectItem value={NONE_VALUE}>{tx("Unassigned")}</SelectItem>
+          ) : null}
           {(sales ?? []).map((sale) => (
             <SelectItem key={sale.id} value={String(sale.id)}>
               {saleName(sale)}
@@ -104,7 +109,10 @@ export const ContactAssigneeSelector = ({
           ))}
         </SelectContent>
       </Select>
-      {!isMine && identity?.id != null && record.sales_id == null ? (
+      {!assignedOnly &&
+      !isMine &&
+      identity?.id != null &&
+      record.sales_id == null ? (
         <ClaimLeadButton
           contactId={record.id}
           contactName={`${record.first_name} ${record.last_name && record.last_name !== "-" ? record.last_name : ""}`.trim()}

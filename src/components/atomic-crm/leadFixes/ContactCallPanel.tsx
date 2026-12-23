@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 import type { Contact } from "../types";
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 import {
   getPrimaryPhoneNumber,
   formatPhoneToE164,
@@ -128,7 +129,7 @@ export const ContactCallPanel = () => {
       className="flex flex-col gap-2 text-sm"
       data-testid="contact-call-panel"
     >
-      {record.sales_id == null && (
+      {record.sales_id == null && !isAssignedOnlyIdentity(identity) && (
         <div
           className="flex flex-col gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900 dark:bg-amber-950 dark:text-amber-100"
           data-testid="unassigned-panel"

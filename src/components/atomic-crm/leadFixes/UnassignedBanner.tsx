@@ -1,18 +1,22 @@
-import { useListContext } from "ra-core";
+import { useGetIdentity, useListContext } from "ra-core";
 import { Button } from "@/components/ui/button";
 import { UserPlus } from "lucide-react";
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 import { useUnassignedCount } from "./UnassignedFilterButton";
 
 import { tx } from "@/components/atomic-crm/i18n/tx";
 
 /** Top of the contacts list: how many leads nobody owns yet, one click to see them. */
 export const UnassignedBanner = () => {
+  const { identity } = useGetIdentity();
   const n = useUnassignedCount();
   const { filterValues, setFilters } = useListContext();
   const active = Object.prototype.hasOwnProperty.call(
     filterValues ?? {},
     "sales_id@is",
   );
+  // Assigned Only users never see the unassigned queue.
+  if (isAssignedOnlyIdentity(identity)) return null;
   if (n === 0 && !active) return null;
   return (
     <div

@@ -278,6 +278,19 @@ begin
 end;
 $$;
 
+-- Assigned Only role: hide unassigned leads (sales_id IS NULL). Admins never match.
+CREATE OR REPLACE FUNCTION "public"."is_assigned_only"() RETURNS boolean
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select exists (
+    select 1 from public.sales
+     where user_id = auth.uid()
+       and assigned_only = true
+       and administrator = false
+  );
+$$;
+
 CREATE OR REPLACE FUNCTION "public"."merge_contacts"("loser_id" bigint, "winner_id" bigint) RETURNS bigint
     LANGUAGE "plpgsql"
     SET "search_path" TO 'public'

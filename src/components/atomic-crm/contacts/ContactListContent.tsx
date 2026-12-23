@@ -3,6 +3,7 @@ import {
   type Identifier,
   RecordContextProvider,
   RecordRepresentation,
+  useGetIdentity,
   useListContext,
   useLocaleState,
   useTimeout,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { RotateCcw } from "lucide-react";
 
 import { formatRelativeDate } from "../misc/RelativeDate";
+import { isAssignedOnlyIdentity } from "../misc/isAssignedOnly";
 import type { Contact } from "../types";
 import { Avatar } from "./Avatar";
 import { TagsList } from "./TagsList";
@@ -311,6 +313,7 @@ const ContactItemContentMobile = ({ contact }: { contact: Contact }) => {
 };
 
 const ContactListClaim = ({ contact }: { contact: Contact }) => {
+  const { identity } = useGetIdentity();
   const blocked = useClaimBlocks();
   if (contact.sales_id != null) {
     return contact.call_deadline_at && !contact.phone_invalid ? (
@@ -322,6 +325,8 @@ const ContactListClaim = ({ contact }: { contact: Contact }) => {
       </div>
     ) : null;
   }
+  // Assigned Only users never see unassigned leads (RLS); hide claim UI too.
+  if (isAssignedOnlyIdentity(identity)) return null;
   if (blocked.has(Number(contact.id))) {
     return (
       <div

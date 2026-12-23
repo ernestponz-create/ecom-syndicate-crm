@@ -114,6 +114,10 @@ export const generateContacts = (db: Db, size = 500): Required<Contact>[] => {
       phone_invalid: false,
       phone_invalid_reason: null,
       phone_invalid_at: null,
+      call_deadline_at: null,
+      call_window_started_at: null,
+      call_window_tz: null,
+      urgent_follow_up: false,
     };
   });
 };

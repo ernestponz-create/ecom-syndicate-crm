@@ -122,6 +122,12 @@ async function send(sale: any, body: any) {
       code: "not_owner",
       message: "Only the lead's owner or an admin can email this lead",
     });
+  // Assigned Only users must not email unassigned leads (sales_id IS NULL).
+  if (!sale.administrator && sale.assigned_only && contact.sales_id == null)
+    return json(403, {
+      code: "assigned_only",
+      message: "Assigned Only users cannot email unassigned leads",
+    });
 
   const to = String(
     (contact.email_jsonb ?? []).find((e: any) =>
@@ -209,7 +215,7 @@ async function send(sale: any, body: any) {
   let providerId: string | null = null;
   let error: string | null = null;
   if (!live) {
-    console.log(
+    console.warn(
       "[email-send TEST MODE – not sent]",
       JSON.stringify({
         email_sent_id: row.id,

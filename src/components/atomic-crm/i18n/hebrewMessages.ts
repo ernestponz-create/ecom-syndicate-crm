@@ -381,6 +381,8 @@ const crmFlat: Record<string, string> = {
   "resources.sales.fields.secondary_email": "אימייל נוסף",
   "resources.sales.fields.secondary_emails": "כתובות אימייל נוספות",
   "resources.sales.fields.administrator": "מנהל/ת",
+  "resources.sales.fields.role": "תפקיד",
+  "resources.sales.fields.assigned_only": "רק משויכים",
   "resources.sales.fields.disabled": "מושבת",
   "resources.sales.create.error": "הייתה שגיאה ביצירת המשתמש.",
   "resources.sales.create.success":

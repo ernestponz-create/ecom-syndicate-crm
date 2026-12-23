@@ -19,6 +19,7 @@ const getBaseAuthProvider = () =>
         fullName: `${sale.first_name} ${sale.last_name}`,
         avatar: sale.avatar?.src,
         administrator: sale.administrator === true,
+        assigned_only: sale.assigned_only === true,
       };
     },
   });
@@ -71,7 +72,7 @@ const getSale = async () => {
 
   const { data: dataSale, error: errorSale } = await getSupabaseClient()
     .from("sales")
-    .select("id, first_name, last_name, avatar, administrator")
+    .select("id, first_name, last_name, avatar, administrator, assigned_only")
     .match({ user_id: dataSession?.session?.user.id })
     .single();
 
