@@ -147,6 +147,21 @@ async function mergeContacts(
         .where("id", "=", winnerId)
         .execute();
 
+      // 5b. Keep webinar registrations on the winner. Skip if the table is not deployed yet.
+      const loserNum = Number(loserId);
+      const winnerNum = Number(winnerId);
+      if (Number.isFinite(loserNum) && Number.isFinite(winnerNum)) {
+        await trx.executeQuery(
+          CompiledQuery.raw(`
+            select case
+              when to_regprocedure('public.missionctrl_webinar_reassign_contact(bigint,bigint)') is null
+                then null
+              else public.missionctrl_webinar_reassign_contact(${loserNum}, ${winnerNum})
+            end
+          `),
+        );
+      }
+
       // 6. Delete loser contact
       await trx.deleteFrom("contacts").where("id", "=", loserId).execute();
 

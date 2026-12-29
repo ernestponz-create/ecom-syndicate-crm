@@ -9,6 +9,8 @@ const adminSupabase = createClient(
 
 // Tables in FK-safe deletion order (children before parents)
 const TABLES = [
+  "missionctrl_webinar_registrations",
+  "missionctrl_webinar_sessions",
   "tasks",
   "contact_notes",
   "deal_notes",

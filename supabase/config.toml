@@ -214,3 +214,9 @@ verify_jwt = false
 
 [functions.email-unsubscribe]
 verify_jwt = false
+
+[functions.missionctrl-intake]
+verify_jwt = false
+
+[functions.missionctrl-webinars]
+verify_jwt = false

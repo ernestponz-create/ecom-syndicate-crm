@@ -588,6 +588,17 @@ const AboutSection = () => {
       <SectionLabel>{translate("crm.settings.about")}</SectionLabel>
       <ItemGroup className="rounded-lg border overflow-hidden">
         <Item asChild size="sm" className="cursor-pointer">
+          <Link to="/webinars">
+            <ItemContent>
+              <ItemTitle className="font-normal">{tx("Webinars")}</ItemTitle>
+            </ItemContent>
+            <ItemActions>
+              <ChevronRight className="size-4 text-muted-foreground" />
+            </ItemActions>
+          </Link>
+        </Item>
+        <ItemSeparator />
+        <Item asChild size="sm" className="cursor-pointer">
           <Link to={ChangelogPage.path}>
             <ItemContent>
               <ItemTitle className="font-normal">
