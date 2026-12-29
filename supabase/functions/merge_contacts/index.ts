@@ -112,6 +112,23 @@ async function mergeContacts(
         .where("contact_id", "=", loserId)
         .execute();
 
+      // Invoices and contract caps follow the surviving contact.
+      await trx
+        .updateTable("invoices" as any)
+        .set({ contact_id: winnerId } as any)
+        .where("contact_id", "=", loserId)
+        .execute();
+      await trx
+        .updateTable("invoice_contracts" as any)
+        .set({ contact_id: winnerId } as any)
+        .where("contact_id", "=", loserId)
+        .execute();
+      await trx
+        .updateTable("invoice_events" as any)
+        .set({ contact_id: winnerId } as any)
+        .where("contact_id", "=", loserId)
+        .execute();
+
       // 3. Reassign notes from loser to winner
       await trx
         .updateTable("contact_notes")

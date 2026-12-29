@@ -60,6 +60,7 @@ import { TeamReportPage } from "../callReports/TeamReportPage";
 import { CadenceTimingReportPage } from "../callReports/CadenceTimingReportPage";
 import { CallSettingsPage } from "../callReports/CallSettingsPage";
 import { EmailTemplatesPage } from "../emails/EmailTemplatesPage";
+import { InvoiceSettingsPage } from "../invoices/InvoiceSettingsPage";
 import { ContactShow } from "../contacts/ContactShow.tsx";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
@@ -275,6 +276,10 @@ const DesktopAdmin = (
         <Route
           path={EmailTemplatesPage.path}
           element={<EmailTemplatesPage />}
+        />
+        <Route
+          path={InvoiceSettingsPage.path}
+          element={<InvoiceSettingsPage />}
         />
       </CustomRoutes>
       <Resource name="deals" />

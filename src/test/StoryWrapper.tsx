@@ -55,6 +55,10 @@ export const createCrmDb = (overrides: Partial<Db> = {}): Db =>
     sales: [baseSale],
     tags: [],
     tasks: [],
+    invoice_settings: [{ id: 1, max_total_cents: 1_000_000 }],
+    invoice_settings_history: [],
+    invoice_contracts: [],
+    invoices: [],
     ...overrides,
   }) as Db;
 

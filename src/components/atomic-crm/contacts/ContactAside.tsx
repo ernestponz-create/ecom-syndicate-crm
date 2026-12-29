@@ -19,6 +19,7 @@ import { ExportVCardButton } from "./ExportVCardButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 import { ContactCallTimeline } from "../leadFixes/ContactCallTimeline";
 import { ContractPanel } from "../contracts/ContractPanel";
+import { InvoicePanel } from "../invoices/InvoicePanel";
 import { ContactEmailPanel } from "../emails/ContactEmailPanel";
 import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel";
 
@@ -59,6 +60,10 @@ export const ContactAside = ({ link = "edit" }: { link?: "edit" | "show" }) => {
 
       <AsideSection title={tx("Contract")}>
         <ContractPanel />
+      </AsideSection>
+
+      <AsideSection title={tx("Invoice")}>
+        <InvoicePanel />
       </AsideSection>
 
       <AsideSection title={tx("Lead details")}>

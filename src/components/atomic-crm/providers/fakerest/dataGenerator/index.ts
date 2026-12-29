@@ -27,5 +27,54 @@ export default (): Db => {
   ];
   finalize(db);
 
+  db.invoice_settings = [{ id: 1, max_total_cents: 1_000_000 }];
+  db.invoice_settings_history = [];
+  const demo = db.contacts[0];
+  db.invoice_contracts = demo
+    ? [
+        {
+          id: 1,
+          contact_id: demo.id as number,
+          locked_total_cents: 1_000_000,
+          status: "open",
+          started_at: "2026-12-01T15:00:00.000Z",
+        },
+      ]
+    : [];
+  db.invoices = demo
+    ? [
+        {
+          id: 1,
+          contract_id: 1,
+          contact_id: demo.id as number,
+          amount_cents: 400_000,
+          currency: "USD",
+          status: "paid",
+          hosted_url: "https://invoice.example.com/pay/demo-paid",
+          invoice_number: "INV-DEMO-1",
+          recipient_name: `${demo.first_name} ${demo.last_name}`,
+          recipient_email: demo.email_jsonb?.[0]?.email ?? null,
+          sent_by_sales_id: 0,
+          error: null,
+          created_at: "2026-12-01T15:00:00.000Z",
+        },
+        {
+          id: 2,
+          contract_id: 1,
+          contact_id: demo.id as number,
+          amount_cents: 250_000,
+          currency: "USD",
+          status: "sent",
+          hosted_url: "https://invoice.example.com/pay/demo-open",
+          invoice_number: "INV-DEMO-2",
+          recipient_name: `${demo.first_name} ${demo.last_name}`,
+          recipient_email: demo.email_jsonb?.[0]?.email ?? null,
+          sent_by_sales_id: 0,
+          error: null,
+          created_at: "2026-12-10T15:00:00.000Z",
+        },
+      ]
+    : [];
+
   return db;
 };
