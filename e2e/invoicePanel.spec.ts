@@ -20,6 +20,14 @@ test("contact page shows the invoice panel", async ({
   await page.goto(`/#/contacts/${contact.id}/show`);
   await expect(page.getByTestId("invoice-panel")).toBeVisible();
   await expect(page.getByTestId("invoice-balance")).toContainText("Paid");
-  await expect(page.getByTestId("invoice-balance")).toContainText("Remaining");
+  await expect(page.getByTestId("invoice-balance")).toContainText(
+    "Balance owed",
+  );
+  await expect(page.getByTestId("invoice-balance")).toContainText(
+    "Awaiting payment",
+  );
+  await expect(page.getByTestId("invoice-balance")).toContainText(
+    "Left to invoice",
+  );
   await expect(page.getByTestId("send-invoice-button")).toBeVisible();
 });

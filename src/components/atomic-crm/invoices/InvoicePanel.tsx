@@ -25,7 +25,6 @@ import {
 import { getSupabaseClient } from "../providers/supabase/supabase";
 import type { Contact } from "../types";
 import {
-  countsTowardCap,
   dollarsToCents,
   formatUsd,
   type ContractRow,
@@ -125,8 +124,8 @@ export const InvoicePanel = () => {
     const paid = scope
       .filter((i) => i.status === "paid")
       .reduce((n, i) => n + i.amount_cents, 0);
-    const committed = scope
-      .filter((i) => countsTowardCap(i.status))
+    const awaiting = scope
+      .filter((i) => i.status === "sending" || i.status === "sent")
       .reduce((n, i) => n + i.amount_cents, 0);
     const locked =
       openContract?.locked_total_cents ??
@@ -134,11 +133,12 @@ export const InvoicePanel = () => {
       settings?.max_total_cents ??
       status?.max_total_cents ??
       1_000_000;
-    const remaining = paidUp ? 0 : Math.max(0, locked - committed);
+    const balanceOwed = Math.max(0, locked - paid);
+    const leftToInvoice = paidUp ? 0 : Math.max(0, locked - paid - awaiting);
     const lifetimePaid = rows
       .filter((i) => i.status === "paid")
       .reduce((n, i) => n + i.amount_cents, 0);
-    return { paid, remaining, locked, lifetimePaid };
+    return { paid, awaiting, balanceOwed, leftToInvoice, locked, lifetimePaid };
   }, [
     invoices,
     openContract,
@@ -163,13 +163,13 @@ export const InvoicePanel = () => {
   const dnc = record.status === "dnc";
   const remainingForSend = paidUp
     ? (settings?.max_total_cents ?? status?.max_total_cents ?? 1_000_000)
-    : totals.remaining;
+    : totals.leftToInvoice;
 
   let disabledWhy: string | null = null;
   if (!configured) disabledWhy = "Invoicing is not connected yet";
   else if (!email) disabledWhy = "Add an email address to this contact first";
   else if (dnc) disabledWhy = "This contact is marked do not contact";
-  else if (!paidUp && totals.remaining < 1)
+  else if (!paidUp && totals.leftToInvoice < 1)
     disabledWhy = "Nothing left to invoice on this contract";
 
   const amountCents =
@@ -265,7 +265,13 @@ export const InvoicePanel = () => {
           {tx("Paid")} {formatUsd(totals.paid)}
         </div>
         <div>
-          {tx("Remaining")} {formatUsd(totals.remaining)}
+          {tx("Balance owed")} {formatUsd(totals.balanceOwed)}
+        </div>
+        <div>
+          {tx("Awaiting payment")} {formatUsd(totals.awaiting)}
+        </div>
+        <div>
+          {tx("Left to invoice")} {formatUsd(totals.leftToInvoice)}
         </div>
         <div className="text-xs text-muted-foreground">
           {tx("Contract total")} {formatUsd(totals.locked)}
@@ -404,6 +410,19 @@ export const InvoicePanel = () => {
               <div>
                 {tx("Amount")}: <b>{formatUsd(amountCents || 0)}</b>
               </div>
+              <div>
+                {tx("Paid")}: <b>{formatUsd(totals.paid)}</b>
+              </div>
+              <div>
+                {tx("Balance owed")}: <b>{formatUsd(totals.balanceOwed)}</b>
+              </div>
+              <div>
+                {tx("Awaiting payment")}: <b>{formatUsd(totals.awaiting)}</b>
+              </div>
+              <div>
+                {tx("Left to invoice")}:{" "}
+                <b>{formatUsd(totals.leftToInvoice)}</b>
+              </div>
             </div>
             {paidUp && (
               <label className="flex items-start gap-2">
@@ -430,7 +449,7 @@ export const InvoicePanel = () => {
                   value="full"
                   data-testid="invoice-amount-full"
                 />
-                {tx("Full remaining")} {formatUsd(remainingForSend)}
+                {tx("Left to invoice")} {formatUsd(remainingForSend)}
               </label>
               <label className="flex items-center gap-2">
                 <RadioGroupItem

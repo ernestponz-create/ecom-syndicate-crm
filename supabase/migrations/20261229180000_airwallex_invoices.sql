@@ -325,14 +325,70 @@ begin
 end;
 $$;
 
+-- Contact merge runs as the signed-in user, who cannot update these tables.
+-- This definer function moves invoice rows before the loser contact is deleted.
+-- invoices.contract_id does not cascade, so contracts must be reassigned first
+-- or the contact delete fails.
+create or replace function public.invoice_merge_contacts(p_loser bigint, p_winner bigint)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_winner_open bigint;
+  v_loser_open bigint;
+begin
+  if p_loser is null or p_winner is null or p_loser = p_winner then
+    raise exception 'BAD_MERGE' using errcode = 'P0001';
+  end if;
+
+  perform pg_advisory_xact_lock(least(p_loser, p_winner));
+  perform pg_advisory_xact_lock(greatest(p_loser, p_winner));
+
+  -- One in-flight send per contact.
+  if exists (select 1 from public.invoices where contact_id = p_winner and status = 'sending') then
+    update public.invoices
+      set status = 'failed', error = 'Contact merged while the invoice was sending', updated_at = now()
+      where contact_id = p_loser and status = 'sending';
+  end if;
+
+  select id into v_winner_open from public.invoice_contracts
+    where contact_id = p_winner and status = 'open';
+  select id into v_loser_open from public.invoice_contracts
+    where contact_id = p_loser and status = 'open';
+
+  if v_winner_open is not null and v_loser_open is not null then
+    update public.invoices set contract_id = v_winner_open where contract_id = v_loser_open;
+    update public.invoice_events set contract_id = v_winner_open where contract_id = v_loser_open;
+    update public.invoice_contracts
+      set status = 'released', closed_at = now(), contact_id = p_winner
+      where id = v_loser_open;
+  end if;
+
+  update public.invoice_contracts set contact_id = p_winner where contact_id = p_loser;
+  update public.invoices set contact_id = p_winner where contact_id = p_loser;
+  update public.invoice_events set contact_id = p_winner where contact_id = p_loser;
+  update public.invoice_contract_cap_history set contact_id = p_winner where contact_id = p_loser;
+
+  if exists (select 1 from public.airwallex_customers where contact_id = p_winner) then
+    delete from public.airwallex_customers where contact_id = p_loser;
+  else
+    update public.airwallex_customers set contact_id = p_winner where contact_id = p_loser;
+  end if;
+end;
+$$;
+
 revoke all on function public.invoice_refresh_contract(bigint) from public, anon, authenticated;
 revoke all on function public.invoice_reserve(bigint, integer, text, bigint, text, text, boolean) from public, anon, authenticated;
 revoke all on function public.invoice_set_price(integer, bigint) from public, anon, authenticated;
 revoke all on function public.invoice_override_cap(bigint, integer, bigint) from public, anon, authenticated;
+revoke all on function public.invoice_merge_contacts(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.invoice_refresh_contract(bigint) to service_role;
 grant execute on function public.invoice_reserve(bigint, integer, text, bigint, text, text, boolean) to service_role;
 grant execute on function public.invoice_set_price(integer, bigint) to service_role;
 grant execute on function public.invoice_override_cap(bigint, integer, bigint) to service_role;
+grant execute on function public.invoice_merge_contacts(bigint, bigint) to service_role, authenticated;
 
 -- Activity log: sent and paid invoice events. Keep the Shabbat wrapper.
 create or replace view public.activity_log as
