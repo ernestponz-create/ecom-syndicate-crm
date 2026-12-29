@@ -112,6 +112,14 @@ async function mergeContacts(
         .where("contact_id", "=", loserId)
         .execute();
 
+      // Invoice rows are writable only by the service role. The definer
+      // function reassigns them before the loser contact is deleted.
+      await trx.executeQuery(
+        CompiledQuery.raw(
+          `select public.invoice_merge_contacts(${loserId}, ${winnerId})`,
+        ),
+      );
+
       // 3. Reassign notes from loser to winner
       await trx
         .updateTable("contact_notes")

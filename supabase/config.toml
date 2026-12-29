@@ -214,3 +214,9 @@ verify_jwt = false
 
 [functions.email-unsubscribe]
 verify_jwt = false
+
+[functions.airwallex-invoice]
+verify_jwt = false
+
+[functions.airwallex-webhook]
+verify_jwt = false

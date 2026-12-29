@@ -166,7 +166,7 @@ async function getNewDealsAndNotes(
   const newDeals = deals.map((deal) => ({
     id: `deal.${deal.id}.created`,
     type: DEAL_CREATED,
-    company_id: deal.company_id,
+    company_id: deal.company_id ?? "",
     sales_id: deal.sales_id,
     deal,
     date: deal.created_at,

@@ -36,6 +36,7 @@ import { MobileBackButton } from "../misc/MobileBackButton";
 import { ContactCallPanel } from "../leadFixes/ContactCallPanel";
 import { ContactCallTimeline } from "../leadFixes/ContactCallTimeline";
 import { ContractPanel } from "../contracts/ContractPanel";
+import { InvoicePanel } from "../invoices/InvoicePanel";
 import { ContactEmailPanel } from "../emails/ContactEmailPanel";
 import { ContactCallHistoryPanel } from "../callHistory/ContactCallHistoryPanel";
 import { CallHistoryTab } from "../callReports/CallHistoryTab";
@@ -133,6 +134,9 @@ const ContactShowContentMobile = () => {
           </div>
           <div className="mt-3">
             <ContractPanel />
+          </div>
+          <div className="mt-3">
+            <InvoicePanel />
           </div>
           {isAdmin && (
             <div className="mt-3">

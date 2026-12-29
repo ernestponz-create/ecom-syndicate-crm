@@ -3,6 +3,7 @@ import {
   Import,
   Mail,
   Phone,
+  Receipt,
   Settings,
   User,
   Users,
@@ -125,6 +126,7 @@ const Header = () => {
                   </CanAccess>
                   {callReportsAdmin && <PhoneExtensionsMenu />}
                   {isAdmin && <EmailTemplatesMenu />}
+                  {isAdmin && <InvoiceSettingsMenu />}
                   <ImportFromJsonMenuItem />
                   <ChangelogMenuItem />
                 </UserMenu>
@@ -216,6 +218,21 @@ const EmailTemplatesMenu = () => {
       <Link to="/email-templates" className="flex items-center gap-2">
         <Mail />
         {tx("Email templates")}
+      </Link>
+    </DropdownMenuItem>
+  );
+};
+
+const InvoiceSettingsMenu = () => {
+  const userMenuContext = useUserMenu();
+  if (!userMenuContext) {
+    throw new Error("<InvoiceSettingsMenu> must be used inside <UserMenu>");
+  }
+  return (
+    <DropdownMenuItem asChild onClick={userMenuContext.onClose}>
+      <Link to="/invoice-settings" className="flex items-center gap-2">
+        <Receipt />
+        {tx("Invoice price")}
       </Link>
     </DropdownMenuItem>
   );

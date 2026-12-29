@@ -9,6 +9,13 @@ const adminSupabase = createClient(
 
 // Tables in FK-safe deletion order (children before parents)
 const TABLES = [
+  "invoice_events",
+  "invoices",
+  "invoice_contract_cap_history",
+  "invoice_contracts",
+  "invoice_settings_history",
+  "airwallex_customers",
+  "invoice_webhook_events",
   "tasks",
   "contact_notes",
   "deal_notes",
@@ -24,7 +31,13 @@ const TABLES = [
 async function resetDb() {
   for (const table of TABLES) {
     // Supabase client delete need a where clause to get executed, so we use one that will match on all rows (id is not null)
-    await adminSupabase.from(table).delete().not("id", "is", null);
+    const key =
+      table === "invoice_webhook_events"
+        ? "event_id"
+        : table === "airwallex_customers"
+          ? "contact_id"
+          : "id";
+    await adminSupabase.from(table).delete().not(key, "is", null);
   }
 
   // Delete all auth users (cascades to sales via DB trigger)
