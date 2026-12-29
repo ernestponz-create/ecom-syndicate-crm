@@ -206,7 +206,7 @@ export type ActivityContactNoteCreated = {
 
 export type ActivityDealCreated = {
   type: typeof DEAL_CREATED;
-  company_id: Identifier;
+  company_id: Identifier | null | undefined;
   sales_id?: Identifier;
   deal: Deal;
   date: string;

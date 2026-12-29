@@ -92,6 +92,11 @@ export const frenchCrmMessages = {
         has_newsletter: "Abonné à la newsletter",
         sales_id: "Responsable de compte",
       },
+      book_meeting: {
+        title: "Réserver une réunion",
+        load_error:
+          "Le calendrier de réservation n'a pas pu être chargé. Réessayez dans un instant.",
+      },
       action: {
         add: "Ajouter un contact",
         add_first: "Ajoutez votre premier contact",

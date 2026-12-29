@@ -81,7 +81,8 @@ export const ContactCalendlyBooking = () => {
         firstName: record.first_name ?? "",
         lastName: record.last_name ?? "",
         email,
-        salesId: record.sales_id,
+        salesId:
+          record.sales_id == null ? record.sales_id : Number(record.sales_id),
       })
     : "";
 
