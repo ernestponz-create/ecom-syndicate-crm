@@ -42,6 +42,8 @@ const Header = () => {
     currentPath = "/team-report";
   } else if (matchPath("/cadence-timing/*", location.pathname)) {
     currentPath = "/cadence-timing";
+  } else if (matchPath("/webinars/*", location.pathname)) {
+    currentPath = "/webinars";
   } else {
     currentPath = false;
   }
@@ -93,6 +95,11 @@ const Header = () => {
                     label={tx("Call check")}
                     to="/call-check"
                     isActive={currentPath === "/call-check"}
+                  />
+                  <NavigationTab
+                    label={tx("Webinars")}
+                    to="/webinars"
+                    isActive={currentPath === "/webinars"}
                   />
                   {callReportsAdmin && (
                     <NavigationTab

@@ -60,6 +60,7 @@ import { TeamReportPage } from "../callReports/TeamReportPage";
 import { CadenceTimingReportPage } from "../callReports/CadenceTimingReportPage";
 import { CallSettingsPage } from "../callReports/CallSettingsPage";
 import { EmailTemplatesPage } from "../emails/EmailTemplatesPage";
+import { MobileWebinarsPage, WebinarsPage } from "../webinars/WebinarsPage";
 import { ContactShow } from "../contacts/ContactShow.tsx";
 import { NoteShowPage } from "../notes/NoteShowPage.tsx";
 
@@ -276,6 +277,7 @@ const DesktopAdmin = (
           path={EmailTemplatesPage.path}
           element={<EmailTemplatesPage />}
         />
+        <Route path={WebinarsPage.path} element={<WebinarsPage />} />
       </CustomRoutes>
       <Resource name="deals" />
       <Resource name="contacts" {...contacts} />
@@ -342,6 +344,7 @@ const MobileAdmin = (
           <Route path={ChangelogPage.path} element={<ChangelogPage />} />
           <Route path={MeetingsPage.path} element={<MobileMeetingsPage />} />
           <Route path={CallCheckPage.path} element={<MobileCallCheckPage />} />
+          <Route path={WebinarsPage.path} element={<MobileWebinarsPage />} />
         </CustomRoutes>
         <Resource
           name="contacts"

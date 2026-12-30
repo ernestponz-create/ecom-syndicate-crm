@@ -166,3 +166,9 @@ verify_jwt = false
 verify_jwt = false
 [functions.users]
 verify_jwt = false
+
+[functions.missionctrl-intake]
+verify_jwt = false
+
+[functions.missionctrl-webinars]
+verify_jwt = false

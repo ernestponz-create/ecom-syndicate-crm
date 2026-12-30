@@ -13,6 +13,7 @@ import {
   Plus,
   Settings,
   Users,
+  Video,
 } from "lucide-react";
 import { useTranslate } from "ra-core";
 import { Link, matchPath, useLocation, useMatch } from "react-router";
@@ -36,6 +37,8 @@ export const MobileNavigation = () => {
     currentPath = "/tasks";
   } else if (matchPath("/meetings/*", location.pathname)) {
     currentPath = "/meetings";
+  } else if (matchPath("/webinars/*", location.pathname)) {
+    currentPath = "/webinars";
   } else {
     currentPath = false;
   }
@@ -80,6 +83,12 @@ export const MobileNavigation = () => {
             Icon={CalendarClock}
             label={tx("Meetings")}
             isActive={currentPath === "/meetings"}
+          />
+          <NavigationButton
+            href="/webinars"
+            Icon={Video}
+            label={tx("Webinars")}
+            isActive={currentPath === "/webinars"}
           />
           <CreateButton />
           <NavigationButton
