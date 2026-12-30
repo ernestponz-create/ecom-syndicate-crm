@@ -226,6 +226,3 @@ verify_jwt = false
 
 [functions.missionctrl-webinar-ops]
 verify_jwt = false
-
-[functions.telnyx-sms-inbound]
-verify_jwt = false

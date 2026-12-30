@@ -202,11 +202,59 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (event === "webinar_attended") {
+    const contactId = Number((data as Record<string, unknown>)?.contact_id);
+    await markAutoJoined({
+      contactId: Number.isFinite(contactId) ? contactId : null,
+      email,
+    });
+  }
+
   return json(200, {
     ok: true,
     created: Boolean((data as Record<string, unknown>)?.created),
   });
 });
+
+async function markAutoJoined(opts: { contactId: number | null; email: string }) {
+  try {
+    const nowMs = Date.now();
+    const { data: sessions } = await supabaseAdmin
+      .from("missionctrl_webinar_sessions")
+      .select("id, starts_at, duration_minutes")
+      .is("cancelled_at", null)
+      .gte("starts_at", new Date(nowMs - 4 * 3600_000).toISOString())
+      .lte("starts_at", new Date(nowMs + 90 * 60_000).toISOString());
+    const activeIds = (sessions ?? [])
+      .filter((s: any) => {
+        const st = new Date(s.starts_at).getTime();
+        const en = st + s.duration_minutes * 60_000;
+        return nowMs >= st - 60 * 60_000 && nowMs <= en + 60 * 60_000;
+      })
+      .map((s: any) => s.id);
+    if (activeIds.length === 0) return;
+
+    const nowIso = new Date().toISOString();
+    const { data: regs } = await supabaseAdmin
+      .from("missionctrl_webinar_registrations")
+      .select("id, contact_id, registrant_email, manual_override")
+      .in("session_id", activeIds);
+
+    for (const r of regs ?? []) {
+      const emailMatch = opts.email && String(r.registrant_email || "").trim().toLowerCase() === opts.email;
+      const idMatch = opts.contactId && r.contact_id === opts.contactId;
+      if (!emailMatch && !idMatch) continue;
+      const patch: Record<string, unknown> = { auto_joined_at: nowIso };
+      if (!r.manual_override) patch.attended = true;
+      await supabaseAdmin
+        .from("missionctrl_webinar_registrations")
+        .update(patch)
+        .eq("id", r.id);
+    }
+  } catch (e) {
+    console.error("markAutoJoined failed", String(e));
+  }
+}
 
 async function pickOpenSessionId(requestedId: string | null, isTest: boolean): Promise<string | null> {
   const nowIso = new Date().toISOString();

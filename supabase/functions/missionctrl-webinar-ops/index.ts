@@ -1,7 +1,11 @@
-// Automated Jitsi webinar server lifecycle controller.
-// Called by pg_cron every 5 minutes (action: "tick") and by the private GitHub Actions
-// workflow (action: "callback") after Vultr spin-up or teardown.
-// Auth: header x-cron-secret must match WEBINAR_CRON_SECRET.
+// Automated Jitsi webinar server lifecycle & readiness controller.
+// Schedule:
+//   - Spin up 60 minutes before session start
+//   - Automated readiness test at ~40 minutes before start (HTTPS, valid TLS cert,
+//     Docker service health, Prosody muc_max_occupants, headless browser join check)
+//   - If readiness test fails -> immediately rebuild server once while there's still time, then re-test
+//   - If still failing 20 minutes before start -> alert gavriel@ecomsyndicatehq.com
+//   - Tear down 30 minutes after last overlapping/back-to-back session ends (or on cancel)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
 
@@ -10,10 +14,11 @@ const ALERT_EMAIL = "gavriel@ecomsyndicatehq.com";
 const FROM_EMAIL = "team@ecomsyndicatehq.com";
 const GH_REPO = "ernestponz-create/future-vista-metrics";
 const GH_WORKFLOW = "webinar-server.yml";
-const SPINUP_LEAD_MIN = 30; // Spin up 30 min before start so cert & Jitsi are ready >= 15 min before start
-const TEARDOWN_AFTER_END_MIN = 30; // Destroy 30 min after last active/overlapping session ends
-const HEALTH_CHECK_LEAD_MIN = 12; // Run health check ~10 min before start
-const HOST_HEADROOM = 5; // Extra room slots for host & co-hosts beyond max_attendees
+const SPINUP_LEAD_MIN = 60;
+const READINESS_TEST_LEAD_MIN = 43; // triggers at ~40 min before start
+const CRITICAL_ALERT_LEAD_MIN = 20;
+const TEARDOWN_AFTER_END_MIN = 30;
+const HOST_HEADROOM = 5;
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -28,7 +33,11 @@ const safeEq = (a: string, b: string) => {
   return d === 0;
 };
 
-async function dispatchWorkflow(action: "up" | "down", maxParticipants: number, sessionIds: string[]) {
+async function dispatchWorkflow(
+  action: "up" | "test" | "rebuild" | "down",
+  maxParticipants: number,
+  sessionIds: string[],
+) {
   const token = Deno.env.get("GH_WORKFLOW_TOKEN") ?? "";
   if (!token) throw new Error("GH_WORKFLOW_TOKEN missing");
   const res = await fetch(
@@ -53,20 +62,7 @@ async function dispatchWorkflow(action: "up" | "down", maxParticipants: number, 
   );
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
-    throw new Error(`GitHub dispatch failed (${res.status}): ${txt.slice(0, 300)}`);
-  }
-}
-
-async function checkRoomHttps(): Promise<{ ok: boolean; status?: number; error?: string }> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 10_000);
-  try {
-    const res = await fetch(ROOM_URL, { method: "GET", signal: ctrl.signal });
-    return { ok: res.ok, status: res.status, error: res.ok ? undefined : `HTTP ${res.status}` };
-  } catch (e) {
-    return { ok: false, error: String(e) };
-  } finally {
-    clearTimeout(timer);
+    throw new Error(`GitHub dispatch (${action}) failed (${res.status}): ${txt.slice(0, 300)}`);
   }
 }
 
@@ -105,7 +101,7 @@ Deno.serve(async (req) => {
 
   const action = String(body.action || "tick");
 
-  // Callback from GitHub Actions workflow after up/down
+  // 1) Callback from GitHub Actions after up / rebuild / down
   if (action === "callback") {
     const patch: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
@@ -135,6 +131,7 @@ Deno.serve(async (req) => {
         vultr_instance_id: typeof body.vultr_instance_id === "string" ? body.vultr_instance_id : null,
         row_count: rowCount,
         csv_content: body.attendance_csv,
+        export_ok: true,
       });
     }
 
@@ -146,7 +143,109 @@ Deno.serve(async (req) => {
     return json(200, { ok: true, updated: patch });
   }
 
-  // Regular tick
+  // 2) Readiness test callback from GitHub Actions (action: "test")
+  if (action === "readiness_callback") {
+    const passed = body.passed === true;
+    const details = (body.details && typeof body.details === "object") ? body.details : {};
+    const sids = Array.isArray(body.session_ids) ? body.session_ids.map(String).filter(Boolean) : [];
+    const nowIso = new Date().toISOString();
+
+    const { data: state } = await db
+      .from("missionctrl_webinar_server_state")
+      .select("*")
+      .eq("id", 1)
+      .single();
+
+    const targetIds = sids.length > 0 ? sids : (state?.active_session_ids ?? []);
+    const { data: activeSess } = targetIds.length
+      ? await db
+          .from("missionctrl_webinar_sessions")
+          .select("id, starts_at, max_attendees")
+          .in("id", targetIds)
+          .order("starts_at", { ascending: true })
+      : { data: [] };
+
+    const soonest = (activeSess ?? [])[0];
+    const msUntil = soonest ? new Date(soonest.starts_at).getTime() - Date.now() : 0;
+    const alreadyRebuilt =
+      soonest &&
+      state?.rebuild_attempted_for_window &&
+      new Date(state.rebuild_attempted_for_window).toISOString() === new Date(soonest.starts_at).toISOString();
+
+    let nextReadinessStatus: "passed" | "rebuilding" | "failed" = passed ? "passed" : "failed";
+    let rebuiltNow = false;
+
+    if (!passed && soonest && !alreadyRebuilt && msUntil > CRITICAL_ALERT_LEAD_MIN * 60_000) {
+      // Rebuild immediately while there is still time before the webinar!
+      nextReadinessStatus = "rebuilding";
+      rebuiltNow = true;
+      const maxP = state?.max_participants ?? (Number(soonest.max_attendees || 40) + HOST_HEADROOM);
+      await db
+        .from("missionctrl_webinar_server_state")
+        .update({
+          status: "starting",
+          rebuild_attempted_for_window: soonest.starts_at,
+          last_health_check_at: nowIso,
+          last_health_ok: false,
+          last_action: "dispatch_rebuild",
+          last_error: String((details as any).error || "Readiness test failed; rebuilding"),
+          updated_at: nowIso,
+        })
+        .eq("id", 1);
+      await dispatchWorkflow("rebuild", maxP, targetIds);
+    } else {
+      await db
+        .from("missionctrl_webinar_server_state")
+        .update({
+          status: passed ? "up" : state?.status ?? "error",
+          ready_at: passed ? (state?.ready_at ?? nowIso) : state?.ready_at,
+          last_health_check_at: nowIso,
+          last_health_ok: passed,
+          last_action: passed ? "readiness_passed" : "readiness_failed",
+          last_error: passed ? null : String((details as any).error || "Readiness test failed"),
+          updated_at: nowIso,
+        })
+        .eq("id", 1);
+    }
+
+    if (targetIds.length > 0) {
+      await db
+        .from("missionctrl_webinar_sessions")
+        .update({
+          readiness_status: nextReadinessStatus,
+          readiness_checked_at: nowIso,
+          readiness_details: { ...details, rebuilt: rebuiltNow || Boolean(alreadyRebuilt) },
+        })
+        .in("id", targetIds);
+    }
+
+    // If still failing within 20 minutes of start (or after rebuild), alert Gavriel!
+    if (!passed && !rebuiltNow && soonest) {
+      const alreadyAlerted =
+        state?.health_alert_sent_for_window &&
+        new Date(state.health_alert_sent_for_window).toISOString() === new Date(soonest.starts_at).toISOString();
+      if (!alreadyAlerted) {
+        await db
+          .from("missionctrl_webinar_server_state")
+          .update({ health_alert_sent_for_window: soonest.starts_at, updated_at: nowIso })
+          .eq("id", 1);
+        await sendAlertEmail(
+          "[MissionCtrl ALERT] Webinar server readiness check failed",
+          [
+            `The automated readiness test for ${ROOM_URL} failed before the session starting at ${soonest.starts_at}.`,
+            "",
+            `Vultr instance: ${state?.vultr_instance_id || "unknown"}`,
+            `IPv4: ${state?.ipv4 || "unknown"}`,
+            `Details: ${JSON.stringify(details)}`,
+          ].join("\n"),
+        );
+      }
+    }
+
+    return json(200, { ok: true, readiness_status: nextReadinessStatus, rebuilt: rebuiltNow });
+  }
+
+  // 3) Regular 5-minute cron tick
   const { data: settings } = await db
     .from("missionctrl_webinar_settings")
     .select("server_automation_enabled")
@@ -166,25 +265,22 @@ Deno.serve(async (req) => {
   const nowMs = Date.now();
   const { data: sessions, error: sessErr } = await db
     .from("missionctrl_webinar_sessions")
-    .select("id, starts_at, timezone, duration_minutes, max_attendees, cancelled_at")
+    .select("id, starts_at, timezone, duration_minutes, max_attendees, cancelled_at, readiness_status, readiness_checked_at")
     .is("cancelled_at", null)
     .order("starts_at", { ascending: true });
 
   if (sessErr) return json(500, { error: sessErr.message });
 
-  // Sessions whose active server window includes now:
-  // [starts_at - SPINUP_LEAD_MIN, starts_at + duration + TEARDOWN_AFTER_END_MIN]
   const activeSessions = (sessions ?? []).filter((s: any) => {
     const startMs = new Date(s.starts_at).getTime();
     const endMs = startMs + s.duration_minutes * 60_000;
     return nowMs >= startMs - SPINUP_LEAD_MIN * 60_000 && nowMs <= endMs + TEARDOWN_AFTER_END_MIN * 60_000;
   });
 
-  // Also check if another session starts within 45 min (back-to-back / overlapping -> keep shared server alive!)
   const keepAliveSessions = (sessions ?? []).filter((s: any) => {
     const startMs = new Date(s.starts_at).getTime();
     const endMs = startMs + s.duration_minutes * 60_000;
-    return nowMs >= startMs - 45 * 60_000 && nowMs <= endMs + TEARDOWN_AFTER_END_MIN * 60_000;
+    return nowMs >= startMs - (SPINUP_LEAD_MIN + 15) * 60_000 && nowMs <= endMs + TEARDOWN_AFTER_END_MIN * 60_000;
   });
 
   const activeIds = activeSessions.map((s: any) => s.id);
@@ -194,7 +290,7 @@ Deno.serve(async (req) => {
   );
   const maxParticipants = maxAttendees + HOST_HEADROOM;
 
-  // 1) SPIN UP
+  // A) SPIN UP (~60 minutes before start)
   if (activeSessions.length > 0 && state.status === "down") {
     try {
       await db
@@ -209,16 +305,16 @@ Deno.serve(async (req) => {
           updated_at: new Date().toISOString(),
         })
         .eq("id", 1);
+      await db
+        .from("missionctrl_webinar_sessions")
+        .update({ readiness_status: "pending" })
+        .in("id", activeIds);
       await dispatchWorkflow("up", maxParticipants, activeIds);
       return json(200, { ok: true, action: "dispatched_up", active_session_ids: activeIds, max_participants: maxParticipants });
     } catch (e) {
       await db
         .from("missionctrl_webinar_server_state")
-        .update({
-          status: "error",
-          last_error: String(e),
-          updated_at: new Date().toISOString(),
-        })
+        .update({ status: "error", last_error: String(e), updated_at: new Date().toISOString() })
         .eq("id", 1);
       await sendAlertEmail(
         "[MissionCtrl] Webinar server spin-up failed",
@@ -228,82 +324,67 @@ Deno.serve(async (req) => {
     }
   }
 
-  // 2) HEALTH CHECK (~10 minutes before start, or while starting)
-  const soonestStarting = activeSessions.find((s: any) => {
-    const msUntil = new Date(s.starts_at).getTime() - nowMs;
-    return msUntil <= HEALTH_CHECK_LEAD_MIN * 60_000 && msUntil >= -15 * 60_000;
-  });
+  // B) AUTOMATED READINESS TEST (~40 minutes before start, or re-test after rebuild)
+  const soonest = activeSessions[0];
+  if (soonest && (state.status === "starting" || state.status === "up")) {
+    const msUntil = new Date(soonest.starts_at).getTime() - nowMs;
+    const lastCheckMs = soonest.readiness_checked_at ? new Date(soonest.readiness_checked_at).getTime() : 0;
+    const minsSinceCheck = (nowMs - lastCheckMs) / 60_000;
+    const needsTest =
+      msUntil <= READINESS_TEST_LEAD_MIN * 60_000 &&
+      msUntil >= 5 * 60_000 &&
+      soonest.readiness_status !== "passed" &&
+      minsSinceCheck >= 8;
 
-  if (
-    (state.status === "starting" || state.status === "up") &&
-    activeSessions.length > 0
-  ) {
-    let check = await checkRoomHttps();
-    const isCriticalWindow = Boolean(soonestStarting);
-
-    if (!check.ok && isCriticalWindow) {
-      // Retry once after 10 seconds
-      await new Promise((r) => setTimeout(r, 10_000));
-      check = await checkRoomHttps();
+    if (needsTest) {
+      await dispatchWorkflow("test", maxParticipants, activeIds);
+      await db
+        .from("missionctrl_webinar_server_state")
+        .update({ active_session_ids: activeIds, last_action: "dispatch_test", updated_at: new Date().toISOString() })
+        .eq("id", 1);
+      return json(200, { ok: true, action: "dispatched_readiness_test", active_session_ids: activeIds });
     }
 
-    const patch: Record<string, unknown> = {
-      active_session_ids: activeIds,
-      last_health_check_at: new Date().toISOString(),
-      last_health_ok: check.ok,
-      updated_at: new Date().toISOString(),
-    };
-    if (check.ok) {
-      patch.status = "up";
-      if (!state.ready_at) patch.ready_at = new Date().toISOString();
-      patch.last_error = null;
-    } else if (isCriticalWindow) {
-      patch.last_error = check.error ?? "Health check failed";
-      const windowKey = soonestStarting.starts_at;
+    // C) 20-MINUTE CRITICAL ALERT if still not passed
+    if (msUntil <= CRITICAL_ALERT_LEAD_MIN * 60_000 && msUntil >= -5 * 60_000 && soonest.readiness_status !== "passed") {
       const alreadyAlerted =
         state.health_alert_sent_for_window &&
-        new Date(state.health_alert_sent_for_window).toISOString() === new Date(windowKey).toISOString();
+        new Date(state.health_alert_sent_for_window).toISOString() === new Date(soonest.starts_at).toISOString();
       if (!alreadyAlerted) {
-        patch.health_alert_sent_for_window = windowKey;
+        await db
+          .from("missionctrl_webinar_server_state")
+          .update({ health_alert_sent_for_window: soonest.starts_at, updated_at: new Date().toISOString() })
+          .eq("id", 1);
         await sendAlertEmail(
-          "[MissionCtrl ALERT] Webinar server not reachable 10 min before start",
+          "[MissionCtrl ALERT] Webinar server still not ready 20 min before start",
           [
-            `The Jitsi webinar room (${ROOM_URL}) failed its health check twice before the session starting at ${soonestStarting.starts_at}.`,
+            `The Jitsi webinar server (${ROOM_URL}) has not passed its readiness check 20 minutes before the session starting at ${soonest.starts_at}.`,
             "",
             `Server status: ${state.status}`,
+            `Readiness status: ${soonest.readiness_status || "not checked"}`,
             `Vultr instance: ${state.vultr_instance_id || "unknown"}`,
             `IPv4: ${state.ipv4 || "unknown"}`,
-            `Error: ${check.error || "unreachable"}`,
+            `Last error: ${state.last_error || "none"}`,
           ].join("\n"),
         );
+        return json(200, { ok: true, action: "sent_20m_alert" });
       }
     }
-
-    await db.from("missionctrl_webinar_server_state").update(patch).eq("id", 1);
-    return json(200, { ok: true, action: "health_check", healthy: check.ok, detail: check });
   }
 
-  // 3) TEAR DOWN (no active or back-to-back sessions remaining, or all cancelled)
+  // D) TEAR DOWN (30 min after last active/overlapping session ends, or all cancelled)
   if (keepAliveSessions.length === 0 && (state.status === "up" || state.status === "starting" || state.status === "error")) {
     try {
       await db
         .from("missionctrl_webinar_server_state")
-        .update({
-          status: "stopping",
-          last_action: "dispatch_down",
-          updated_at: new Date().toISOString(),
-        })
+        .update({ status: "stopping", last_action: "dispatch_down", updated_at: new Date().toISOString() })
         .eq("id", 1);
       await dispatchWorkflow("down", state.max_participants ?? 45, state.active_session_ids ?? []);
       return json(200, { ok: true, action: "dispatched_down" });
     } catch (e) {
       await db
         .from("missionctrl_webinar_server_state")
-        .update({
-          status: "error",
-          last_error: String(e),
-          updated_at: new Date().toISOString(),
-        })
+        .update({ status: "error", last_error: String(e), updated_at: new Date().toISOString() })
         .eq("id", 1);
       await sendAlertEmail(
         "[MissionCtrl] Webinar server teardown failed — check Vultr billing",
