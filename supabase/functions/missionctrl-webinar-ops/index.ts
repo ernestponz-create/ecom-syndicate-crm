@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
       // Rebuild immediately while there is still time before the webinar!
       nextReadinessStatus = "rebuilding";
       rebuiltNow = true;
-      const maxP = state?.max_participants ?? (Number(soonest.max_attendees || 40) + HOST_HEADROOM);
+      const maxP = state?.max_participants ?? (Number(soonest.max_attendees || 25) + HOST_HEADROOM);
       await db
         .from("missionctrl_webinar_server_state")
         .update({
@@ -285,8 +285,8 @@ Deno.serve(async (req) => {
 
   const activeIds = activeSessions.map((s: any) => s.id);
   const maxAttendees = activeSessions.reduce(
-    (m: number, s: any) => Math.max(m, Number(s.max_attendees || 40)),
-    40,
+    (m: number, s: any) => Math.max(m, Number(s.max_attendees || 25)),
+    25,
   );
   const maxParticipants = maxAttendees + HOST_HEADROOM;
 
