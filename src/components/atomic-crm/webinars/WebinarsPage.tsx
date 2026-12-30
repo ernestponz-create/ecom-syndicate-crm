@@ -1,8 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useGetIdentity, useNotify } from "ra-core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "react-router";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Users, Video } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +37,7 @@ import {
   loadSessions,
   loadWebinarSettings,
   registrationCap,
+  saveReplayVideoUrl,
   saveSession,
   sessionServerBadge,
   sortSessions,
@@ -52,6 +52,7 @@ import {
   utcIsoToZonedInputs,
   zonedLocalToUtcIso,
 } from "./zonedTime";
+import { LiveAttendanceDialog } from "./LiveAttendanceDialog";
 
 const KEYS = {
   sessions: ["missionctrl-webinar-sessions"],
@@ -93,6 +94,36 @@ function formatSessionWhen(session: WebinarSession) {
   });
 }
 
+function ReadinessMeta({ session }: { session: WebinarSession }) {
+  if (!session.readiness_status) return null;
+  const checkedAt = session.readiness_checked_at
+    ? formatDateTime(new Date(session.readiness_checked_at), {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
+  const label =
+    session.readiness_status === "passed"
+      ? "Test passed"
+      : session.readiness_status === "rebuilding"
+        ? "Rebuilding"
+        : session.readiness_status === "failed"
+          ? "Test failed"
+          : "Test pending";
+  const cls =
+    session.readiness_status === "passed"
+      ? "text-emerald-700"
+      : session.readiness_status === "failed"
+        ? "text-destructive"
+        : "text-muted-foreground";
+  return (
+    <div className={`text-[11px] mt-1 ${cls}`}>
+      {label}
+      {checkedAt ? ` · ${checkedAt}` : ""}
+    </div>
+  );
+}
+
 function SessionTable({
   title,
   sessions,
@@ -103,7 +134,7 @@ function SessionTable({
   admin,
   onEdit,
   onCancel,
-  onShowRegistrants,
+  onOpenAttendance,
 }: {
   title: string;
   sessions: WebinarSession[];
@@ -114,7 +145,7 @@ function SessionTable({
   admin: boolean;
   onEdit: (session: WebinarSession) => void;
   onCancel: (session: WebinarSession) => void;
-  onShowRegistrants: (session: WebinarSession) => void;
+  onOpenAttendance: (session: WebinarSession) => void;
 }) {
   const isMobile = useIsMobile();
   if (sessions.length === 0) {
@@ -160,8 +191,7 @@ function SessionTable({
                     {formatSessionWhen(session)}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {session.timezone} ·{" "}
-                    {tx("%{0} min", { 0: session.duration_minutes })} ·{" "}
+                    {session.timezone} · {session.duration_minutes} min ·{" "}
                     {session.max_attendees} max live
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -174,37 +204,41 @@ function SessionTable({
                     ) : (
                       <Badge>{tx("Upcoming")}</Badge>
                     )}
-                    <Badge variant={srv.variant}>
-                      {tx("Server")}: {srv.label}
-                    </Badge>
+                    <Badge variant={srv.variant}>Server: {srv.label}</Badge>
                     <span className="text-xs text-muted-foreground">
-                      {remindersSent} {tx("reminders sent")}
+                      {count} / {cap} registered · {remindersSent} emails sent
                     </span>
-                    <Button
-                      variant="link"
-                      className="h-auto p-0"
-                      onClick={() => onShowRegistrants(session)}
-                    >
-                      {count} / {cap} {tx("registered")}
-                    </Button>
                   </div>
-                  {admin && !cancelled && (
+                  <ReadinessMeta session={session} />
+                  {!cancelled && (
                     <div className="flex flex-wrap gap-2">
                       <Button
-                        variant="outline"
+                        variant="default"
                         size="sm"
-                        onClick={() => onEdit(session)}
+                        onClick={() => onOpenAttendance(session)}
                       >
-                        <Pencil className="size-4" />
-                        {tx("Edit")}
+                        <Users className="size-4" />
+                        Live attendance
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onCancel(session)}
-                      >
-                        {tx("Cancel session")}
-                      </Button>
+                      {admin && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onEdit(session)}
+                          >
+                            <Pencil className="size-4" />
+                            {tx("Edit")}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onCancel(session)}
+                          >
+                            {tx("Cancel session")}
+                          </Button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -216,14 +250,11 @@ function SessionTable({
             <TableHeader>
               <TableRow>
                 <TableHead>{tx("When")}</TableHead>
-                <TableHead>{tx("Length")}</TableHead>
                 <TableHead>{tx("Registrations")}</TableHead>
-                <TableHead>{tx("Server")}</TableHead>
-                <TableHead>{tx("Reminders")}</TableHead>
+                <TableHead>{tx("Server & test")}</TableHead>
+                <TableHead>{tx("Emails")}</TableHead>
                 <TableHead>{tx("Status")}</TableHead>
-                {admin && (
-                  <TableHead className="text-end">{tx("Actions")}</TableHead>
-                )}
+                <TableHead className="text-end">{tx("Actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -248,47 +279,61 @@ function SessionTable({
                         {formatSessionWhen(session)}
                       </div>
                       <div className="text-xs text-muted-foreground">
-                        {session.timezone}
+                        {session.timezone} · {session.duration_minutes} min
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      {tx("%{0} min", { 0: session.duration_minutes })}
                     </TableCell>
                     <TableCell>
                       <Button
                         variant="link"
                         className="h-auto p-0"
-                        onClick={() => onShowRegistrants(session)}
+                        onClick={() => onOpenAttendance(session)}
                       >
                         {count} / {cap}
                       </Button>
                       <div className="text-xs text-muted-foreground">
-                        {session.max_attendees} max live ({session.registration_cap_multiplier}x)
+                        {session.max_attendees} max live (
+                        {session.registration_cap_multiplier}x)
                       </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant={srv.variant}>{srv.label}</Badge>
+                      <ReadinessMeta session={session} />
                     </TableCell>
                     <TableCell>
-                      <span className="text-sm">
-                        {remindersSent} {tx("sent")}
-                      </span>
+                      <span className="text-sm">{remindersSent} sent</span>
                     </TableCell>
                     <TableCell>
-                      {cancelled ? (
-                        <Badge variant="secondary">{tx("Cancelled")}</Badge>
-                      ) : new Date(session.starts_at).getTime() < Date.now() ? (
-                        <Badge variant="outline">{tx("Past")}</Badge>
-                      ) : isFull ? (
-                        <Badge variant="secondary">{tx("Full")}</Badge>
-                      ) : (
-                        <Badge>{tx("Upcoming")}</Badge>
-                      )}
+                      <div className="flex flex-col gap-1 items-start">
+                        {cancelled ? (
+                          <Badge variant="secondary">{tx("Cancelled")}</Badge>
+                        ) : new Date(session.starts_at).getTime() < Date.now() ? (
+                          <Badge variant="outline">{tx("Past")}</Badge>
+                        ) : isFull ? (
+                          <Badge variant="secondary">{tx("Full")}</Badge>
+                        ) : (
+                          <Badge>{tx("Upcoming")}</Badge>
+                        )}
+                        {session.attendance_finalized_at && (
+                          <span className="text-[11px] text-emerald-700">
+                            Attendance finalized
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
-                    {admin && (
-                      <TableCell className="text-end">
-                        <div className="flex justify-end gap-2">
-                          {!cancelled && (
+                    <TableCell className="text-end">
+                      <div className="flex justify-end gap-2">
+                        {!cancelled && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onOpenAttendance(session)}
+                          >
+                            <Users className="size-4" />
+                            Live attendance
+                          </Button>
+                        )}
+                        {admin && !cancelled && (
+                          <>
                             <Button
                               variant="outline"
                               size="sm"
@@ -297,8 +342,6 @@ function SessionTable({
                               <Pencil className="size-4" />
                               {tx("Edit")}
                             </Button>
-                          )}
-                          {!cancelled && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -306,10 +349,10 @@ function SessionTable({
                             >
                               {tx("Cancel session")}
                             </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    )}
+                          </>
+                        )}
+                      </div>
+                    </TableCell>
                   </TableRow>
                 );
               })}
@@ -332,7 +375,10 @@ export const WebinarsPage = ({
   const qc = useQueryClient();
   const zones = useMemo(() => listTimeZones(), []);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [viewing, setViewing] = useState<WebinarSession | null>(null);
+  const [attendanceSessionId, setAttendanceSessionId] = useState<string | null>(
+    null,
+  );
+  const [replayInput, setReplayInput] = useState("");
 
   const sessionsQuery = useQuery({
     queryKey: KEYS.sessions,
@@ -355,11 +401,18 @@ export const WebinarsPage = ({
     queryFn: loadReminderCounts,
   });
 
+  useEffect(() => {
+    if (settingsQuery.data) {
+      setReplayInput(settingsQuery.data.replay_video_url || "");
+    }
+  }, [settingsQuery.data?.replay_video_url]);
+
   const reload = () => {
     qc.invalidateQueries({ queryKey: KEYS.sessions });
     qc.invalidateQueries({ queryKey: KEYS.registrations });
     qc.invalidateQueries({ queryKey: KEYS.serverState });
     qc.invalidateQueries({ queryKey: KEYS.reminderCounts });
+    qc.invalidateQueries({ queryKey: KEYS.settings });
   };
 
   const save = useMutation({
@@ -408,6 +461,15 @@ export const WebinarsPage = ({
     onError: (error: Error) => notify(error.message, { type: "error" }),
   });
 
+  const saveReplay = useMutation({
+    mutationFn: () => saveReplayVideoUrl(replayInput, admin),
+    onSuccess: () => {
+      notify("Replay video link saved", { type: "success" });
+      qc.invalidateQueries({ queryKey: KEYS.settings });
+    },
+    onError: (error: Error) => notify(error.message, { type: "error" }),
+  });
+
   const cancel = useMutation({
     mutationFn: (session: WebinarSession) => cancelSession(session.id, admin),
     onSuccess: () => {
@@ -423,9 +485,8 @@ export const WebinarsPage = ({
   const settings = settingsQuery.data;
   const reminderCounts = reminderCountsQuery.data ?? {};
   const { upcoming, past } = sortSessions(sessions);
-  const viewingRegs = viewing
-    ? registrations.filter((r) => r.session_id === viewing.id && !r.is_test)
-    : [];
+  const attendanceSession =
+    sessions.find((s) => s.id === attendanceSessionId) ?? null;
 
   const editSession = (session: WebinarSession) => {
     const local = utcIsoToZonedInputs(session.starts_at, session.timezone);
@@ -449,7 +510,7 @@ export const WebinarsPage = ({
           )}
           <p className="text-sm text-muted-foreground">
             {tx(
-              "MissionCtrl webinar dates shown on the public registration page.",
+              "MissionCtrl webinar dates, live presenter attendance, and server readiness.",
             )}
           </p>
         </div>
@@ -460,11 +521,47 @@ export const WebinarsPage = ({
           </Button>
         )}
       </div>
+
       {settings && !settings.real_reminders_enabled && (
         <div className="rounded-md border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-          Real-lead email & SMS reminders are currently switched OFF pending copy approval.
+          Real-lead email reminders & no-show replay emails are currently switched OFF pending copy approval.
         </div>
       )}
+
+      {/* Global Replay Video Link */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium flex items-center gap-2">
+            <Video className="size-4" />
+            No-show replay video link (global)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              placeholder="https://... (leave blank to skip replay emails)"
+              value={replayInput}
+              disabled={!admin}
+              onChange={(e) => setReplayInput(e.target.value)}
+              className="flex-1 min-w-[240px]"
+            />
+            {admin && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={saveReplay.isPending}
+                onClick={() => saveReplay.mutate()}
+              >
+                Save link
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1.5">
+            Sent automatically ~1 hour after a presenter clicks Finalize attendance — only to confirmed no-shows.
+          </p>
+        </CardContent>
+      </Card>
+
       {sessionsQuery.error && (
         <p className="text-sm text-destructive">
           {(sessionsQuery.error as Error).message}
@@ -480,7 +577,7 @@ export const WebinarsPage = ({
         admin={admin}
         onEdit={editSession}
         onCancel={(session) => cancel.mutate(session)}
-        onShowRegistrants={setViewing}
+        onOpenAttendance={(s) => setAttendanceSessionId(s.id)}
       />
       <SessionTable
         title={tx("Past")}
@@ -492,7 +589,7 @@ export const WebinarsPage = ({
         admin={admin}
         onEdit={editSession}
         onCancel={(session) => cancel.mutate(session)}
-        onShowRegistrants={setViewing}
+        onOpenAttendance={(s) => setAttendanceSessionId(s.id)}
       />
 
       <Dialog open={!!draft} onOpenChange={(open) => !open && setDraft(null)}>
@@ -619,54 +716,11 @@ export const WebinarsPage = ({
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={!!viewing}
-        onOpenChange={(open) => !open && setViewing(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{tx("Registrants")}</DialogTitle>
-          </DialogHeader>
-          {viewing && (
-            <div className="flex flex-col gap-2 max-h-96 overflow-y-auto">
-              <div className="text-xs text-muted-foreground">
-                {formatSessionWhen(viewing)}
-              </div>
-              {viewingRegs.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {tx("No registrations yet.")}
-                </p>
-              ) : (
-                viewingRegs.map((r) => (
-                  <div
-                    key={String(r.id)}
-                    className="flex items-center justify-between border-b py-2 text-sm"
-                  >
-                    <div>
-                      <div className="font-medium">
-                        {r.registrant_name || r.registrant_email || "—"}
-                      </div>
-                      {r.registrant_email && (
-                        <div className="text-xs text-muted-foreground">
-                          {r.registrant_email}
-                        </div>
-                      )}
-                    </div>
-                    {r.contact_id != null && (
-                      <Link
-                        className="text-xs underline"
-                        to={`/contacts/${r.contact_id}/show`}
-                      >
-                        {tx("Open contact")}
-                      </Link>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <LiveAttendanceDialog
+        session={attendanceSession}
+        onClose={() => setAttendanceSessionId(null)}
+        onFinalized={reload}
+      />
     </div>
   );
 

@@ -1,10 +1,11 @@
-// Automated MissionCtrl webinar email + SMS reminders.
+// Automated MissionCtrl webinar email reminders + confirmed-no-show replay emails.
+// Email-only (sent from MissionCtrl <team@ecomsyndicatehq.com> via Resend).
 // Called by pg_cron (every 5 min) or directly by missionctrl-intake on new registration.
 // Auth: header x-cron-secret must match WEBINAR_CRON_SECRET.
 //
 // Approval gate:
 //   public.missionctrl_webinar_settings.real_reminders_enabled (default FALSE)
-//   While FALSE, real leads (is_test = false) NEVER receive emails or SMS.
+//   While FALSE, real leads (is_test = false) NEVER receive emails.
 //   Designated test registrations (is_test = true, qk8ek9bb+mctest@mail.grokbot.com)
 //   can still be tested end-to-end.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -13,6 +14,7 @@ import { supabaseAdmin as db } from "../_shared/supabaseAdmin.ts";
 const JOIN_URL = "https://meet.missionctrl.pro/missionctrl-webinar";
 const BRAND_NAME = "MissionCtrl";
 const FROM_EMAIL = "team@ecomsyndicatehq.com";
+const ALERT_EMAIL = "gavriel@ecomsyndicatehq.com";
 const TEST_EMAIL = "qk8ek9bb+mctest@mail.grokbot.com";
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
@@ -39,9 +41,8 @@ function greeting(firstName: string): string {
   return firstName ? `Hey ${firstName},` : "Hey there,";
 }
 
-function formatWhen(startsAtIso: string, timeZone: string): { full: string; shortTime: string } {
-  const d = new Date(startsAtIso);
-  const full = new Intl.DateTimeFormat("en-US", {
+function formatWhen(startsAtIso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone,
     weekday: "long",
     month: "long",
@@ -50,28 +51,7 @@ function formatWhen(startsAtIso: string, timeZone: string): { full: string; shor
     hour: "numeric",
     minute: "2-digit",
     timeZoneName: "short",
-  }).format(d);
-  const shortTime = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(d);
-  return { full, shortTime };
-}
-
-function normalizePhoneE164(raw?: string | null): string {
-  if (!raw) return "";
-  const trimmed = raw.trim();
-  const digits = trimmed.replace(/\D/g, "");
-  if (!digits) return "";
-  if (trimmed.startsWith("+") && digits.length >= 10 && digits.length <= 15) {
-    return "+" + digits;
-  }
-  if (digits.length === 10) return "+1" + digits;
-  if (digits.length === 11 && digits.startsWith("1")) return "+" + digits;
-  if (digits.length >= 10 && digits.length <= 15) return "+" + digits;
-  return "";
+  }).format(new Date(startsAtIso));
 }
 
 function formatIcsUtc(d: Date): string {
@@ -102,12 +82,15 @@ function buildIcs(session: { id: string; starts_at: string; duration_minutes: nu
   ].join("\r\n");
 }
 
+type EmailType = "confirmation" | "24h" | "1h" | "start" | "replay";
+
 function buildEmail(
-  type: "confirmation" | "24h" | "1h",
+  type: EmailType,
   firstName: string,
   session: { id: string; starts_at: string; timezone: string; duration_minutes: number },
+  replayUrl: string,
 ): { subject: string; text: string; icsBase64?: string } {
-  const { full } = formatWhen(session.starts_at, session.timezone);
+  const full = formatWhen(session.starts_at, session.timezone);
   const greet = greeting(firstName);
 
   if (type === "confirmation") {
@@ -153,33 +136,55 @@ function buildEmail(
     };
   }
 
+  if (type === "1h") {
+    return {
+      subject: "The KPI webinar starts in one hour",
+      text: [
+        greet,
+        "",
+        `The KPI webinar starts in one hour, at ${full}.`,
+        "",
+        "If something in your store has been stuck lately, write it down before you join. You can ask about it during the questions after the session.",
+        "",
+        `Join: ${JOIN_URL}`,
+        "",
+        BRAND_NAME,
+      ].join("\n"),
+    };
+  }
+
+  if (type === "start") {
+    return {
+      subject: "The KPI webinar is starting now",
+      text: [
+        greet,
+        "",
+        "The live MissionCtrl KPI webinar is starting now.",
+        "",
+        `Join here: ${JOIN_URL}`,
+        "",
+        "If you land in the waiting room, the host will let you in.",
+        "",
+        BRAND_NAME,
+      ].join("\n"),
+    };
+  }
+
+  // replay (confirmed no-shows only)
   return {
-    subject: "The KPI webinar starts in one hour",
+    subject: "Missed it? Watch the KPI webinar replay",
     text: [
       greet,
       "",
-      `The KPI webinar starts in one hour, at ${full}.`,
+      "Missed today's live KPI webinar? You can watch the full replay here:",
       "",
-      "If something in your store has been stuck lately, write it down before you join. You can ask about it during the questions after the session.",
+      replayUrl,
       "",
-      `Join: ${JOIN_URL}`,
+      "It walks through how to calculate your store's real break-even point, score your weekly numbers green/yellow/red, and decide which number to fix first.",
       "",
       BRAND_NAME,
     ].join("\n"),
   };
-}
-
-function buildSms(
-  type: "1h" | "start",
-  firstName: string,
-  session: { starts_at: string; timezone: string },
-): string {
-  const { shortTime } = formatWhen(session.starts_at, session.timezone);
-  const namePart = firstName ? `Hey ${firstName}` : "Hey";
-  if (type === "1h") {
-    return `${namePart}, the MissionCtrl KPI webinar starts in 1 hour (${shortTime}). Join here: ${JOIN_URL} Reply STOP to opt out.`;
-  }
-  return `${namePart}, the MissionCtrl KPI webinar is starting now. Join live: ${JOIN_URL} Reply STOP to opt out.`;
 }
 
 async function sendEmailResend(opts: {
@@ -187,12 +192,13 @@ async function sendEmailResend(opts: {
   subject: string;
   text: string;
   icsBase64?: string;
-  idempotencyKey: string;
+  idempotencyKey?: string;
+  fromName?: string;
 }): Promise<{ ok: boolean; id?: string; error?: string }> {
   const apiKey = Deno.env.get("RESEND_API_KEY") ?? "";
   if (!apiKey) return { ok: false, error: "RESEND_API_KEY missing" };
   const body: Record<string, unknown> = {
-    from: `${BRAND_NAME} <${FROM_EMAIL}>`,
+    from: `${opts.fromName || BRAND_NAME} <${FROM_EMAIL}>`,
     to: [opts.to],
     subject: opts.subject,
     text: opts.text,
@@ -206,13 +212,15 @@ async function sendEmailResend(opts: {
       },
     ];
   }
+  const headers: Record<string, string> = {
+    Authorization: "Bearer " + apiKey,
+    "Content-Type": "application/json",
+  };
+  if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
+
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: {
-      Authorization: "Bearer " + apiKey,
-      "Content-Type": "application/json",
-      "Idempotency-Key": opts.idempotencyKey,
-    },
+    headers,
     body: JSON.stringify(body),
   });
   const payload = await res.json().catch(() => ({}));
@@ -220,33 +228,6 @@ async function sendEmailResend(opts: {
     return { ok: false, error: String(payload?.message || payload?.error || `HTTP ${res.status}`) };
   }
   return { ok: true, id: String(payload?.id ?? "") };
-}
-
-async function sendSmsTelnyx(opts: {
-  from: string;
-  to: string;
-  text: string;
-}): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const apiKey = Deno.env.get("TELNYX_API_KEY") ?? "";
-  if (!apiKey) return { ok: false, error: "TELNYX_API_KEY missing" };
-  const res = await fetch("https://api.telnyx.com/v2/messages", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + apiKey,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: opts.from,
-      to: opts.to,
-      text: opts.text,
-    }),
-  });
-  const payload = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = payload?.errors?.[0]?.detail || payload?.errors?.[0]?.title || `HTTP ${res.status}`;
-    return { ok: false, error: String(detail) };
-  }
-  return { ok: true, id: String(payload?.data?.id ?? "") };
 }
 
 Deno.serve(async (req) => {
@@ -271,23 +252,22 @@ Deno.serve(async (req) => {
 
   const { data: settings } = await db
     .from("missionctrl_webinar_settings")
-    .select("real_reminders_enabled, sms_from_number")
+    .select("real_reminders_enabled, replay_video_url")
     .eq("id", 1)
     .maybeSingle();
 
   const realEnabled = Boolean(settings?.real_reminders_enabled);
-  const smsFrom = String(settings?.sms_from_number || "+13072187770");
+  const replayUrl = String(settings?.replay_video_url || "").trim();
   const nowMs = Date.now();
 
   let sessionQuery = db
     .from("missionctrl_webinar_sessions")
-    .select("id, starts_at, timezone, duration_minutes, cancelled_at")
+    .select("id, starts_at, timezone, duration_minutes, cancelled_at, attendance_finalized_at, finalize_reminder_sent_at")
     .is("cancelled_at", null);
   if (onlySessionId) {
     sessionQuery = sessionQuery.eq("id", onlySessionId);
   } else if (!onlyRegId) {
-    // Active window: sessions that haven't ended yet and start within 26h (or any future session for confirmations)
-    sessionQuery = sessionQuery.gt("starts_at", new Date(nowMs - 2 * 3600_000).toISOString());
+    sessionQuery = sessionQuery.gt("starts_at", new Date(nowMs - 30 * 3600_000).toISOString());
   }
 
   const { data: sessions, error: sessErr } = await sessionQuery;
@@ -301,12 +281,45 @@ Deno.serve(async (req) => {
 
   let regQuery = db
     .from("missionctrl_webinar_registrations")
-    .select("id, session_id, contact_id, registrant_name, registrant_email, is_test, created_at")
+    .select("id, session_id, contact_id, registrant_name, registrant_email, is_test, attended, created_at")
     .in("session_id", [...sessionMap.keys()]);
   if (onlyRegId) regQuery = regQuery.eq("id", onlyRegId);
 
   const { data: regs, error: regErr } = await regQuery;
   if (regErr) return json(500, { error: regErr.message });
+
+  // Check for sessions > 3 hours past end with real registrants that haven't finalized attendance
+  const finalizeReminders: string[] = [];
+  if (!onlyRegId && !forceTypes) {
+    for (const s of sessions) {
+      if (s.cancelled_at || s.attendance_finalized_at || s.finalize_reminder_sent_at) continue;
+      const endsMs = new Date(s.starts_at).getTime() + s.duration_minutes * 60_000;
+      const msSinceEnd = nowMs - endsMs;
+      if (msSinceEnd >= 3 * 3600_000 && msSinceEnd <= 24 * 3600_000) {
+        const hasRealRegs = (regs ?? []).some((r: any) => r.session_id === s.id && !r.is_test);
+        if (hasRealRegs) {
+          const whenStr = formatWhen(s.starts_at, s.timezone);
+          await sendEmailResend({
+            to: ALERT_EMAIL,
+            fromName: "MissionCtrl Ops",
+            subject: "Reminder: finalize webinar attendance so no-show replays can go out",
+            text: [
+              `Attendance has not been finalized yet for the MissionCtrl webinar (${whenStr}).`,
+              "",
+              "No replay emails have been sent. Open the Webinars tab in the CRM, click Live attendance for this session, verify who attended, and click Finalize attendance.",
+              "",
+              "Confirmed no-shows will automatically receive the replay email about 1 hour after you finalize.",
+            ].join("\n"),
+          });
+          await db
+            .from("missionctrl_webinar_sessions")
+            .update({ finalize_reminder_sent_at: new Date().toISOString() })
+            .eq("id", s.id);
+          finalizeReminders.push(s.id);
+        }
+      }
+    }
+  }
 
   const results: Record<string, unknown>[] = [];
   let skippedFlagOff = 0;
@@ -318,7 +331,6 @@ Deno.serve(async (req) => {
     const startsMs = new Date(session.starts_at).getTime();
     const endsMs = startsMs + session.duration_minutes * 60_000;
     const regMs = new Date(reg.created_at).getTime();
-    if (nowMs > endsMs) continue; // session already ended
 
     // Approval gate: never send to real leads while real_reminders_enabled is false
     if (!reg.is_test && !realEnabled) {
@@ -326,12 +338,11 @@ Deno.serve(async (req) => {
       continue;
     }
 
-    // Load contact details (first_name, email, phone)
     let contact: any = null;
     if (reg.contact_id) {
       const { data } = await db
         .from("contacts")
-        .select("id, first_name, email_jsonb, phone_jsonb")
+        .select("id, first_name, email_jsonb")
         .eq("id", reg.contact_id)
         .maybeSingle();
       contact = data;
@@ -345,96 +356,74 @@ Deno.serve(async (req) => {
       .trim()
       .toLowerCase();
 
+    if (!email) continue;
     // Safety: test registrations may ONLY email the designated test inbox
-    if (reg.is_test && email !== TEST_EMAIL) {
-      continue;
-    }
+    if (reg.is_test && email !== TEST_EMAIL) continue;
 
-    const phoneRaw = String((contact?.phone_jsonb ?? [])[0]?.number ?? "").trim();
-    const phoneE164 = normalizePhoneE164(phoneRaw);
     const firstName = firstNameOf(reg.registrant_name, contact?.first_name);
-
-    // Determine which reminders are due right now
     const msUntilStart = startsMs - nowMs;
-    const due: Array<{ type: "confirmation" | "24h" | "1h" | "start"; channel: "email" | "sms" }> = [];
+    const due: EmailType[] = [];
 
-    // 1. Confirmation email: send immediately after registering (if before session ends)
-    if (!forceTypes || forceTypes.has("confirmation")) {
-      due.push({ type: "confirmation", channel: "email" });
-    }
-    // 2. 24h email: due when 23h15m..24h15m before start AND registered before starts_at - 24h
-    const in24hWindow =
-      (msUntilStart <= 24.25 * 3600_000 && msUntilStart >= 23.25 * 3600_000 && regMs <= startsMs - 24 * 3600_000) ||
-      Boolean(forceTypes?.has("24h"));
-    if (in24hWindow) {
-      due.push({ type: "24h", channel: "email" });
-    }
-    // 3. 1h email + SMS: due when 45m..65m before start AND registered before starts_at - 55m
-    const in1hWindow =
-      (msUntilStart <= 65 * 60_000 && msUntilStart >= 45 * 60_000 && regMs <= startsMs - 55 * 60_000) ||
-      Boolean(forceTypes?.has("1h"));
-    if (in1hWindow) {
-      due.push({ type: "1h", channel: "email" });
-      due.push({ type: "1h", channel: "sms" });
-    }
-    // 4. Start SMS: due when -10m..+5m around start time
-    const inStartWindow =
-      (msUntilStart <= 5 * 60_000 && msUntilStart >= -10 * 60_000) ||
-      Boolean(forceTypes?.has("start"));
-    if (inStartWindow) {
-      due.push({ type: "start", channel: "sms" });
+    if (nowMs <= endsMs) {
+      // 1. Confirmation email: right after registering
+      if (!forceTypes || forceTypes.has("confirmation")) {
+        due.push("confirmation");
+      }
+      // 2. 24h email: 23h15m..24h15m before start AND registered before starts_at - 24h
+      const in24h =
+        (msUntilStart <= 24.25 * 3600_000 && msUntilStart >= 23.25 * 3600_000 && regMs <= startsMs - 24 * 3600_000) ||
+        Boolean(forceTypes?.has("24h"));
+      if (in24h) due.push("24h");
+
+      // 3. 1h email: 45m..65m before start AND registered before starts_at - 55m
+      const in1h =
+        (msUntilStart <= 65 * 60_000 && msUntilStart >= 45 * 60_000 && regMs <= startsMs - 55 * 60_000) ||
+        Boolean(forceTypes?.has("1h"));
+      if (in1h) due.push("1h");
+
+      // 4. Start-time email: -10m..+5m around start
+      const inStart =
+        (msUntilStart <= 5 * 60_000 && msUntilStart >= -10 * 60_000) ||
+        Boolean(forceTypes?.has("start"));
+      if (inStart) due.push("start");
     }
 
-    for (const item of due) {
-      const recipient = item.channel === "email" ? email : phoneE164;
-      if (!recipient) continue;
+    // 5. Replay email: ONLY after attendance_finalized_at + ~1 hour, ONLY to confirmed no-shows (attended === false),
+    // ONLY when replay_video_url is set, NEVER to test sessions unless explicitly force_types includes 'replay'
+    const finalizedMs = session.attendance_finalized_at
+      ? new Date(session.attendance_finalized_at).getTime()
+      : null;
+    const inReplayWindow =
+      Boolean(replayUrl) &&
+      reg.attended === false &&
+      ((!reg.is_test &&
+        finalizedMs !== null &&
+        nowMs - finalizedMs >= 55 * 60_000 &&
+        nowMs - finalizedMs <= 24 * 3600_000) ||
+        Boolean(forceTypes?.has("replay")));
+    if (inReplayWindow) {
+      due.push("replay");
+    }
 
-      // Check email unsubscribe or SMS opt-out before claiming
-      if (item.channel === "email" && reg.contact_id) {
+    for (const type of due) {
+      // Check email unsubscribe before claiming
+      if (reg.contact_id) {
         const { data: unsub } = await db.rpc("esy_is_unsubscribed", { p_contact_id: reg.contact_id });
         if (unsub === true) {
-          await db
-            .from("missionctrl_webinar_reminders")
-            .upsert(
-              {
-                session_id: session.id,
-                registration_id: reg.id,
-                contact_id: reg.contact_id,
-                reminder_type: item.type,
-                channel: item.channel,
-                recipient,
-                status: "skipped",
-                error: "unsubscribed",
-                is_test: Boolean(reg.is_test),
-              },
-              { onConflict: "registration_id,reminder_type,channel", ignoreDuplicates: true },
-            );
-          continue;
-        }
-      }
-      if (item.channel === "sms") {
-        const { data: optedOut } = await db
-          .from("missionctrl_sms_opt_outs")
-          .select("phone_e164")
-          .eq("phone_e164", recipient)
-          .maybeSingle();
-        if (optedOut) {
-          await db
-            .from("missionctrl_webinar_reminders")
-            .upsert(
-              {
-                session_id: session.id,
-                registration_id: reg.id,
-                contact_id: reg.contact_id,
-                reminder_type: item.type,
-                channel: item.channel,
-                recipient,
-                status: "skipped",
-                error: "sms_opted_out",
-                is_test: Boolean(reg.is_test),
-              },
-              { onConflict: "registration_id,reminder_type,channel", ignoreDuplicates: true },
-            );
+          await db.from("missionctrl_webinar_reminders").upsert(
+            {
+              session_id: session.id,
+              registration_id: reg.id,
+              contact_id: reg.contact_id,
+              reminder_type: type,
+              channel: "email",
+              recipient: email,
+              status: "skipped",
+              error: "unsubscribed",
+              is_test: Boolean(reg.is_test),
+            },
+            { onConflict: "registration_id,reminder_type,channel", ignoreDuplicates: true },
+          );
           continue;
         }
       }
@@ -446,67 +435,41 @@ Deno.serve(async (req) => {
           session_id: session.id,
           registration_id: reg.id,
           contact_id: reg.contact_id,
-          reminder_type: item.type,
-          channel: item.channel,
-          recipient,
+          reminder_type: type,
+          channel: "email",
+          recipient: email,
           status: "sending",
           is_test: Boolean(reg.is_test),
         })
         .select("id")
         .single();
-      if (claimErr || !claim) continue; // already sent or claimed
+      if (claimErr || !claim) continue;
 
-      // For test registrations, SMS is always dry-run unless explicitly overridden by a verified team number
-      const isSmsDryRun = forceDryRun || (item.channel === "sms" && Boolean(reg.is_test));
-
-      if (item.channel === "email") {
-        const msg = buildEmail(item.type as "confirmation" | "24h" | "1h", firstName, session);
-        if (forceDryRun) {
-          await db
-            .from("missionctrl_webinar_reminders")
-            .update({ status: "dry_run", sent_at: new Date().toISOString() })
-            .eq("id", claim.id);
-          results.push({ reg_id: reg.id, type: item.type, channel: "email", status: "dry_run", to: recipient, subject: msg.subject });
-        } else {
-          const sent = await sendEmailResend({
-            to: recipient,
-            subject: msg.subject,
-            text: msg.text,
-            icsBase64: msg.icsBase64,
-            idempotencyKey: `mc-webinar-${reg.id}-${item.type}-email`,
-          });
-          await db
-            .from("missionctrl_webinar_reminders")
-            .update({
-              status: sent.ok ? "sent" : "failed",
-              provider_id: sent.id ?? null,
-              error: sent.error ?? null,
-              sent_at: sent.ok ? new Date().toISOString() : null,
-            })
-            .eq("id", claim.id);
-          results.push({ reg_id: reg.id, type: item.type, channel: "email", status: sent.ok ? "sent" : "failed", to: recipient, id: sent.id, error: sent.error });
-        }
+      const msg = buildEmail(type, firstName, session, replayUrl);
+      if (forceDryRun) {
+        await db
+          .from("missionctrl_webinar_reminders")
+          .update({ status: "dry_run", sent_at: new Date().toISOString() })
+          .eq("id", claim.id);
+        results.push({ reg_id: reg.id, type, status: "dry_run", to: email, subject: msg.subject });
       } else {
-        const smsText = buildSms(item.type as "1h" | "start", firstName, session);
-        if (isSmsDryRun) {
-          await db
-            .from("missionctrl_webinar_reminders")
-            .update({ status: "dry_run", sent_at: new Date().toISOString() })
-            .eq("id", claim.id);
-          results.push({ reg_id: reg.id, type: item.type, channel: "sms", status: "dry_run", from: smsFrom, to: recipient, text: smsText });
-        } else {
-          const sent = await sendSmsTelnyx({ from: smsFrom, to: recipient, text: smsText });
-          await db
-            .from("missionctrl_webinar_reminders")
-            .update({
-              status: sent.ok ? "sent" : "failed",
-              provider_id: sent.id ?? null,
-              error: sent.error ?? null,
-              sent_at: sent.ok ? new Date().toISOString() : null,
-            })
-            .eq("id", claim.id);
-          results.push({ reg_id: reg.id, type: item.type, channel: "sms", status: sent.ok ? "sent" : "failed", from: smsFrom, to: recipient, id: sent.id, error: sent.error });
-        }
+        const sent = await sendEmailResend({
+          to: email,
+          subject: msg.subject,
+          text: msg.text,
+          icsBase64: msg.icsBase64,
+          idempotencyKey: `mc-webinar-${reg.id}-${type}-email`,
+        });
+        await db
+          .from("missionctrl_webinar_reminders")
+          .update({
+            status: sent.ok ? "sent" : "failed",
+            provider_id: sent.id ?? null,
+            error: sent.error ?? null,
+            sent_at: sent.ok ? new Date().toISOString() : null,
+          })
+          .eq("id", claim.id);
+        results.push({ reg_id: reg.id, type, status: sent.ok ? "sent" : "failed", to: email, id: sent.id, error: sent.error });
       }
     }
   }
@@ -515,6 +478,7 @@ Deno.serve(async (req) => {
     ok: true,
     real_reminders_enabled: realEnabled,
     skipped_real_flag_off: skippedFlagOff,
+    finalize_reminders_sent: finalizeReminders,
     processed: results.length,
     results,
   });
