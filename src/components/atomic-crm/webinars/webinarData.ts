@@ -1,7 +1,7 @@
 import { getSupabaseClient } from "../providers/supabase/supabase";
 
 export const DEFAULT_MAX_ATTENDEES = 25;
-export const DEFAULT_REG_CAP_MULTIPLIER = 2.5;
+export const DEFAULT_REG_CAP_MULTIPLIER = 3;
 
 export type ReadinessDetails = {
   https_ok?: boolean;
