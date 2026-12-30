@@ -3,6 +3,7 @@
 // When a requested webinar_session_id is full, cancelled, or past, automatically assigns
 // the registrant to the next open session instead of failing, and triggers the confirmation email.
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
+import { acceptedAdTags } from "./adTags.ts";
 import { parseWebinarSessionId } from "./webinarSession.ts";
 import { registrationCap } from "../missionctrl-webinars/listUpcoming.ts";
 
@@ -21,12 +22,19 @@ const EVENTS = new Set([
   "tripwire_27_declined",
   "sop_300_declined",
 ]);
-const TIERS = new Set(["none_registered", "free", "27_module", "300_sops", "10k_client"]);
-const READINESS = new Set(["10k_qualified", "nurture", "self_serve_only", "booked", "no_show"]);
-const AD_TAGS = new Set([
-  "existing_plateau_red_number",
-  "existing_break_even_roas",
-  "existing_owner_bottleneck_clarity",
+const TIERS = new Set([
+  "none_registered",
+  "free",
+  "27_module",
+  "300_sops",
+  "10k_client",
+]);
+const READINESS = new Set([
+  "10k_qualified",
+  "nurture",
+  "self_serve_only",
+  "booked",
+  "no_show",
 ]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const FORM_EVENTS = new Set([
@@ -39,7 +47,11 @@ const FORM_EVENTS = new Set([
 
 const clean = (v: unknown, max = 255) =>
   typeof v === "string"
-    ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max)
+    ? v
+        // eslint-disable-next-line no-control-regex -- strip C0 controls from webhook strings
+        .replace(/[\u0000-\u001f\u007f]/g, " ")
+        .trim()
+        .slice(0, max)
     : typeof v === "number" || typeof v === "boolean"
       ? String(v)
       : "";
@@ -54,7 +66,10 @@ function yn(v: unknown): string {
 function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    },
   });
 }
 
@@ -62,21 +77,32 @@ function inferEvent(b: Record<string, unknown>): string {
   let e = clean(b.event ?? b.stage, 40).toLowerCase();
   if (b.event == null && b.stage == null) {
     const siteEvent = clean(b.event_type, 40).toLowerCase();
-    if (["webinar_registered", "dashboard_signed_up", "rerouted_to_hq", "tripwire_27_declined", "sop_300_declined"].includes(siteEvent)) {
+    if (
+      [
+        "webinar_registered",
+        "dashboard_signed_up",
+        "rerouted_to_hq",
+        "tripwire_27_declined",
+        "sop_300_declined",
+      ].includes(siteEvent)
+    ) {
       e = siteEvent;
     }
   }
   if (e === "rerouted_to_hq") return "rerouted_to_eshq";
   if (e) return e;
   const src = clean(b.source ?? b.source_page, 60).toLowerCase();
-  if (src === "kpi_funnel" || src === "missionctrl_dashboard") return "dashboard_signed_up";
+  if (src === "kpi_funnel" || src === "missionctrl_dashboard")
+    return "dashboard_signed_up";
   if (src.includes("webinar")) return "webinar_registered";
   return "";
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return json(405, { ok: false, error: "Method not allowed" });
-  if (Number(req.headers.get("content-length") ?? "0") > 20_000) return json(413, { ok: false, error: "Payload too large" });
+  if (req.method !== "POST")
+    return json(405, { ok: false, error: "Method not allowed" });
+  if (Number(req.headers.get("content-length") ?? "0") > 20_000)
+    return json(413, { ok: false, error: "Payload too large" });
 
   let b: Record<string, unknown>;
   try {
@@ -84,11 +110,13 @@ Deno.serve(async (req) => {
   } catch {
     return json(400, { ok: false, error: "Invalid JSON" });
   }
-  if (!b || typeof b !== "object" || Array.isArray(b)) return json(400, { ok: false, error: "Invalid JSON" });
+  if (!b || typeof b !== "object" || Array.isArray(b))
+    return json(400, { ok: false, error: "Invalid JSON" });
   if (clean(b.website, 200)) return json(200, { ok: true });
 
   const event = inferEvent(b);
-  if (!EVENTS.has(event)) return json(422, { ok: false, error: "Unknown or missing event" });
+  if (!EVENTS.has(event))
+    return json(422, { ok: false, error: "Unknown or missing event" });
 
   if (!FORM_EVENTS.has(event)) {
     const secret = Deno.env.get("MISSIONCTRL_WEBHOOK_SECRET") ?? "";
@@ -100,13 +128,20 @@ Deno.serve(async (req) => {
   const email = clean(b.email, 200).toLowerCase();
   const phone = clean(b.phone ?? b.phone_number, 40).replace(/^p:/i, "");
   const phoneDigits = phone.replace(/\D/g, "").length;
-  if (email && !EMAIL_RE.test(email)) return json(422, { ok: false, error: "Invalid email" });
-  const isForm = FORM_EVENTS.has(event) && !["rerouted_to_eshq", "tripwire_27_declined", "sop_300_declined"].includes(event);
-  if (isForm && (!email || phoneDigits < 7)) return json(422, { ok: false, error: "Email and phone required" });
+  if (email && !EMAIL_RE.test(email))
+    return json(422, { ok: false, error: "Invalid email" });
+  const isForm =
+    FORM_EVENTS.has(event) &&
+    !["rerouted_to_eshq", "tripwire_27_declined", "sop_300_declined"].includes(
+      event,
+    );
+  if (isForm && (!email || phoneDigits < 7))
+    return json(422, { ok: false, error: "Email and phone required" });
   if (!email && phoneDigits < 7) {
     if (
       (event === "rerouted_to_eshq" && b.source === "missionctrl_webinar") ||
-      clean(b.event ?? b.stage ?? b.event_type, 40).toLowerCase() === "rerouted_to_hq" ||
+      clean(b.event ?? b.stage ?? b.event_type, 40).toLowerCase() ===
+        "rerouted_to_hq" ||
       event === "tripwire_27_declined" ||
       event === "sop_300_declined"
     ) {
@@ -115,8 +150,12 @@ Deno.serve(async (req) => {
     return json(422, { ok: false, error: "Email or phone required" });
   }
 
-  const nested = b.utms && typeof b.utms === "object" && !Array.isArray(b.utms) ? (b.utms as Record<string, unknown>) : {};
-  const attr = (key: string, max = 255) => clean(b[key], max) || clean(nested[key], max);
+  const nested =
+    b.utms && typeof b.utms === "object" && !Array.isArray(b.utms)
+      ? (b.utms as Record<string, unknown>)
+      : {};
+  const attr = (key: string, max = 255) =>
+    clean(b[key], max) || clean(nested[key], max);
   const candidates = [
     attr("utm_term"),
     b.tag,
@@ -124,16 +163,22 @@ Deno.serve(async (req) => {
     b.persona,
     ...(Array.isArray(b.tags) ? b.tags.slice(0, 30) : [b.tags]),
   ].map((v) => clean(v, 120));
-  const tags = [...new Set(candidates.filter((v) => AD_TAGS.has(v)))];
+  const tags = acceptedAdTags(candidates);
 
-  const designatedTest = event === "webinar_registered" && email === "qk8ek9bb+mctest@mail.grokbot.com";
+  const designatedTest =
+    event === "webinar_registered" &&
+    email === "qk8ek9bb+mctest@mail.grokbot.com";
   const requestedTest = b.is_test === true;
   const silentTest = requestedTest || designatedTest;
   if (requestedTest) {
     const secret = Deno.env.get("MISSIONCTRL_WEBHOOK_SECRET") ?? "";
-    if (!secret || req.headers.get("x-missionctrl-secret") !== secret) return json(401, { ok: false, error: "Unauthorized" });
+    if (!secret || req.headers.get("x-missionctrl-secret") !== secret)
+      return json(401, { ok: false, error: "Unauthorized" });
     if (event !== "webinar_registered" || !email.endsWith("@example.com")) {
-      return json(422, { ok: false, error: "Test registration requires an example.com email" });
+      return json(422, {
+        ok: false,
+        error: "Test registration requires an example.com email",
+      });
     }
   }
 
@@ -149,7 +194,9 @@ Deno.serve(async (req) => {
     store_url: clean(b.store_url ?? b.storeUrl, 300),
     persona: clean(b.persona ?? b.persona_tag, 80),
     plateaued: yn(b.plateaued),
-    bottleneck: clean(b.bottleneck, 60).toLowerCase().replace(/^bottleneck_/, ""),
+    bottleneck: clean(b.bottleneck, 60)
+      .toLowerCase()
+      .replace(/^bottleneck_/, ""),
     angle: clean(b.angle, 120),
     revenue_band: clean(b.revenue_band, 60),
     ad_spend_band: clean(b.ad_spend_band, 60),
@@ -196,8 +243,13 @@ Deno.serve(async (req) => {
             "Content-Type": "application/json",
             "x-cron-secret": cronSecret,
           },
-          body: JSON.stringify({ registration_id: regId, force_types: ["confirmation"] }),
-        }).catch((e) => console.error("confirmation trigger failed", String(e)));
+          body: JSON.stringify({
+            registration_id: regId,
+            force_types: ["confirmation"],
+          }),
+        }).catch((e) =>
+          console.error("confirmation trigger failed", String(e)),
+        );
       }
     }
   }
@@ -216,7 +268,10 @@ Deno.serve(async (req) => {
   });
 });
 
-async function markAutoJoined(opts: { contactId: number | null; email: string }) {
+async function markAutoJoined(opts: {
+  contactId: number | null;
+  email: string;
+}) {
   try {
     const nowMs = Date.now();
     const { data: sessions } = await supabaseAdmin
@@ -241,7 +296,11 @@ async function markAutoJoined(opts: { contactId: number | null; email: string })
       .in("session_id", activeIds);
 
     for (const r of regs ?? []) {
-      const emailMatch = opts.email && String(r.registrant_email || "").trim().toLowerCase() === opts.email;
+      const emailMatch =
+        opts.email &&
+        String(r.registrant_email || "")
+          .trim()
+          .toLowerCase() === opts.email;
       const idMatch = opts.contactId && r.contact_id === opts.contactId;
       if (!emailMatch && !idMatch) continue;
       const patch: Record<string, unknown> = { auto_joined_at: nowIso };
@@ -256,11 +315,16 @@ async function markAutoJoined(opts: { contactId: number | null; email: string })
   }
 }
 
-async function pickOpenSessionId(requestedId: string | null, isTest: boolean): Promise<string | null> {
+async function pickOpenSessionId(
+  requestedId: string | null,
+  isTest: boolean,
+): Promise<string | null> {
   const nowIso = new Date().toISOString();
   const { data: upcoming, error } = await supabaseAdmin
     .from("missionctrl_webinar_sessions")
-    .select("id, starts_at, max_attendees, registration_cap_multiplier, cancelled_at")
+    .select(
+      "id, starts_at, max_attendees, registration_cap_multiplier, cancelled_at",
+    )
     .is("cancelled_at", null)
     .gt("starts_at", nowIso)
     .order("starts_at", { ascending: true })
@@ -302,7 +366,10 @@ async function recordWebinarSession(opts: {
 }): Promise<number | null> {
   if (!opts.contactId) return null;
   try {
-    const targetSessionId = await pickOpenSessionId(opts.sessionId, opts.isTest);
+    const targetSessionId = await pickOpenSessionId(
+      opts.sessionId,
+      opts.isTest,
+    );
     if (!targetSessionId) return null;
 
     const { data: existing } = await supabaseAdmin
