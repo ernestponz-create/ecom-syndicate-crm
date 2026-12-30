@@ -19,7 +19,7 @@ export type SessionRow = {
 };
 
 const MAX_SESSIONS = 10;
-export const DEFAULT_MAX_ATTENDEES = 40;
+export const DEFAULT_MAX_ATTENDEES = 25;
 export const DEFAULT_REG_CAP_MULTIPLIER = 2.5;
 
 export function registrationCap(
