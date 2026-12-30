@@ -1,22 +1,10 @@
-// missionctrl-intake — DRAFT, NOT DEPLOYED.
-// One webhook endpoint for the MissionCtrl funnel. Set as LEAD_WEBHOOK_URL on the
-// Vercel project "missionctrl":
-//   https://jgujrubjdittbgjwzhwn.supabase.co/functions/v1/missionctrl-intake
-//
-// Accepts:
-//  - POST /api/leads forward from missionctrl.pro "/" (source "kpi_funnel",
-//    first_name/email/phone/store_url + utm_* + fbclid + gclid)  -> dashboard_signed_up
-//  - future /webinar registration (event "webinar_registered" + persona fields)
-//  - stage updates from webinar platform / team / checkout webhooks:
-//    webinar_attended, breakaway_joined, webinar_no_show, attended_no_signup,
-//    purchase_27, purchase_300, purchase_10k, rerouted_to_eshq, update
-// Stage updates may identify the person by email and/or phone.
-//
-// All writes go through public.missionctrl_upsert (atomic, dedupes by email then phone).
-// Does NOT call lead-intake: that would add HQ journey tags, a note and a
-// "Call new lead" task on every submission, and it rejects the "first_name" payload.
+// missionctrl-intake — MissionCtrl funnel webhook.
+// Accepts webinar registrations, dashboard signups, and stage updates.
+// When a requested webinar_session_id is full, cancelled, or past, automatically assigns
+// the registrant to the next open session instead of failing, and triggers the confirmation email.
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { parseWebinarSessionId } from "./webinarSession.ts";
+import { registrationCap } from "../missionctrl-webinars/listUpcoming.ts";
 
 const EVENTS = new Set([
   "webinar_registered",
@@ -33,31 +21,14 @@ const EVENTS = new Set([
   "tripwire_27_declined",
   "sop_300_declined",
 ]);
-const TIERS = new Set([
-  "none_registered",
-  "free",
-  "27_module",
-  "300_sops",
-  "10k_client",
-]);
-const READINESS = new Set([
-  "10k_qualified",
-  "nurture",
-  "self_serve_only",
-  "booked",
-  "no_show",
-]);
+const TIERS = new Set(["none_registered", "free", "27_module", "300_sops", "10k_client"]);
+const READINESS = new Set(["10k_qualified", "nurture", "self_serve_only", "booked", "no_show"]);
 const AD_TAGS = new Set([
   "existing_plateau_red_number",
   "existing_break_even_roas",
   "existing_owner_bottleneck_clarity",
 ]);
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-
-// Stage updates that do not come from the website form must carry this secret
-// (header x-missionctrl-secret). Website forwards are server-to-server too, but the
-// site cannot add headers today, so form events are accepted without it and are
-// limited to the two form events below.
 const FORM_EVENTS = new Set([
   "dashboard_signed_up",
   "webinar_registered",
@@ -68,10 +39,7 @@ const FORM_EVENTS = new Set([
 
 const clean = (v: unknown, max = 255) =>
   typeof v === "string"
-    ? v
-        .replace(/[\u0000-\u001f\u007f]/g, " ")
-        .trim()
-        .slice(0, max)
+    ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max)
     : typeof v === "number" || typeof v === "boolean"
       ? String(v)
       : "";
@@ -86,10 +54,7 @@ function yn(v: unknown): string {
 function json(status: number, body: Record<string, unknown>) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-    },
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 }
 
@@ -97,31 +62,21 @@ function inferEvent(b: Record<string, unknown>): string {
   let e = clean(b.event ?? b.stage, 40).toLowerCase();
   if (b.event == null && b.stage == null) {
     const siteEvent = clean(b.event_type, 40).toLowerCase();
-    if (
-      [
-        "webinar_registered",
-        "dashboard_signed_up",
-        "rerouted_to_hq",
-        "tripwire_27_declined",
-        "sop_300_declined",
-      ].includes(siteEvent)
-    )
+    if (["webinar_registered", "dashboard_signed_up", "rerouted_to_hq", "tripwire_27_declined", "sop_300_declined"].includes(siteEvent)) {
       e = siteEvent;
+    }
   }
   if (e === "rerouted_to_hq") return "rerouted_to_eshq";
   if (e) return e;
   const src = clean(b.source ?? b.source_page, 60).toLowerCase();
-  if (src === "kpi_funnel" || src === "missionctrl_dashboard")
-    return "dashboard_signed_up";
+  if (src === "kpi_funnel" || src === "missionctrl_dashboard") return "dashboard_signed_up";
   if (src.includes("webinar")) return "webinar_registered";
   return "";
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST")
-    return json(405, { ok: false, error: "Method not allowed" });
-  if (Number(req.headers.get("content-length") ?? "0") > 20_000)
-    return json(413, { ok: false, error: "Payload too large" });
+  if (req.method !== "POST") return json(405, { ok: false, error: "Method not allowed" });
+  if (Number(req.headers.get("content-length") ?? "0") > 20_000) return json(413, { ok: false, error: "Payload too large" });
 
   let b: Record<string, unknown>;
   try {
@@ -129,14 +84,11 @@ Deno.serve(async (req) => {
   } catch {
     return json(400, { ok: false, error: "Invalid JSON" });
   }
-  if (!b || typeof b !== "object" || Array.isArray(b))
-    return json(400, { ok: false, error: "Invalid JSON" });
-
-  if (clean(b.website, 200)) return json(200, { ok: true }); // honeypot
+  if (!b || typeof b !== "object" || Array.isArray(b)) return json(400, { ok: false, error: "Invalid JSON" });
+  if (clean(b.website, 200)) return json(200, { ok: true });
 
   const event = inferEvent(b);
-  if (!EVENTS.has(event))
-    return json(422, { ok: false, error: "Unknown or missing event" });
+  if (!EVENTS.has(event)) return json(422, { ok: false, error: "Unknown or missing event" });
 
   if (!FORM_EVENTS.has(event)) {
     const secret = Deno.env.get("MISSIONCTRL_WEBHOOK_SECRET") ?? "";
@@ -148,20 +100,13 @@ Deno.serve(async (req) => {
   const email = clean(b.email, 200).toLowerCase();
   const phone = clean(b.phone ?? b.phone_number, 40).replace(/^p:/i, "");
   const phoneDigits = phone.replace(/\D/g, "").length;
-  if (email && !EMAIL_RE.test(email))
-    return json(422, { ok: false, error: "Invalid email" });
-  const isForm =
-    FORM_EVENTS.has(event) &&
-    !["rerouted_to_eshq", "tripwire_27_declined", "sop_300_declined"].includes(
-      event,
-    );
-  if (isForm && (!email || phoneDigits < 7))
-    return json(422, { ok: false, error: "Email and phone required" });
+  if (email && !EMAIL_RE.test(email)) return json(422, { ok: false, error: "Invalid email" });
+  const isForm = FORM_EVENTS.has(event) && !["rerouted_to_eshq", "tripwire_27_declined", "sop_300_declined"].includes(event);
+  if (isForm && (!email || phoneDigits < 7)) return json(422, { ok: false, error: "Email and phone required" });
   if (!email && phoneDigits < 7) {
     if (
       (event === "rerouted_to_eshq" && b.source === "missionctrl_webinar") ||
-      clean(b.event ?? b.stage ?? b.event_type, 40).toLowerCase() ===
-        "rerouted_to_hq" ||
+      clean(b.event ?? b.stage ?? b.event_type, 40).toLowerCase() === "rerouted_to_hq" ||
       event === "tripwire_27_declined" ||
       event === "sop_300_declined"
     ) {
@@ -170,12 +115,8 @@ Deno.serve(async (req) => {
     return json(422, { ok: false, error: "Email or phone required" });
   }
 
-  const nested =
-    b.utms && typeof b.utms === "object" && !Array.isArray(b.utms)
-      ? (b.utms as Record<string, unknown>)
-      : {};
-  const attr = (key: string, max = 255) =>
-    clean(b[key], max) || clean(nested[key], max);
+  const nested = b.utms && typeof b.utms === "object" && !Array.isArray(b.utms) ? (b.utms as Record<string, unknown>) : {};
+  const attr = (key: string, max = 255) => clean(b[key], max) || clean(nested[key], max);
   const candidates = [
     attr("utm_term"),
     b.tag,
@@ -185,24 +126,14 @@ Deno.serve(async (req) => {
   ].map((v) => clean(v, 120));
   const tags = [...new Set(candidates.filter((v) => AD_TAGS.has(v)))];
 
-  // The live webinar form cannot send a secret. Treat only this exact test
-  // identity as a silent test registration.
-  const designatedTest =
-    event === "webinar_registered" &&
-    email === "qk8ek9bb+mctest@mail.grokbot.com";
-  // Only an authenticated caller can otherwise request a silent test registration.
+  const designatedTest = event === "webinar_registered" && email === "qk8ek9bb+mctest@mail.grokbot.com";
   const requestedTest = b.is_test === true;
   const silentTest = requestedTest || designatedTest;
   if (requestedTest) {
     const secret = Deno.env.get("MISSIONCTRL_WEBHOOK_SECRET") ?? "";
-    if (!secret || req.headers.get("x-missionctrl-secret") !== secret) {
-      return json(401, { ok: false, error: "Unauthorized" });
-    }
+    if (!secret || req.headers.get("x-missionctrl-secret") !== secret) return json(401, { ok: false, error: "Unauthorized" });
     if (event !== "webinar_registered" || !email.endsWith("@example.com")) {
-      return json(422, {
-        ok: false,
-        error: "Test registration requires an example.com email",
-      });
+      return json(422, { ok: false, error: "Test registration requires an example.com email" });
     }
   }
 
@@ -218,9 +149,7 @@ Deno.serve(async (req) => {
     store_url: clean(b.store_url ?? b.storeUrl, 300),
     persona: clean(b.persona ?? b.persona_tag, 80),
     plateaued: yn(b.plateaued),
-    bottleneck: clean(b.bottleneck, 60)
-      .toLowerCase()
-      .replace(/^bottleneck_/, ""),
+    bottleneck: clean(b.bottleneck, 60).toLowerCase().replace(/^bottleneck_/, ""),
     angle: clean(b.angle, 120),
     revenue_band: clean(b.revenue_band, 60),
     ad_spend_band: clean(b.ad_spend_band, 60),
@@ -246,23 +175,75 @@ Deno.serve(async (req) => {
     console.error("missionctrl_upsert failed", error.message);
     return json(500, { ok: false, error: "Server error" });
   }
-  // Optional session link. Unknown/invalid ids must never fail the registration.
+
   if (event === "webinar_registered") {
     const contactId = Number((data as Record<string, unknown>)?.contact_id);
-    await recordWebinarSession({
+    const regId = await recordWebinarSession({
       sessionId: parseWebinarSessionId(b.webinar_session_id),
       contactId: Number.isFinite(contactId) ? contactId : null,
       name: String(p.name || `${p.first_name} ${p.last_name}`).trim(),
       email,
       isTest: silentTest,
     });
+    if (regId) {
+      // Trigger confirmation email immediately (respects real_reminders_enabled flag inside reminders fn)
+      const cronSecret = Deno.env.get("WEBINAR_CRON_SECRET") ?? "";
+      const supaUrl = Deno.env.get("SUPABASE_URL") ?? "";
+      if (cronSecret && supaUrl) {
+        await fetch(`${supaUrl}/functions/v1/missionctrl-webinar-reminders`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-cron-secret": cronSecret,
+          },
+          body: JSON.stringify({ registration_id: regId, force_types: ["confirmation"] }),
+        }).catch((e) => console.error("confirmation trigger failed", String(e)));
+      }
+    }
   }
-  // Don't echo contact ids to the public site.
+
   return json(200, {
     ok: true,
     created: Boolean((data as Record<string, unknown>)?.created),
   });
 });
+
+async function pickOpenSessionId(requestedId: string | null, isTest: boolean): Promise<string | null> {
+  const nowIso = new Date().toISOString();
+  const { data: upcoming, error } = await supabaseAdmin
+    .from("missionctrl_webinar_sessions")
+    .select("id, starts_at, max_attendees, registration_cap_multiplier, cancelled_at")
+    .is("cancelled_at", null)
+    .gt("starts_at", nowIso)
+    .order("starts_at", { ascending: true })
+    .limit(25);
+  if (error || !upcoming || upcoming.length === 0) return null;
+
+  const ids = upcoming.map((s: any) => s.id);
+  const { data: regs } = await supabaseAdmin
+    .from("missionctrl_webinar_registrations")
+    .select("session_id")
+    .in("session_id", ids)
+    .eq("is_test", false);
+  const counts: Record<string, number> = {};
+  for (const r of regs ?? []) {
+    const sid = String((r as any).session_id);
+    counts[sid] = (counts[sid] ?? 0) + 1;
+  }
+
+  const isOpen = (s: any) => {
+    if (isTest) return true; // test registrations don't consume capacity
+    const cap = registrationCap(s.max_attendees, s.registration_cap_multiplier);
+    return (counts[s.id] ?? 0) < cap;
+  };
+
+  if (requestedId) {
+    const reqSession = upcoming.find((s: any) => s.id === requestedId);
+    if (reqSession && isOpen(reqSession)) return reqSession.id;
+  }
+  const nextOpen = upcoming.find((s: any) => isOpen(s));
+  return nextOpen ? nextOpen.id : null;
+}
 
 async function recordWebinarSession(opts: {
   sessionId: string | null;
@@ -270,35 +251,38 @@ async function recordWebinarSession(opts: {
   name: string;
   email: string;
   isTest: boolean;
-}) {
-  if (!opts.sessionId || !opts.contactId) return;
+}): Promise<number | null> {
+  if (!opts.contactId) return null;
   try {
-    const { data: session, error: sessionError } = await supabaseAdmin
-      .from("missionctrl_webinar_sessions")
-      .select("id")
-      .eq("id", opts.sessionId)
-      .maybeSingle();
-    if (sessionError || !session) return;
+    const targetSessionId = await pickOpenSessionId(opts.sessionId, opts.isTest);
+    if (!targetSessionId) return null;
+
     const { data: existing } = await supabaseAdmin
       .from("missionctrl_webinar_registrations")
       .select("id")
-      .eq("session_id", opts.sessionId)
+      .eq("session_id", targetSessionId)
       .eq("contact_id", opts.contactId)
       .maybeSingle();
-    if (existing) return;
-    const { error } = await supabaseAdmin
+    if (existing) return existing.id as number;
+
+    const { data: inserted, error } = await supabaseAdmin
       .from("missionctrl_webinar_registrations")
       .insert({
-        session_id: opts.sessionId,
+        session_id: targetSessionId,
         contact_id: opts.contactId,
         registrant_name: opts.name || null,
         registrant_email: opts.email || null,
         is_test: opts.isTest,
-      });
+      })
+      .select("id")
+      .single();
     if (error) {
       console.error("webinar session record failed", error.message);
+      return null;
     }
+    return (inserted?.id as number) ?? null;
   } catch (e) {
     console.error("webinar session record failed", String(e));
+    return null;
   }
 }
